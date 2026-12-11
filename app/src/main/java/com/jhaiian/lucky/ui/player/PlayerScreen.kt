@@ -60,6 +60,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -97,6 +98,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.jhaiian.lucky.R
 import com.jhaiian.lucky.base.LuckyActivity
 import com.jhaiian.lucky.data.LuckyPrefs
+import com.jhaiian.lucky.data.NetworkStreams
 import com.jhaiian.lucky.data.PlayQueue
 import com.jhaiian.lucky.data.RememberedTracks
 import com.jhaiian.lucky.data.SavedSubtitle
@@ -192,6 +194,7 @@ fun PlayerScreen(
     uri: Uri,
     title: String?,
     recordHistory: Boolean = true,
+    startPositionMs: Long? = null,
     minimized: Boolean = false,
     onMinimize: (() -> Unit)? = null,
     onClose: () -> Unit,
@@ -213,7 +216,11 @@ fun PlayerScreen(
             downscaler = Downscaler.parse(prefs.getString(LuckyPrefs.DOWNSCALER, null)),
             smoothMotion = config.smoothMotion,
             motionQuality = config.motionQuality,
-            hdrOutput = config.hdrOutput
+            hdrOutput = config.hdrOutput,
+            sdrBoost = config.sdrBoost,
+            hdrLift = config.hdrLift,
+            sdrLift = config.sdrLift,
+            toneStyle = config.toneStyle
         ).also {
             if (config.rememberVolume) it.volumeBoost = prefs.getFloat(LuckyPrefs.PLAYER_VOLUME_BOOST, 1f).coerceIn(1f, VOLUME_BOOST_MAX)
         }
@@ -346,6 +353,7 @@ fun PlayerScreen(
                 uri = uri,
                 title = title,
                 recordHistory = recordHistory,
+                startPositionMs = startPositionMs,
                 ui = ui,
                 config = config,
                 inPip = inPip,
@@ -368,6 +376,7 @@ private fun PlayerSession(
     uri: Uri,
     title: String?,
     recordHistory: Boolean,
+    startPositionMs: Long?,
     ui: PlayerUiState,
     config: PlayerConfig,
     inPip: Boolean,
@@ -499,7 +508,9 @@ private fun PlayerSession(
     val configuration = LocalConfiguration.current
     val caps = remember(context, configuration) { displayCaps(context.findActivity()) }
     val headroom = rememberHdrHeadroom(context.findActivity())
-    val display = remember(caps, config, ui.hdrOutput, headroom) { displayOptions(caps, config, ui.hdrOutput, headroom) }
+    val display = remember(caps, config, ui.hdrOutput, ui.sdrBoost, ui.hdrLift, ui.sdrLift, ui.toneStyle, headroom) {
+        displayOptions(caps, config, ui.hdrOutput, headroom, ui.sdrBoost, ui.hdrLift, ui.sdrLift, ui.toneStyle)
+    }
     val applySettings by rememberUpdatedState<(LuckyPlayer) -> Unit>({ target ->
         target.setSpeed(ui.speed)
         target.setViewTransform(ui.transform)
@@ -518,13 +529,16 @@ private fun PlayerSession(
     })
     var showRemaining by remember { mutableStateOf(config.showRemaining) }
     val uriKey = remember(uri) { uri.toString() }
+    val isStream = remember(uriKey) { NetworkStreams.isNetwork(uriKey) }
     val autoSubtitles = remember { LuckyPrefs.autoSubtitles(context) }
+    val autoBlackBars = remember { LuckyPrefs.autoBlackBars(context) }
     val historyEnabled = remember { LuckyPrefs.watchHistoryEnabled(context) && recordHistory }
     val showKey = remember(uriKey) { ShowMemory.keyFor((title ?: uri.lastPathSegment)?.substringAfterLast('/')) }
     var delaysReady by remember(uriKey) { mutableStateOf(false) }
     var resumeAtMs by remember(uri) {
         mutableStateOf(
-            if (LuckyPrefs.resumePlayback(context)) WatchHistory.get(context, uri.toString())?.takeIf { it.resumable }?.positionMs else null
+            startPositionMs?.takeIf { it > 0L }
+                ?: if (LuckyPrefs.resumePlayback(context)) WatchHistory.get(context, uri.toString())?.takeIf { it.resumable }?.positionMs else null
         )
     }
     var resumeNotice by remember(uri) { mutableStateOf(resumeAtMs) }
@@ -1516,7 +1530,7 @@ private fun PlayerSession(
                         )
                         when {
                             plan == null -> BarScanState.FAILED
-                            !plan.changed -> BarScanState.LIMITED
+                            !plan.changed -> BarScanState.NONE
                             else -> {
                                 ui.zoom = 1f
                                 ui.zoomX = plan.zoomX
@@ -1524,7 +1538,7 @@ private fun PlayerSession(
                                 ui.panX = plan.panX
                                 ui.panY = plan.panY
                                 clampPan()
-                                if (plan.stretchLimited) BarScanState.LIMITED else BarScanState.REMOVED
+                                BarScanState.REMOVED
                             }
                         }
                     }
@@ -1537,6 +1551,21 @@ private fun PlayerSession(
                 if (ui.barScan == BarScanState.SCANNING) ui.barScan = BarScanState.IDLE
             }
         }
+    }
+
+    LaunchedEffect(uriKey) {
+        if (!autoBlackBars || isStream) return@LaunchedEffect
+        snapshotFlow {
+            latestStatus.hasVideo &&
+                latestStatus.videoWidth > 0 &&
+                latestStatus.videoHeight > 0 &&
+                latestStatus.durationMs != null &&
+                ui.videoShape != null &&
+                containerSize.width > 0 &&
+                containerSize.height > 0
+        }.first { it }
+        if (ui.zoomed || ui.barScan != BarScanState.IDLE) return@LaunchedEffect
+        removeBlackBars()
     }
 
     val quickActions = QuickSettingsActions(
@@ -1591,6 +1620,10 @@ private fun PlayerSession(
         onUpscaler = { ui.upscaler = it },
         onDownscaler = { ui.downscaler = it },
         onHdrOutput = { ui.hdrOutput = it },
+        onSdrBoost = { ui.sdrBoost = it },
+        onHdrLift = { ui.hdrLift = it },
+        onSdrLift = { ui.sdrLift = it },
+        onToneStyle = { ui.toneStyle = it },
         onSmoothMotion = { ui.smoothMotion = it },
         onMotionQuality = { ui.motionQuality = it },
         onLoopStart = startLoop,
@@ -1784,9 +1817,10 @@ private fun PlayerSession(
             }
         }
 
+        val streamError = stringResource(R.string.stream_error_message)
         val errorMessage = when {
-            openFailed -> ""
-            status.state == PlaybackState.ERROR -> status.error.orEmpty()
+            openFailed -> if (isStream) streamError else ""
+            status.state == PlaybackState.ERROR -> if (isStream) streamError else status.error.orEmpty()
             else -> null
         }
 

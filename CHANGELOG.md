@@ -4,6 +4,80 @@ All notable changes to Lucky are documented here.
 
 ---
 
+# v1.0.2
+
+## Happy Birthday
+
+Today is Hailee Steinfeld's 30th birthday, so happy birthday, Hailee! I hope you have a wonderful day. I'm a huge fan of your music and your portrayal of Kate Bishop.
+
+So yeah, one quick favor, guys: go wish her a happy birthday on Instagram!
+
+---
+
+## What's New
+
+### Open with Lucky
+
+- When Clint Browser or Clint Gecko sends a video, Lucky now plays it the way the page did. It uses the page title, user agent, referer, cookies, and other request headers, and it starts at the same position you were watching.
+- Those request settings are saved with the stream, so it plays again the same way later.
+- Lucky also understands the header format other browsers use.
+
+### HDR and Color
+
+#### SDR to HDR
+
+- New **SDR to HDR** setting in Settings › Playback plays regular SDR videos through HDR10 output on an HDR screen. Bright highlights stretch toward your screen's real peak brightness, while shadows and midtones stay where they are.
+- Pick **Subtle**, **Balanced**, or **Vivid**. It's off by default, and it needs an HDR screen with HDR mode turned on.
+- You'll also find it in the **Quality** tab of the player.
+
+#### Screen Calibration
+
+- New **Screen calibration** page in Settings › Playback › HDR & color for SDR screens. Android doesn't report how those screens show dark and bright shades, so you tune it here with your own eyes.
+- There are three steps: **Shadows**, **Highlights**, and **Midtones**. Each one has instructions and **−** and **+** buttons to move one step at a time, with a test pattern drawn through the same curve the player uses, so what you see while you adjust is what your videos get.
+- Pure black and pure white always stay where they are.
+- Calibration is skipped for HDR10 output and screenshots.
+
+#### Brighten HDR
+
+- New **Brighten HDR** setting (**Off**, **Subtle**, **Balanced**, or **Match screen**) in HDR & color and in quick settings.
+- HDR videos are made for dark rooms, so they can look dim next to the rest of your phone. This lifts them toward your screen's normal brightness, while highlights still shine above.
+- On Android 14 and newer, it uses your screen's live brightness information.
+
+#### Tone Mapping Style
+
+- New **Tone mapping style** setting changes how Lucky fits bright HDR highlights onto your screen: **Standard** (BT.2390, the default), **Filmic**, **Vivid**, **Soft**, and **Mobius**, plus **Clip** under Advanced.
+- It works for HDR to SDR and on HDR screens, and every style keeps colors true and blacks untouched.
+- It's also in the player's quick settings while an HDR video plays.
+
+---
+
+## Improvements
+
+### Audio
+
+- **Dialogue boost** now makes voices stand out clearly over music and effects.
+- Volume boost now goes up to 500%, up from 300%.
+- Mono and swapped channels now also work when your output is surround.
+
+### Black Bars
+
+- New **Remove black bars automatically** setting in Settings › Playback zooms in to fill the screen as soon as a video opens. It's off by default.
+- **Remove black bars** now removes all of the bars, even when the picture has to stretch to fill the screen.
+
+---
+
+## Other Changes
+
+- Bumped the Lucky engine from `1.0.1` to `1.0.2`.
+
+---
+
+## Dependency Updates
+
+- Bumped Gradle from `9.9.2` to `9.9.3`.
+
+---
+
 # v1.0.1
 
 Okay, so remember when I said I rushed v1.0.0? This is me catching up. A lot of what I wanted in the first release is finally here, along with a much better Motion interpolation engine. Thank you all for trying Lucky out!
@@ -17,6 +91,14 @@ Okay, so remember when I said I rushed v1.0.0? This is me catching up. A lot of 
 - Other apps can now send a video to Lucky with **Open with** or the share sheet.
 - If the video is already in your library, Lucky plays that copy, so your resume point and settings carry over, and the rest of the folder becomes the queue.
 - Closing the player takes you back to the app that opened it.
+
+### Network Streams
+
+- Tap the new link button in the library to play a video from the internet. Lucky handles HLS (.m3u8), DASH (.mpd), and direct video links, live or on demand.
+- If a site needs a referer, a specific user agent, or other headers, add them under **Request headers**. Lucky remembers them for that link.
+- Your recent streams are listed in the same dialog, so playing one again is a single tap.
+- Links to .m3u8 and .mpd files, and video links from other apps, can open straight in Lucky.
+- HTTPS connections are checked against the certificates your phone trusts.
 
 ### Video Actions
 
@@ -126,6 +208,7 @@ I rebuilt a big part of the engine, so motion should look a lot smoother and cle
 - Bumped Android Gradle Plugin from `9.5.1` to `9.5.3`.
 - Bumped Gradle from `9.9.1` to `9.9.2`.
 - Bumped Compose BOM from `2026.09.00` to `2026.11.01`.
+- Added Mbed TLS `3.6.8` and libxml2 `2.15.4` to the engine for HTTPS and DASH streaming.
 
 ---
 

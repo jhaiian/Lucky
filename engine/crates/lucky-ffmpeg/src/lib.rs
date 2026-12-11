@@ -6,6 +6,7 @@ mod frame;
 mod input;
 mod io;
 mod log_bridge;
+mod network;
 mod packet;
 mod params;
 mod probe;
@@ -29,6 +30,7 @@ pub use subtitle::{DecodedSubtitle, SubtitleBitmap, SubtitleContent, SubtitleDec
 pub use input::{Attachment, Chapter, Input};
 pub use io::FdSource;
 pub use log_bridge::install_log_bridge;
+pub use network::NetworkSource;
 pub use lucky_ffmpeg_sys as sys;
 pub use probe::{AudioInfo, HdrFormat, MediaInfo, StreamInfo, StreamKind, VideoInfo, preferred_decoder};
 pub use util::{c_str, rational_to_f64};

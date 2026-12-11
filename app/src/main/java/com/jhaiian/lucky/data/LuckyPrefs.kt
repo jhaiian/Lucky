@@ -43,12 +43,20 @@ object LuckyPrefs {
     const val REFRESH_MATCH = "video_refresh_match"
     const val RESUME_PLAYBACK = "resume_playback"
     const val AUTO_SUBTITLES = "subtitles_auto"
+    const val AUTO_BLACK_BARS = "black_bars_auto"
     const val DOUBLE_TAP_SEEK_SECONDS = "double_tap_seek_seconds"
     const val PREFERRED_AUDIO_LANGUAGE = "preferred_audio_language"
     const val HDR_OUTPUT = "hdr_output"
     const val WIDE_COLOR = "wide_color"
     const val ADAPTIVE_TONE_MAPPING = "adaptive_tone_mapping"
     const val HDR_BRIGHTNESS_BOOST = "hdr_brightness_boost"
+    const val SDR_BOOST = "sdr_boost"
+    const val HDR_LIFT = "hdr_lift"
+    const val SDR_LIFT = "sdr_lift"
+    const val TONE_STYLE = "tone_style"
+    const val CALIBRATION_BLACK = "screen_calibration_black"
+    const val CALIBRATION_WHITE = "screen_calibration_white"
+    const val CALIBRATION_GAMMA = "screen_calibration_gamma"
 
     const val LIBRARY_FOLDERS = "library_folders"
     const val LIBRARY_SOURCE = "library_source"
@@ -63,6 +71,7 @@ object LuckyPrefs {
     const val LIBRARY_VIEW_MODE_PREFIX = "library_view_mode_"
 
     const val WATCH_HISTORY_ENABLED = "watch_history_enabled"
+    const val NETWORK_STREAMS = "network_streams"
 
     const val PLAYER_DEFAULT_FIT = "player_default_fit"
     const val PLAYER_ORIENTATION = "player_orientation"
@@ -122,6 +131,7 @@ object LuckyPrefs {
     fun hardwareDecoding(context: Context) = get(context).getBoolean(HARDWARE_DECODING, true)
     fun resumePlayback(context: Context) = get(context).getBoolean(RESUME_PLAYBACK, true)
     fun autoSubtitles(context: Context) = get(context).getBoolean(AUTO_SUBTITLES, true)
+    fun autoBlackBars(context: Context) = get(context).getBoolean(AUTO_BLACK_BARS, false)
     fun doubleTapSeekSeconds(context: Context) = get(context).getInt(DOUBLE_TAP_SEEK_SECONDS, 10)
     fun watchHistoryEnabled(context: Context) = get(context).getBoolean(WATCH_HISTORY_ENABLED, true)
     fun corners(context: Context) = get(context).getString(LIBRARY_CORNERS, "rounded") ?: "rounded"

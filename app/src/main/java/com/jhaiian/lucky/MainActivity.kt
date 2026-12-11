@@ -29,7 +29,7 @@ class MainActivity : LuckyActivity() {
             openSetup()
             return
         }
-        if (incoming != null) externalRequest = ExternalRequest(SystemClock.uptimeMillis(), incoming)
+        if (incoming != null) externalRequest = ExternalRequest(SystemClock.uptimeMillis(), incoming, ExternalVideo.extrasFrom(intent))
         val prefs = LuckyPrefs.get(this)
         LibraryStore.ensureLoaded(this)
         val keeper = CompositionKeeper(this, this)
@@ -48,7 +48,7 @@ class MainActivity : LuckyActivity() {
         setIntent(intent)
         val incoming = ExternalVideo.uriFrom(intent)
         if (incoming != null) {
-            externalRequest = ExternalRequest(SystemClock.uptimeMillis(), incoming)
+            externalRequest = ExternalRequest(SystemClock.uptimeMillis(), incoming, ExternalVideo.extrasFrom(intent))
         } else if (!SetupState.isDone(this)) {
             openSetup()
         }

@@ -96,6 +96,10 @@ import com.jhaiian.lucky.engine.Downscaler
 import com.jhaiian.lucky.engine.FitMode
 import com.jhaiian.lucky.engine.HdrOutput
 import com.jhaiian.lucky.engine.MotionQuality
+import com.jhaiian.lucky.engine.SdrBoost
+import com.jhaiian.lucky.engine.SdrLift
+import com.jhaiian.lucky.engine.HdrLift
+import com.jhaiian.lucky.engine.ToneStyle
 import com.jhaiian.lucky.engine.SmoothMotion
 import com.jhaiian.lucky.engine.Upscaler
 import com.jhaiian.lucky.ui.home.formatDuration
@@ -103,6 +107,14 @@ import com.jhaiian.lucky.ui.settings.downscalerLabel
 import com.jhaiian.lucky.ui.settings.hdrOutputDetail
 import com.jhaiian.lucky.ui.settings.hdrOutputLabel
 import com.jhaiian.lucky.ui.settings.motionQualityLabel
+import com.jhaiian.lucky.ui.settings.hdrLiftDetail
+import com.jhaiian.lucky.ui.settings.hdrLiftLabel
+import com.jhaiian.lucky.ui.settings.sdrBoostDetail
+import com.jhaiian.lucky.ui.settings.toneStyleDetail
+import com.jhaiian.lucky.ui.settings.toneStyleLabel
+import com.jhaiian.lucky.ui.settings.sdrBoostLabel
+import com.jhaiian.lucky.ui.settings.sdrLiftDetail
+import com.jhaiian.lucky.ui.settings.sdrLiftLabel
 import com.jhaiian.lucky.ui.settings.smoothMotionLabel
 import com.jhaiian.lucky.ui.settings.upscalerLabel
 import com.jhaiian.lucky.ui.theme.LocalLuckyColors
@@ -129,6 +141,10 @@ class QuickSettingsActions(
     val onUpscaler: (Upscaler) -> Unit,
     val onDownscaler: (Downscaler) -> Unit,
     val onHdrOutput: (HdrOutput) -> Unit,
+    val onSdrBoost: (SdrBoost) -> Unit,
+    val onHdrLift: (HdrLift) -> Unit,
+    val onSdrLift: (SdrLift) -> Unit,
+    val onToneStyle: (ToneStyle) -> Unit,
     val onSmoothMotion: (SmoothMotion) -> Unit,
     val onMotionQuality: (MotionQuality) -> Unit,
     val onLoopStart: () -> Unit,
@@ -545,7 +561,6 @@ private fun PictureTab(ui: PlayerUiState, panLimits: PanLimits, actions: QuickSe
                 BarScanState.SCANNING -> stringResource(R.string.player_black_bars_scanning)
                 BarScanState.REMOVED -> stringResource(R.string.player_black_bars_removed)
                 BarScanState.NONE -> stringResource(R.string.player_black_bars_none)
-                BarScanState.LIMITED -> stringResource(R.string.player_black_bars_limited)
                 BarScanState.UNCLEAR -> stringResource(R.string.player_black_bars_unclear)
                 BarScanState.FAILED -> stringResource(R.string.player_black_bars_failed)
                 BarScanState.IDLE -> null
@@ -643,5 +658,65 @@ private fun QualityTab(ui: PlayerUiState, hdrSupported: Boolean, actions: QuickS
             color = colors.secondaryText,
             modifier = Modifier.padding(top = 4.dp)
         )
+    }
+    if (ui.hdrContent) {
+        SheetSection(stringResource(R.string.settings_tone_style)) {
+            ChipFlow {
+                ToneStyle.entries.filter { !it.advanced || it == ui.toneStyle }.forEach { option ->
+                    PlayerChip(stringResource(toneStyleLabel(option)), ui.toneStyle == option) { actions.onToneStyle(option) }
+                }
+            }
+            Text(
+                stringResource(toneStyleDetail(ui.toneStyle)),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.secondaryText,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+    }
+    if (hdrActive(ui.hdrOutput, hdrSupported)) {
+        SheetSection(stringResource(R.string.settings_sdr_boost)) {
+            ChipFlow {
+                SdrBoost.entries.forEach { option ->
+                    PlayerChip(stringResource(sdrBoostLabel(option)), ui.sdrBoost == option) { actions.onSdrBoost(option) }
+                }
+            }
+            Text(
+                stringResource(sdrBoostDetail(ui.sdrBoost)),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.secondaryText,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+        if (!ui.hdrContent && ui.sdrBoost != SdrBoost.OFF) {
+            SheetSection(stringResource(R.string.settings_sdr_lift)) {
+                ChipFlow {
+                    SdrLift.entries.forEach { option ->
+                        PlayerChip(stringResource(sdrLiftLabel(option)), ui.sdrLift == option) { actions.onSdrLift(option) }
+                    }
+                }
+                Text(
+                    stringResource(sdrLiftDetail(ui.sdrLift)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.secondaryText,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+        }
+        if (ui.hdrContent) {
+            SheetSection(stringResource(R.string.settings_hdr_lift)) {
+                ChipFlow {
+                    HdrLift.entries.forEach { option ->
+                        PlayerChip(stringResource(hdrLiftLabel(option)), ui.hdrLift == option) { actions.onHdrLift(option) }
+                    }
+                }
+                Text(
+                    stringResource(hdrLiftDetail(ui.hdrLift)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.secondaryText,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+        }
     }
 }

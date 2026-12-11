@@ -3,6 +3,7 @@ Ang Lucky ay open-source na video player para sa mga video na nasa phone mo na. 
 <b>Picture</b>
 • Mahigit 20 scaling filter, mula Bilinear hanggang Lanczos at EWA Lanczos, gamit ang Vulkan o OpenGL ES
 • Totoong HDR10, HLG at Dolby Vision sa mga HDR na screen, at scene-by-scene tone mapping sa iba
+• SDR to HDR, calibration ng screen, pagpapaliwanag ng HDR, at iba't ibang estilo ng tone mapping
 • Wide color, deinterlacing, at automatic quality na nagpapagaan kapag hindi na kaya ng GPU
 • Hardware o software decoding, at mabilis na AV1 gamit ang dav1d
 
@@ -23,8 +24,8 @@ Ang Lucky ay open-source na video player para sa mga video na nasa phone mo na. 
 <b>Player</b>
 • Mag-swipe para sa brightness, volume at seek, mag-double tap para lumaktaw, mag-pinch para mag-zoom, at pindutin nang matagal para bumilis
 • Picture-in-picture, chapters, A–B repeat, sleep timer at frame-by-frame
-• Pag-play sa background na may mini-player, Audio only mode, volume boost hanggang 300%, at mga button para i-skip ang intro at credits
-• Tanggalin ang black bars, i-crop, i-zoom, i-mirror o i-rotate ang video, at mag-screenshot
+• Pag-play sa background na may mini-player, Audio only mode, volume boost hanggang 500%, at mga button para i-skip ang intro at credits
+• Tanggalin ang black bars nang mano-mano o kusa, i-crop, i-zoom, i-mirror o i-rotate ang video, at mag-screenshot
 
 <b>Library at itsura</b>
 • Kusang hinahanap ang mga video mo, o sa mga folder lang na pipiliin mo

@@ -56,7 +56,7 @@ runs:
         echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/${{ steps.versions.outputs.ndk }}" >> "$GITHUB_ENV"
         echo "ANDROID_NDK_ROOT=$SDK_ROOT/ndk/${{ steps.versions.outputs.ndk }}" >> "$GITHUB_ENV"
         sudo apt-get update -qq
-        sudo apt-get install -y -qq meson ninja-build pkg-config > /dev/null
+        sudo apt-get install -y -qq meson ninja-build cmake pkg-config > /dev/null
 
     - name: Cache native dependencies
       uses: actions/cache@v5

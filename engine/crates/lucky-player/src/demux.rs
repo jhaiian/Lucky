@@ -1,4 +1,3 @@
-use std::os::fd::OwnedFd;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, JoinHandle};
@@ -13,7 +12,8 @@ use crate::external::EXTERNAL_BASE;
 use crate::backend::{HardwareDecoderFactory, SoftwareBackend, VideoBackend, VideoStreamInfo};
 use crate::effects::track_gain_from_tags;
 use crate::frame::{ColorInfo, DoviConfig};
-use crate::preroll::{Job, Preroll, duplicate_fd};
+use crate::preroll::{Job, Preroll};
+use crate::source::MediaSource;
 use crate::queue::PacketItem;
 use crate::shared::{Shared, TrackRequest};
 use crate::status::{ChapterEntry, PlayerState, TrackEntry};
@@ -357,12 +357,12 @@ fn initial_subtitle(tracks: &[TrackEntry]) -> Option<usize> {
 
 pub fn run_demuxer(
     shared: Arc<Shared>,
-    fd: OwnedFd,
+    source: MediaSource,
     audio_output: Option<Box<dyn AudioOutput>>,
     hardware: Option<Box<dyn HardwareDecoderFactory>>,
 ) {
-    let spare = duplicate_fd(&fd);
-    let mut input = match Input::open_fd_with_interrupt(fd, shared.interrupt.clone()) {
+    let spare = source.spare();
+    let mut input = match source.open(shared.interrupt.clone()) {
         Ok(input) => input,
         Err(error) => {
             if !shared.aborted() {

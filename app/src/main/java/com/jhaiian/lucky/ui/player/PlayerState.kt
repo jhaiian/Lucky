@@ -11,9 +11,13 @@ import androidx.compose.ui.geometry.Rect
 import com.jhaiian.lucky.engine.FitMode
 import com.jhaiian.lucky.engine.DisplayOutput
 import com.jhaiian.lucky.engine.Downscaler
+import com.jhaiian.lucky.engine.HdrLift
 import com.jhaiian.lucky.engine.HdrOutput
+import com.jhaiian.lucky.engine.SdrBoost
+import com.jhaiian.lucky.engine.SdrLift
 import com.jhaiian.lucky.engine.MotionQuality
 import com.jhaiian.lucky.engine.SmoothMotion
+import com.jhaiian.lucky.engine.ToneStyle
 import com.jhaiian.lucky.engine.Upscaler
 import com.jhaiian.lucky.engine.VideoTransform
 import kotlin.math.abs
@@ -95,7 +99,7 @@ fun panLimitsFor(width: Float, height: Float, shape: VideoShape?, transform: Vid
     )
 }
 
-enum class BarScanState { IDLE, SCANNING, REMOVED, NONE, LIMITED, UNCLEAR, FAILED }
+enum class BarScanState { IDLE, SCANNING, REMOVED, NONE, UNCLEAR, FAILED }
 
 class SleepTimer(val endsAtElapsed: Long?, val minutes: Int, val endOfVideo: Boolean)
 
@@ -110,10 +114,18 @@ class PlayerUiState(
     downscaler: Downscaler,
     smoothMotion: SmoothMotion,
     motionQuality: MotionQuality,
-    hdrOutput: HdrOutput
+    hdrOutput: HdrOutput,
+    sdrBoost: SdrBoost,
+    hdrLift: HdrLift,
+    sdrLift: SdrLift,
+    toneStyle: ToneStyle
 ) {
     var fit by mutableStateOf(fit)
     var hdrOutput by mutableStateOf(hdrOutput)
+    var sdrBoost by mutableStateOf(sdrBoost)
+    var hdrLift by mutableStateOf(hdrLift)
+    var sdrLift by mutableStateOf(sdrLift)
+    var toneStyle by mutableStateOf(toneStyle)
     var upscaler by mutableStateOf(upscaler)
     var downscaler by mutableStateOf(downscaler)
     var smoothMotion by mutableStateOf(smoothMotion)
@@ -155,7 +167,7 @@ class PlayerUiState(
 
     val barStatus: BarScanState
         get() = when (barScan) {
-            BarScanState.REMOVED, BarScanState.LIMITED -> if (barApplied == transform) barScan else BarScanState.IDLE
+            BarScanState.REMOVED -> if (barApplied == transform) barScan else BarScanState.IDLE
             else -> barScan
         }
 

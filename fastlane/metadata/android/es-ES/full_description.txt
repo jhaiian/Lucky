@@ -3,6 +3,7 @@ Lucky es un reproductor de video de código abierto para los videos que ya tiene
 <b>Imagen</b>
 • Más de 20 filtros de escalado, de Bilinear a Lanczos y EWA Lanczos, dibujados con Vulkan u OpenGL ES
 • HDR10, HLG y Dolby Vision reales en pantallas HDR, con mapeo de tonos escena por escena en las demás
+• SDR a HDR, calibración de pantalla, aclarado de videos HDR y varios estilos de mapeo de tonos
 • Color amplio, desentrelazado y calidad automática que se ajusta cuando la GPU no da abasto
 • Decodificación por hardware o software, con AV1 rápido gracias a dav1d
 
@@ -23,8 +24,8 @@ Lucky es un reproductor de video de código abierto para los videos que ya tiene
 <b>Reproductor</b>
 • Desliza para el brillo, el volumen y avanzar, toca dos veces para saltar, pellizca para hacer zoom y mantén presionado para acelerar
 • Imagen en imagen, capítulos, repetición A–B, temporizador y avance cuadro por cuadro
-• Reproducción en segundo plano con minirreproductor, modo Solo audio, volumen amplificado hasta 300 % y botones para saltar la intro y los créditos
-• Quita las barras negras, recorta, haz zoom, refleja o gira el video, y toma capturas
+• Reproducción en segundo plano con minirreproductor, modo Solo audio, volumen amplificado hasta 500 % y botones para saltar la intro y los créditos
+• Quita las barras negras a mano o automáticamente, recorta, haz zoom, refleja o gira el video, y toma capturas
 
 <b>Biblioteca y apariencia</b>
 • Encuentra tus videos por sí solo o busca solo en las carpetas que elijas

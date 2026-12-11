@@ -31,7 +31,7 @@ else
 fi
 ABIS="$(echo "$ABIS" | tr ',' ' ')"
 
-for tool in curl tar make meson ninja pkg-config patch; do
+for tool in curl tar make meson ninja cmake pkg-config patch; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     echo "error: '$tool' is required to build the native dependencies" >&2
     exit 1
@@ -257,6 +257,43 @@ EOF
   ninja -C "$build" -j "$JOBS" install
 }
 
+build_mbedtls() {
+  local abi="$1" prefix="$2"
+  local build="$WORK_DIR/build/$abi/mbedtls"
+  rm -rf "$build"
+  mkdir -p "$build"
+  cmake -S "$WORK_DIR/src/mbedtls-$MBEDTLS_VERSION" -B "$build" -G Ninja \
+    -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+    -DANDROID_ABI="$abi" \
+    -DANDROID_PLATFORM="android-$API" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX="$prefix" \
+    -DCMAKE_INSTALL_LIBDIR=lib \
+    -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+    -DCMAKE_C_FLAGS="$BASE_CFLAGS" \
+    -DENABLE_PROGRAMS=OFF \
+    -DENABLE_TESTING=OFF \
+    -DUSE_SHARED_MBEDTLS_LIBRARY=OFF \
+    -DUSE_STATIC_MBEDTLS_LIBRARY=ON \
+    -DMBEDTLS_FATAL_WARNINGS=OFF \
+    -DGEN_FILES=OFF
+  ninja -C "$build" -j "$JOBS" install
+}
+
+build_libxml2() {
+  meson_static libxml2 "$2" "$WORK_DIR/src/libxml2-$LIBXML2_VERSION" \
+    -Dminimum=true \
+    -Dthreads=enabled \
+    -Dzlib=disabled \
+    -Diconv=disabled \
+    -Dicu=disabled \
+    -Dpython=disabled \
+    -Ddocs=disabled \
+    -Dmodules=disabled \
+    -Dhttp=disabled \
+    -Dlegacy=disabled
+}
+
 build_ffmpeg() {
   local abi="$1" prefix="$2"
   local src="$WORK_DIR/src/ffmpeg-$FFMPEG_VERSION"
@@ -294,7 +331,6 @@ build_ffmpeg() {
       --enable-avfilter \
       --disable-filters \
       --enable-filter=bwdif,buffer,buffersink \
-      --disable-network \
       --disable-encoders \
       --disable-muxers \
       --disable-devices \
@@ -302,6 +338,17 @@ build_ffmpeg() {
       --disable-protocols \
       --enable-protocol=file \
       --enable-protocol=pipe \
+      --enable-protocol=data \
+      --enable-protocol=crypto \
+      --enable-protocol=tcp \
+      --enable-protocol=tls \
+      --enable-protocol=http \
+      --enable-protocol=https \
+      --enable-protocol=httpproxy \
+      --enable-protocol=hls \
+      --enable-version3 \
+      --enable-mbedtls \
+      --enable-libxml2 \
       --enable-zlib \
       --enable-libdav1d \
       --enable-asm \
@@ -329,12 +376,16 @@ fetch "https://download.savannah.gnu.org/releases/freetype/freetype-$FREETYPE_VE
 fetch "https://github.com/fribidi/fribidi/releases/download/v$FRIBIDI_VERSION/fribidi-$FRIBIDI_VERSION.tar.xz" "fribidi-$FRIBIDI_VERSION.tar.xz" "$FRIBIDI_SHA256"
 fetch "https://github.com/harfbuzz/harfbuzz/releases/download/$HARFBUZZ_VERSION/harfbuzz-$HARFBUZZ_VERSION.tar.xz" "harfbuzz-$HARFBUZZ_VERSION.tar.xz" "$HARFBUZZ_SHA256"
 fetch "https://github.com/libass/libass/releases/download/$LIBASS_VERSION/libass-$LIBASS_VERSION.tar.xz" "libass-$LIBASS_VERSION.tar.xz" "$LIBASS_SHA256"
-extract "ffmpeg-$FFMPEG_VERSION.tar.xz" "ffmpeg-$FFMPEG_VERSION"
+fetch "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-$MBEDTLS_VERSION/mbedtls-$MBEDTLS_VERSION.tar.bz2" "mbedtls-$MBEDTLS_VERSION.tar.bz2" "$MBEDTLS_SHA256"
+fetch "https://download.gnome.org/sources/libxml2/${LIBXML2_VERSION%.*}/libxml2-$LIBXML2_VERSION.tar.xz" "libxml2-$LIBXML2_VERSION.tar.xz" "$LIBXML2_SHA256"
+extract "ffmpeg-$FFMPEG_VERSION.tar.xz" "ffmpeg-$FFMPEG_VERSION" "ffmpeg-mbedtls-ca-bundle.patch"
 extract "dav1d-$DAV1D_VERSION.tar.xz" "dav1d-$DAV1D_VERSION"
 extract "freetype-$FREETYPE_VERSION.tar.xz" "freetype-$FREETYPE_VERSION"
 extract "fribidi-$FRIBIDI_VERSION.tar.xz" "fribidi-$FRIBIDI_VERSION"
 extract "harfbuzz-$HARFBUZZ_VERSION.tar.xz" "harfbuzz-$HARFBUZZ_VERSION"
 extract "libass-$LIBASS_VERSION.tar.xz" "libass-$LIBASS_VERSION" "libass-glyph-fallback.patch"
+extract "mbedtls-$MBEDTLS_VERSION.tar.bz2" "mbedtls-$MBEDTLS_VERSION" "mbedtls-threading.patch"
+extract "libxml2-$LIBXML2_VERSION.tar.xz" "libxml2-$LIBXML2_VERSION"
 
 for abi in $ABIS; do
   prefix="$OUT_DIR/$abi"
@@ -348,12 +399,14 @@ for abi in $ABIS; do
   rm -rf "$prefix"
   mkdir -p "$prefix"
   build_dav1d "$abi" "$prefix"
+  build_mbedtls "$abi" "$prefix"
+  build_libxml2 "$abi" "$prefix"
   build_ffmpeg "$abi" "$prefix"
   build_freetype "$abi" "$prefix"
   build_fribidi "$abi" "$prefix"
   build_harfbuzz "$abi" "$prefix"
   build_libass "$abi" "$prefix"
   write_link_manifest "$prefix"
-  rm -rf "$prefix/share" "$WORK_DIR/build/$abi"
+  rm -rf "$prefix/share" "$prefix/bin" "$WORK_DIR/build/$abi"
   echo "$DEPS_ID" > "$prefix/deps.id"
 done

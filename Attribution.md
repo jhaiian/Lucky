@@ -31,9 +31,9 @@ Lucky's engine is written in Rust and bundles these native libraries.
 
 ### FFmpeg
 - **Author:** The FFmpeg developers
-- **License:** [GNU Lesser General Public License v2.1 or later](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html)
+- **License:** [GNU Lesser General Public License v3 or later](https://www.gnu.org/licenses/lgpl-3.0.html)
 - **URL:** https://ffmpeg.org
-- Opens and decodes almost any video or audio format. Built without GPL-only components.
+- Opens and decodes almost any video or audio format, and streams HLS, DASH, and HTTP video. Built without GPL-only components.
 
 ### dav1d
 - **Author:** VideoLAN and dav1d authors
@@ -64,6 +64,18 @@ Lucky's engine is written in Rust and bundles these native libraries.
 - **License:** [GNU Lesser General Public License v2.1 or later](https://github.com/fribidi/fribidi/blob/master/COPYING)
 - **URL:** https://github.com/fribidi/fribidi
 - Handles right-to-left text in subtitles.
+
+### Mbed TLS
+- **Author:** The Mbed TLS contributors
+- **License:** [Apache License 2.0](https://github.com/Mbed-TLS/mbedtls/blob/development/LICENSE)
+- **URL:** https://github.com/Mbed-TLS/mbedtls
+- Secures HTTPS connections for network streams.
+
+### libxml2
+- **Author:** The libxml2 contributors
+- **License:** [MIT License](https://gitlab.gnome.org/GNOME/libxml2/-/blob/master/Copyright)
+- **URL:** https://gitlab.gnome.org/GNOME/libxml2
+- Reads DASH (.mpd) manifests.
 
 ### zlib
 - **Author:** Jean-loup Gailly and Mark Adler

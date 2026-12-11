@@ -13,8 +13,12 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import com.jhaiian.lucky.engine.DisplayOptions
 import com.jhaiian.lucky.engine.DisplayOutput
+import com.jhaiian.lucky.engine.HdrLift
 import com.jhaiian.lucky.engine.HdrOutput
 import com.jhaiian.lucky.engine.MotionTarget
+import com.jhaiian.lucky.engine.SdrBoost
+import com.jhaiian.lucky.engine.SdrLift
+import com.jhaiian.lucky.engine.ToneStyle
 
 data class DisplayCaps(
     val hdr10: Boolean,
@@ -93,20 +97,31 @@ internal fun displayOptions(
     caps: DisplayCaps,
     config: PlayerConfig,
     hdrOutput: HdrOutput = config.hdrOutput,
-    headroom: Float = 0f
+    headroom: Float = 0f,
+    sdrBoost: SdrBoost = config.sdrBoost,
+    hdrLift: HdrLift = config.hdrLift,
+    sdrLift: SdrLift = config.sdrLift,
+    toneStyle: ToneStyle = config.toneStyle
 ): DisplayOptions = DisplayOptions(
-    hdr = when (hdrOutput) {
-        HdrOutput.AUTO -> caps.hdr10
-        HdrOutput.ALWAYS -> true
-        HdrOutput.OFF -> false
-    },
+    hdr = hdrActive(hdrOutput, caps.hdr10),
     wideColor = config.wideColor && caps.wideGamut,
     adaptiveToneMapping = config.adaptiveToneMapping,
+    sdrBoost = sdrBoost,
+    hdrLift = hdrLift,
+    sdrLift = sdrLift,
+    toneStyle = toneStyle,
     maxNits = caps.maxNits,
     averageNits = caps.averageNits,
     minNits = caps.minNits,
-    headroom = headroom
+    headroom = headroom,
+    calibration = config.calibration
 )
+
+internal fun hdrActive(hdrOutput: HdrOutput, hdrScreen: Boolean): Boolean = when (hdrOutput) {
+    HdrOutput.AUTO -> hdrScreen
+    HdrOutput.ALWAYS -> true
+    HdrOutput.OFF -> false
+}
 
 internal fun applyColorMode(activity: Activity?, output: DisplayOutput) {
     val window = activity?.window ?: return
@@ -132,6 +147,21 @@ data class DolbyVision(val profile: Int, val compatibility: Int) {
             return DolbyVision(profile, compatibility)
         }
     }
+}
+
+internal fun stripeThickness(activity: Activity?): Int {
+    val display = activity?.currentDisplay() ?: return 1
+    val mode = runCatching { display.mode }.getOrNull() ?: return 1
+    val physical = maxOf(mode.physicalWidth, mode.physicalHeight)
+    val rendered = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        runCatching { activity.windowManager.maximumWindowMetrics.bounds.let { maxOf(it.width(), it.height()) } }.getOrDefault(physical)
+    } else {
+        val size = android.graphics.Point()
+        @Suppress("DEPRECATION")
+        runCatching { display.getRealSize(size) }
+        maxOf(size.x, size.y)
+    }
+    return if (physical <= 0 || rendered <= 0 || physical == rendered) 1 else 3
 }
 
 internal fun refreshRate(activity: Activity?): Float =

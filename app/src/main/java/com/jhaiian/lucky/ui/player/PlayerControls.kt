@@ -635,7 +635,8 @@ internal fun StatsPanel(
                 }
                 hdrName?.let { StatRow(stringResource(R.string.stats_hdr_format), it) }
                 val output = when (status.displayOutput) {
-                    DisplayOutput.HDR10 -> stringResource(R.string.output_hdr10)
+                    DisplayOutput.HDR10 ->
+                        if (hdrName != null) stringResource(R.string.output_hdr10) else stringResource(R.string.output_hdr10_from_sdr)
                     DisplayOutput.DISPLAY_P3 ->
                         if (hdrName != null) stringResource(R.string.output_p3_tone_mapped) else stringResource(R.string.output_p3)
                     DisplayOutput.SRGB ->

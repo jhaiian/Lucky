@@ -25,7 +25,7 @@ Your videos, your way.
 
 ## 🎬 What is Lucky?
 
-Lucky is an open-source video player for the videos already on your phone. No accounts, no streaming, no ads. Just your library, played back with a picture and sound that rival a home theater.
+Lucky is an open-source video player for the videos already on your phone, and for the streams you want to watch online. No accounts, no ads. Just your videos, played back with a picture and sound that rival a home theater.
 
 - **Its own engine**: Lucky doesn't rely on Android's player. It has its own engine, written in Rust on top of FFmpeg and dav1d, so it plays almost any format on any phone.
 - **Looks stunning**: real HDR, smooth motion, and over 20 scaling filters, drawn with Vulkan or OpenGL ES.
@@ -105,6 +105,7 @@ Lucky draws every frame itself, so you decide how your videos look.
 - **Screenshots** of any frame, ready to open or share.
 - **Lock the screen** so nothing interrupts the movie, and choose which quick buttons show under the seek bar.
 - **Playback stats** with the decoder, renderer, HDR format, scaling filter, and frames shown or dropped.
+- **Network streams:** paste an HLS (.m3u8), DASH (.mpd), or direct video link, add a referer, user agent, or custom headers when a site needs them, and pick up recent streams in one tap.
 
 ### 📚 Library
 
@@ -193,3 +194,5 @@ The source code of this project is licensed under the [GNU General Public Licens
 The name "Lucky," the logo, screenshots, and all related branding assets are **trademarks** or **proprietary assets** of the author and are **not licensed under the GPL**. Using them requires explicit permission from the author.
 
 The libraries used in Lucky keep their own licenses. See [Attribution.md](Attribution.md) for the full list.
+# Lucky
+# Lucky

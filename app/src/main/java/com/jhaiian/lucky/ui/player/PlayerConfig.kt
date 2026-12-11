@@ -8,6 +8,11 @@ import com.jhaiian.lucky.R
 import com.jhaiian.lucky.data.LuckyPrefs
 import com.jhaiian.lucky.engine.FitMode
 import com.jhaiian.lucky.engine.HdrOutput
+import com.jhaiian.lucky.engine.SdrBoost
+import com.jhaiian.lucky.engine.SdrLift
+import com.jhaiian.lucky.engine.HdrLift
+import com.jhaiian.lucky.engine.ToneStyle
+import com.jhaiian.lucky.engine.ScreenCalibration
 import com.jhaiian.lucky.engine.RefreshMatch
 import com.jhaiian.lucky.engine.AudioChannels
 import com.jhaiian.lucky.engine.AudioNormalize
@@ -342,6 +347,11 @@ data class PlayerConfig(
     val hdrOutput: HdrOutput,
     val wideColor: Boolean,
     val adaptiveToneMapping: Boolean,
+    val sdrBoost: SdrBoost,
+    val hdrLift: HdrLift,
+    val sdrLift: SdrLift,
+    val toneStyle: ToneStyle,
+    val calibration: ScreenCalibration,
     val hdrBoost: Boolean,
     val antiring: Int,
     val autoQuality: Boolean,
@@ -397,6 +407,15 @@ data class PlayerConfig(
             hdrOutput = HdrOutput.parse(prefs.getString(LuckyPrefs.HDR_OUTPUT, null)),
             wideColor = prefs.getBoolean(LuckyPrefs.WIDE_COLOR, true),
             adaptiveToneMapping = prefs.getBoolean(LuckyPrefs.ADAPTIVE_TONE_MAPPING, true),
+            sdrBoost = SdrBoost.parse(prefs.getString(LuckyPrefs.SDR_BOOST, null)),
+            hdrLift = HdrLift.parse(prefs.getString(LuckyPrefs.HDR_LIFT, null)),
+            sdrLift = SdrLift.parse(prefs.getString(LuckyPrefs.SDR_LIFT, null)),
+            toneStyle = ToneStyle.parse(prefs.getString(LuckyPrefs.TONE_STYLE, null)),
+            calibration = ScreenCalibration(
+                black = prefs.getInt(LuckyPrefs.CALIBRATION_BLACK, 0),
+                white = prefs.getInt(LuckyPrefs.CALIBRATION_WHITE, 0),
+                gamma = prefs.getInt(LuckyPrefs.CALIBRATION_GAMMA, 0)
+            ),
             hdrBoost = prefs.getBoolean(LuckyPrefs.HDR_BRIGHTNESS_BOOST, true),
             antiring = prefs.getInt(LuckyPrefs.ANTIRING, 50).coerceIn(0, 100),
             autoQuality = prefs.getBoolean(LuckyPrefs.AUTO_QUALITY, true),

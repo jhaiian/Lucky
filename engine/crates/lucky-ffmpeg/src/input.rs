@@ -1,3 +1,4 @@
+use std::ffi::CString;
 use std::os::fd::OwnedFd;
 use std::os::raw::{c_int, c_void};
 use std::ptr;
@@ -8,8 +9,9 @@ use lucky_ffmpeg_sys as sys;
 
 use crate::error::{Error, Result, check};
 use crate::io::{self, FdSource};
+use crate::network::{self, NetworkHook, NetworkSource};
 use crate::packet::Packet;
-use crate::util::{dict_get, rescale_to_ms};
+use crate::util::{c_str, dict_get, rescale_to_ms};
 
 const IO_BUFFER_SIZE: usize = 256 * 1024;
 
@@ -17,6 +19,7 @@ pub struct Input {
     context: *mut sys::AVFormatContext,
     avio: *mut sys::AVIOContext,
     source: *mut FdSource,
+    hook: *mut NetworkHook,
     interrupt: *mut Arc<AtomicBool>,
 }
 
@@ -42,6 +45,7 @@ impl Input {
             context: ptr::null_mut(),
             avio: ptr::null_mut(),
             source: Box::into_raw(Box::new(source)),
+            hook: ptr::null_mut(),
             interrupt: Box::into_raw(Box::new(interrupt)),
         };
         unsafe {
@@ -84,6 +88,54 @@ impl Input {
         Ok(input)
     }
 
+    pub fn open_network(source: &NetworkSource, interrupt: Arc<AtomicBool>) -> Result<Self> {
+        network::init();
+        let url = CString::new(source.url.trim()).map_err(|_| Error::Other("the stream address is not valid".into()))?;
+        let mut input = Input {
+            context: ptr::null_mut(),
+            avio: ptr::null_mut(),
+            source: ptr::null_mut(),
+            hook: Box::into_raw(Box::new(NetworkHook::new(source.ca_file.as_deref()))),
+            interrupt: Box::into_raw(Box::new(interrupt)),
+        };
+        unsafe {
+            let mut context = sys::avformat_alloc_context();
+            if context.is_null() {
+                return Err(Error::OutOfMemory("creating the demuxer"));
+            }
+            (*input.hook).original = (*context).io_open;
+            (*context).io_open = Some(network::hooked_io_open);
+            (*context).opaque = input.hook as *mut c_void;
+            (*context).interrupt_callback = sys::AVIOInterruptCB {
+                callback: Some(interrupt_callback),
+                opaque: input.interrupt as *mut c_void,
+            };
+            let mut options = source.options();
+            let code = sys::avformat_open_input(&mut context, url.as_ptr(), ptr::null(), options.as_mut_ptr());
+            drop(options);
+            if code < 0 {
+                return Err(Error::ffmpeg("opening the stream", code));
+            }
+            input.context = context;
+            check("reading stream information", sys::avformat_find_stream_info(context, ptr::null_mut()))?;
+        }
+        Ok(input)
+    }
+
+    pub fn is_network(&self) -> bool {
+        self.source.is_null()
+    }
+
+    fn segmented(&self) -> bool {
+        unsafe {
+            let format = (*self.context).iformat;
+            if format.is_null() {
+                return false;
+            }
+            c_str((*format).name).is_some_and(|name| name.split(',').any(|n| n == "hls" || n == "dash"))
+        }
+    }
+
     pub fn as_ptr(&self) -> *mut sys::AVFormatContext {
         self.context
     }
@@ -100,19 +152,44 @@ impl Input {
     }
 
     pub fn file_size(&self) -> Option<i64> {
-        unsafe { (*self.source).size() }
+        if !self.source.is_null() {
+            return unsafe { (*self.source).size() };
+        }
+        if self.segmented() {
+            return None;
+        }
+        let pb = unsafe { (*self.context).pb };
+        if pb.is_null() {
+            return None;
+        }
+        let size = unsafe { sys::avio_size(pb) };
+        (size > 0).then_some(size)
     }
 
     pub fn seekable(&self) -> bool {
-        unsafe { (*self.source).seekable() }
+        if !self.source.is_null() {
+            return unsafe { (*self.source).seekable() };
+        }
+        if self.duration_us().is_none() {
+            return false;
+        }
+        if self.segmented() {
+            return true;
+        }
+        let pb = unsafe { (*self.context).pb };
+        !pb.is_null() && unsafe { (*pb).seekable } & sys::AVIO_SEEKABLE_NORMAL as c_int != 0
     }
 
     pub fn set_read_budget(&mut self, bytes: Option<u64>) {
-        unsafe { (*self.source).set_budget(bytes) }
+        if !self.source.is_null() {
+            unsafe { (*self.source).set_budget(bytes) }
+        }
     }
 
     pub fn set_abort_check(&mut self, check: Option<Box<dyn Fn() -> bool + Send>>) {
-        unsafe { (*self.source).set_abort(check) }
+        if !self.source.is_null() {
+            unsafe { (*self.source).set_abort(check) }
+        }
     }
 
     pub fn best_stream(&self, kind: sys::AVMediaType) -> Option<usize> {
@@ -258,6 +335,10 @@ impl Drop for Input {
             if !self.source.is_null() {
                 drop(Box::from_raw(self.source));
                 self.source = ptr::null_mut();
+            }
+            if !self.hook.is_null() {
+                drop(Box::from_raw(self.hook));
+                self.hook = ptr::null_mut();
             }
             if !self.interrupt.is_null() {
                 drop(Box::from_raw(self.interrupt));

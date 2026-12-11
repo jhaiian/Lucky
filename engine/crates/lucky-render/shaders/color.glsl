@@ -51,7 +51,42 @@ vec3 hlg_to_linear(vec3 e, float peak_nits) {
     return display * (peak_nits / 203.0);
 }
 
-vec3 tone_map(vec3 c, float peak, float target, float black) {
+float hable(float x) {
+    return (x * (0.15 * x + 0.05) + 0.004) / (x * (0.15 * x + 0.5) + 0.06) - 0.0666667;
+}
+
+float filmic_curve(float u, float lw) {
+    float k = 2.0;
+    for (int i = 0; i < 4; i++) {
+        k = clamp(3.6 * hable(k * lw), 0.05, 8.0);
+    }
+    return hable(k * u) / hable(k * lw);
+}
+
+float mobius_curve(float u, float lw) {
+    const float j = 0.3;
+    if (u <= j) {
+        return u;
+    }
+    float a = -j * j * (lw - 1.0) / (j * j - 2.0 * j + lw);
+    float b = (j * j - 2.0 * j * lw + lw) / max(lw - 1.0, 1e-6);
+    return (b * b + 2.0 * b * j + j * j) / (b - a) * (u + a) / (u + b);
+}
+
+float style_curve(float u, float lw, int style) {
+    if (style == 1) {
+        return filmic_curve(u, lw);
+    }
+    if (style == 3) {
+        return u * (1.0 + u / (lw * lw)) / (1.0 + u);
+    }
+    if (style == 4) {
+        return mobius_curve(u, lw);
+    }
+    return min(u, 1.0);
+}
+
+vec3 tone_map(vec3 c, float peak, float target, float black, int style) {
     float m = max(max(c.r, c.g), c.b);
     if (m <= 0.0) {
         return vec3(0.0);
@@ -63,12 +98,21 @@ vec3 tone_map(vec3 c, float peak, float target, float black) {
     float high = encode_pq(target) / source;
     float e = min(encode_pq(m) / source, 1.0);
     if (peak > target) {
-        float knee = 1.5 * high - 0.5;
-        if (e > knee) {
-            float t = (e - knee) / (1.0 - knee);
-            float t2 = t * t;
-            float t3 = t2 * t;
-            e = (2.0 * t3 - 3.0 * t2 + 1.0) * knee + (t3 - 2.0 * t2 + t) * (1.0 - knee) + (-2.0 * t3 + 3.0 * t2) * high;
+        if (style == 0 || style == 2) {
+            float knee = 1.5 * high - 0.5;
+            if (e > knee) {
+                float t = (e - knee) / (1.0 - knee);
+                float t2 = t * t;
+                float t3 = t2 * t;
+                e = (2.0 * t3 - 3.0 * t2 + 1.0) * knee + (t3 - 2.0 * t2 + t) * (1.0 - knee) + (-2.0 * t3 + 3.0 * t2) * high;
+            }
+            if (style == 2) {
+                float t = clamp(e / high, 0.0, 1.0);
+                e = (t + 0.3 * t * (1.0 - t) * (2.0 * t - 1.0)) * high;
+            }
+        } else {
+            float lw = peak / target;
+            e = encode_pq(style_curve(min(m / target, lw), lw, style) * target) / source;
         }
     }
     if (black > 0.0) {
@@ -77,6 +121,27 @@ vec3 tone_map(vec3 c, float peak, float target, float black) {
         e += low * rest * rest * rest * rest;
     }
     return c * (decode_pq(e * source) / m);
+}
+
+vec3 expand_sdr(vec3 c, float peak, float black) {
+    float y = dot(c, LUMA_2020);
+    if (y <= 0.0) {
+        return vec3(0.0);
+    }
+    float source = encode_pq(peak);
+    float high = encode_pq(1.0) / source;
+    float e = encode_pq(y) / source;
+    float knee = 1.5 * high - 0.5;
+    if (e > knee) {
+        float t = (min(e, high) - knee) / (high - knee);
+        e += (1.0 - high) * t * t;
+    }
+    if (black > 0.0) {
+        float low = encode_pq(black) / source;
+        float rest = max(1.0 - e / high, 0.0);
+        e += low * rest * rest * rest * rest;
+    }
+    return c * (decode_pq(e * source) / y);
 }
 
 vec3 remove_black(vec3 c, float black) {
@@ -110,14 +175,17 @@ vec3 fit_gamut(vec3 c, vec3 luma) {
     return clamp(vec3(l) + (c - vec3(l)) * k, 0.0, 1.0);
 }
 
-vec3 finish(vec3 rgb, int transfer, int bt2020, float peak, vec2 tone, int target) {
+vec3 map_output(vec3 rgb, int transfer, int bt2020, float peak, float gain, int style, vec2 tone, int target) {
     if (transfer == 0) {
         if (target == 4 || (target == 0 && bt2020 == 0)) {
             return clamp(rgb, 0.0, 1.0);
         }
         vec3 sdr = pow(max(rgb, 0.0), vec3(2.2));
         if (target == 2) {
-            return linear_to_pq(bt2020 == 1 ? sdr : BT709_TO_BT2020 * sdr);
+            sdr = bt2020 == 1 ? sdr : BT709_TO_BT2020 * sdr;
+            float lift = max(gain, 1.0);
+            float top = peak / lift;
+            return linear_to_pq((top > 1.0 ? expand_sdr(sdr, top, tone.y / lift) : sdr) * lift);
         }
         if (target == 0) {
             return pow(fit_gamut(BT2020_TO_BT709 * sdr, LUMA_709), vec3(1.0 / 2.2));
@@ -131,16 +199,39 @@ vec3 finish(vec3 rgb, int transfer, int bt2020, float peak, vec2 tone, int targe
         return vec3(encode_pq(max(max(linear.r, linear.g), linear.b)), encode_pq(dot(linear, luma)), 0.0);
     }
     if (target == 2) {
-        if (tone.x > 0.0) {
-            linear = tone_map(linear, peak, tone.x, tone.y);
+        if (gain > 1.0) {
+            linear = tone_map(linear * gain, peak * gain, tone.x > 0.0 ? tone.x : peak, tone.y, style);
+        } else if (tone.x > 0.0) {
+            linear = tone_map(linear, peak, tone.x, tone.y, style);
         }
         return linear_to_pq(bt2020 == 1 ? linear : BT709_TO_BT2020 * linear);
     }
-    linear = tone_map(linear, peak, tone.x > 0.0 ? tone.x : 1.0, tone.y);
+    linear = tone_map(linear, peak, tone.x > 0.0 ? tone.x : 1.0, tone.y, style);
     if (target == 0) {
         linear = fit_gamut(bt2020 == 1 ? BT2020_TO_BT709 * linear : linear, LUMA_709);
         return pow(remove_black(linear, tone.y), vec3(1.0 / 2.2));
     }
     linear = remove_black(fit_gamut(bt2020 == 1 ? BT2020_TO_P3 * linear : BT709_TO_P3 * linear, LUMA_P3), tone.y);
     return target == 3 ? linear : pow(linear, vec3(1.0 / 2.2));
+}
+
+vec3 calibrate(vec3 c, vec3 k) {
+    vec3 v = pow(clamp(c, 0.0, 1.0), vec3(1.0 + k.z));
+    vec3 low = 1.0 - v;
+    vec3 low4 = low * low * low * low;
+    v += k.x * v * low4 * low4 * low4;
+    vec3 high4 = v * v * v * v;
+    v -= k.y * (1.0 - v) * high4 * high4 * high4;
+    return clamp(v, 0.0, 1.0);
+}
+
+vec3 finish(vec3 rgb, int transfer, int bt2020, float peak, float gain, int style, vec2 tone, int target, vec3 calibration) {
+    vec3 c = map_output(rgb, transfer, bt2020, peak, gain, style, tone, target);
+    if (target == 2 || target == 4 || calibration == vec3(0.0)) {
+        return c;
+    }
+    if (target == 3) {
+        return pow(calibrate(pow(max(c, 0.0), vec3(1.0 / 2.2)), calibration), vec3(2.2));
+    }
+    return calibrate(c, calibration);
 }

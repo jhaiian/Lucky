@@ -24,11 +24,12 @@ import com.jhaiian.lucky.ui.components.section
 import com.jhaiian.lucky.update.UpdateChecker
 
 enum class SettingsPage {
-    LOOK_AND_FEEL, PLAYBACK, AUDIO, PLAYER, LIBRARY, WATCH_HISTORY, UPDATES, CRASH_LOGS, ABOUT, PLAYER_LOOK;
+    LOOK_AND_FEEL, PLAYBACK, AUDIO, PLAYER, LIBRARY, WATCH_HISTORY, UPDATES, CRASH_LOGS, ABOUT, PLAYER_LOOK, SCREEN_CALIBRATION;
 
     val parent: SettingsPage?
         get() = when (this) {
             PLAYER_LOOK -> PLAYER
+            SCREEN_CALIBRATION -> PLAYBACK
             else -> null
         }
 }
@@ -130,7 +131,12 @@ fun SettingsPageScreen(
 ) {
     when (page) {
         SettingsPage.LOOK_AND_FEEL -> LookAndFeelSettings(onBack = onBack, modifier = modifier)
-        SettingsPage.PLAYBACK -> PlaybackSettings(onBack = onBack, modifier = modifier)
+        SettingsPage.PLAYBACK -> PlaybackSettings(
+            onBack = onBack,
+            onOpenCalibration = { onOpenPage(SettingsPage.SCREEN_CALIBRATION) },
+            modifier = modifier
+        )
+        SettingsPage.SCREEN_CALIBRATION -> ScreenCalibrationSettings(onBack = onBack, modifier = modifier)
         SettingsPage.AUDIO -> AudioSettings(onBack = onBack, modifier = modifier)
         SettingsPage.PLAYER -> PlayerSettings(onBack = onBack, onOpenLook = { onOpenPage(SettingsPage.PLAYER_LOOK) }, modifier = modifier)
         SettingsPage.PLAYER_LOOK -> PlayerLookSettings(onBack = onBack, modifier = modifier)

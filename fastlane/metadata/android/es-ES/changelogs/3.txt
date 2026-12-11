@@ -1,0 +1,5 @@
+• SDR a HDR y calibración de pantalla para pantallas SDR
+• Aclarar videos HDR y nuevos estilos de mapeo de tonos
+• Al abrir desde Clint Browser o Clint Gecko, Lucky conserva los encabezados de la página y tu posición
+• Realce de diálogos más claro y volumen amplificado hasta 500 %
+• Quitar barras negras automáticamente

@@ -48,7 +48,7 @@ import com.jhaiian.lucky.R
 import com.jhaiian.lucky.ui.theme.LocalLuckyColors
 import kotlin.math.roundToInt
 
-const val VOLUME_BOOST_MAX = 3f
+const val VOLUME_BOOST_MAX = 5f
 const val VOLUME_BOOST_STEP = 0.1f
 
 data class VolumeIndicator(val level: Float, val boost: Float)

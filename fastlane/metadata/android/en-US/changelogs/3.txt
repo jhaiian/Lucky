@@ -1,0 +1,5 @@
+• SDR to HDR, plus screen calibration for SDR screens
+• Brighten HDR and new tone mapping styles
+• Open with from Clint Browser and Clint Gecko keeps the page's headers and your position
+• Clearer dialogue boost, and volume boost up to 500%
+• Remove black bars automatically

@@ -3,6 +3,7 @@ Lucky adalah pemutar video open source untuk video yang sudah ada di ponsel Anda
 <b>Gambar</b>
 • Lebih dari 20 filter skala, dari Bilinear hingga Lanczos dan EWA Lanczos, digambar dengan Vulkan atau OpenGL ES
 • HDR10, HLG, dan Dolby Vision sungguhan di layar HDR, dengan tone mapping per adegan di layar lainnya
+• SDR ke HDR, kalibrasi layar, pencerah HDR, dan beberapa gaya pemetaan nada
 • Warna luas, deinterlacing, dan kualitas otomatis yang menyesuaikan saat GPU tidak sanggup
 • Decoding hardware atau software, dengan AV1 cepat lewat dav1d
 
@@ -23,8 +24,8 @@ Lucky adalah pemutar video open source untuk video yang sudah ada di ponsel Anda
 <b>Pemutar</b>
 • Geser untuk kecerahan, volume, dan seek, ketuk dua kali untuk melompat, cubit untuk zoom, dan tahan untuk mempercepat
 • Picture-in-picture, chapter, pengulangan A–B, timer tidur, dan maju per frame
-• Putar di latar belakang dengan mini-player, mode Hanya audio, penguat volume hingga 300%, dan tombol lewati intro dan kredit
-• Hapus bilah hitam, potong, zoom, cerminkan, atau putar video, dan ambil screenshot
+• Putar di latar belakang dengan mini-player, mode Hanya audio, penguat volume hingga 500%, dan tombol lewati intro dan kredit
+• Hapus bilah hitam secara manual atau otomatis, potong, zoom, cerminkan, atau putar video, dan ambil screenshot
 
 <b>Pustaka dan tampilan</b>
 • Menemukan video Anda secara otomatis, atau hanya mencari di folder pilihan Anda

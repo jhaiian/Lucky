@@ -10,7 +10,9 @@ use lucky_player::{
     ActiveScaling, ColorInfo, DisplayOptions, DownscalerMode, FrameData, HardwareFrame, MotionConfig, ScalerMode, VideoFrame, ViewTransform,
 };
 
-use crate::color::{Output, SDR_WHITE_NITS, ToneTarget, content_peak, is_bt2020, output_candidates, transfer_of, yuv_transform};
+use crate::color::{
+    Output, SDR_WHITE_NITS, ToneTarget, Transfer, content_peak, hdr_gain, is_bt2020, output_candidates, pack_halves, sdr_peak, shader_gain, transfer_of, yuv_transform,
+};
 use crate::egl::monotonic_ns;
 use crate::gles::{GlesPresenter, Layout, Plan, conversion_target, plan_for};
 use crate::window::NativeWindow;
@@ -37,7 +39,7 @@ struct Params {
     peak: f32,
     tone: u32,
     flags: i32,
-    antiring: f32,
+    antiring_gain: u32,
     ratio: [f32; 2],
     translate: [f32; 2],
     source_size: [f32; 2],
@@ -1594,8 +1596,10 @@ impl VulkanPresenter {
         }
         let tone = ToneTarget::new(Output::Pq, &self.options.luminance);
         let content = content_peak(None, &video.color.with_scene_nits(0.0), tone.hlg_nits(Output::Pq));
-        let peak = if tone.maps_to_display() {
-            tone.display_nits(content)
+        let peak = if transfer_of(video.color.transfer) == Transfer::Sdr {
+            sdr_peak(&self.options, Output::Pq) * SDR_WHITE_NITS
+        } else if tone.maps_to_display() {
+            tone.lifted_nits(content, hdr_gain(&self.options, Output::Pq, &video.color))
         } else if video.color.peak_nits > 0.0 {
             video.color.peak_nits
         } else {
@@ -1732,7 +1736,7 @@ impl VulkanPresenter {
             let scaling = GlesPresenter::scaling(self.scaler_mode, self.downscaler_mode, self.quality_cap, video, &placement, logical_width, logical_height);
             self.active_scaling = scaling.summary();
             params.ratio = scaling.ratio;
-            params.antiring = self.antiring;
+            params.antiring_gain = pack_halves(self.antiring, shader_gain(&self.options, output_kind, &video.color));
             let variant = scaling.kernel * 2 + scaling.downscale as i32;
             let (pipeline, layout, set, external_key) = match &video.data {
                 FrameData::Software(frame) => {
@@ -1781,13 +1785,21 @@ impl VulkanPresenter {
                     (self.external_variant(key, variant, offscreen)?, layout, set, Some(key))
                 }
             };
+            if transfer_of(video.color.transfer) == Transfer::Sdr {
+                params.peak = sdr_peak(&self.options, output_kind);
+            }
+            let calibration = if view.is_none() { self.options.calibration } else { [0.0; 3] };
+            params.matrix0[3] = calibration[0];
+            params.matrix1[3] = calibration[1];
+            params.matrix2[3] = calibration[2];
             params.flags = (params.flags & !0x3FE)
                 | ((scaling.kernel & 31) << 1)
                 | ((scaling.downscale as i32) << 6)
                 | (output << 7)
                 | ((dither & 3) << 15)
                 | ((placement.turns & 3) << 17)
-                | ((rotation & 3) << 19);
+                | ((rotation & 3) << 19)
+                | ((self.options.tone_style.min(5) as i32) << 21);
             let rgba = (params.flags >> 10) & 3 == 2;
             if view.is_none() && !rgba && self.options.adaptive && tone.should_measure(output_kind, &video.color) {
                 if let Some(nits) = self.measure_scene(video.serial, &params, layout, set, external_key) {

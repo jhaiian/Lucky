@@ -34,6 +34,8 @@ uniform vec3 u_offset;
 uniform int u_transfer;
 uniform int u_bt2020;
 uniform float u_peak;
+uniform float u_gain;
+uniform int u_style;
 uniform int u_swap_uv;
 uniform int u_output;
 uniform vec2 u_ratio;
@@ -42,6 +44,7 @@ uniform highp sampler2D u_dovi;
 uniform int u_dovi_on;
 uniform vec2 u_tone;
 uniform int u_dither;
+uniform vec3 u_calibration;
 
 vec3 fetch(vec2 uv) {
     if (u_layout == 2) {
@@ -88,11 +91,11 @@ void main() {
     vec4 bounds = vec4(0.5 / size, 1.0 - 0.5 / size);
     vec3 value = sample_scaled(v_tex, size, bounds, u_ratio, u_antiring);
     if (u_layout == 2) {
-        o_color = vec4(dither(finish(value, 0, 0, 1.0, u_tone, u_output), u_dither), 1.0);
+        o_color = vec4(dither(finish(value, 0, 0, 1.0, 1.0, 0, u_tone, u_output, u_calibration), u_dither), 1.0);
         return;
     }
     vec3 rgb = u_dovi_on == 1 ? dovi_decode(value) : u_matrix * (value - u_offset);
-    o_color = vec4(dither(finish(rgb, u_transfer, u_bt2020, u_peak, u_tone, u_output), u_dither), 1.0);
+    o_color = vec4(dither(finish(rgb, u_transfer, u_bt2020, u_peak, u_gain, u_style, u_tone, u_output, u_calibration), u_dither), 1.0);
 }
 "#
 );
@@ -107,6 +110,8 @@ uniform samplerExternalOES u_tex0;
 uniform int u_transfer;
 uniform int u_bt2020;
 uniform float u_peak;
+uniform float u_gain;
+uniform int u_style;
 uniform int u_output;
 uniform vec2 u_ratio;
 uniform float u_antiring;
@@ -114,6 +119,7 @@ uniform vec2 u_source_size;
 uniform vec4 u_crop;
 uniform vec2 u_tone;
 uniform int u_dither;
+uniform vec3 u_calibration;
 
 vec3 fetch(vec2 uv) {
     return texture(u_tex0, uv).rgb;
@@ -138,7 +144,7 @@ void main() {
     vec2 half_texel = 0.5 / max(u_source_size, vec2(1.0));
     vec4 bounds = vec4(u_crop.xy + half_texel, u_crop.xy + u_crop.zw - half_texel);
     vec3 rgb = sample_scaled(v_tex, u_source_size, bounds, u_ratio, u_antiring);
-    o_color = vec4(dither(finish(rgb, u_transfer, u_bt2020, u_peak, u_tone, u_output), u_dither), 1.0);
+    o_color = vec4(dither(finish(rgb, u_transfer, u_bt2020, u_peak, u_gain, u_style, u_tone, u_output, u_calibration), u_dither), 1.0);
 }
 "#
 );

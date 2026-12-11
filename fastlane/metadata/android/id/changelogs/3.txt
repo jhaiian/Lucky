@@ -1,0 +1,5 @@
+• SDR ke HDR, plus kalibrasi layar untuk layar SDR
+• Cerahkan HDR dan gaya pemetaan nada baru
+• Buka dari Clint Browser atau Clint Gecko kini membawa header halaman dan posisi tontonanmu
+• Penguat dialog lebih jelas, dan penguat volume hingga 500%
+• Hapus garis hitam otomatis

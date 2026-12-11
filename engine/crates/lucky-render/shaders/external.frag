@@ -29,6 +29,6 @@ void main() {
     vec2 size = params.source_size;
     vec2 half_texel = 0.5 / max(size, vec2(1.0));
     vec4 bounds = vec4(params.crop.xy + half_texel, params.crop.xy + params.crop.zw - half_texel);
-    vec3 rgb = sample_scaled(v_tex, size, bounds, params.ratio, params.antiring);
-    o_color = vec4(dither(finish(rgb, param_transfer(), param_bt2020(), params.peak, param_tone(), param_output()), param_dither()), 1.0);
+    vec3 rgb = sample_scaled(v_tex, size, bounds, params.ratio, param_antiring());
+    o_color = vec4(dither(finish(rgb, param_transfer(), param_bt2020(), params.peak, param_gain(), param_style(), param_tone(), param_output(), param_calibration()), param_dither()), 1.0);
 }

@@ -52,12 +52,12 @@ vec2 fetch_chroma(vec2 uv) {
 void main() {
     vec2 size = vec2(textureSize(u_tex0, 0));
     vec4 bounds = vec4(0.5 / size, 1.0 - 0.5 / size);
-    vec3 value = sample_scaled(v_tex, size, bounds, params.ratio, params.antiring);
+    vec3 value = sample_scaled(v_tex, size, bounds, params.ratio, param_antiring());
     if (param_layout() == 2) {
-        o_color = vec4(dither(finish(value, 0, 0, 1.0, param_tone(), param_output()), param_dither()), 1.0);
+        o_color = vec4(dither(finish(value, 0, 0, 1.0, 1.0, 0, param_tone(), param_output(), param_calibration()), param_dither()), 1.0);
         return;
     }
     mat3 m = mat3(params.matrix0.xyz, params.matrix1.xyz, params.matrix2.xyz);
     vec3 rgb = m * (value - params.offset.xyz);
-    o_color = vec4(dither(finish(rgb, param_transfer(), param_bt2020(), params.peak, param_tone(), param_output()), param_dither()), 1.0);
+    o_color = vec4(dither(finish(rgb, param_transfer(), param_bt2020(), params.peak, param_gain(), param_style(), param_tone(), param_output(), param_calibration()), param_dither()), 1.0);
 }

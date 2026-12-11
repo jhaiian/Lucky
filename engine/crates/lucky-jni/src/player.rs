@@ -7,8 +7,8 @@ use jni::objects::{JFloatArray, JIntArray, JObject, JString};
 use jni::sys::{jboolean, jfloat, jint, jlong};
 use lucky_android::MediaCodecFactory;
 use lucky_player::{
-    AudioEffects, AudioOutput, DisplayLuminance, DisplayOptions, DownscalerMode, EQ_BANDS, FitMode, HardwareDecoderFactory, MotionSettings, Player,
-    RenderOutcome, ScalerMode, ScreenshotPoll, SubtitleStyle, Thumbnailer, ViewTransform,
+    AudioEffects, AudioOutput, DisplayLuminance, DisplayOptions, DownscalerMode, EQ_BANDS, FitMode, HardwareDecoderFactory, MediaSource, MotionSettings,
+    NetworkSource, Player, RenderOutcome, ScalerMode, ScreenshotPoll, SubtitleStyle, Thumbnailer, ViewTransform,
 };
 
 use crate::audio_sink::JniAudioOutput;
@@ -22,6 +22,30 @@ fn with_player<T: Default>(handle: jlong, action: impl FnOnce(&AndroidPlayer) ->
     }
     let player = unsafe { &*(handle as *const AndroidPlayer) };
     action(player)
+}
+
+fn launch_player(
+    source: MediaSource,
+    audio: Option<Box<dyn AudioOutput>>,
+    prefer_hardware: bool,
+    renderer: jint,
+    autoplay: bool,
+    preload: bool,
+) -> jlong {
+    let hardware: Option<Box<dyn HardwareDecoderFactory>> = if prefer_hardware { Some(Box::new(MediaCodecFactory)) } else { None };
+    let preference = if renderer == 1 { RendererPreference::Vulkan } else { RendererPreference::OpenGl };
+    let created = if preload {
+        Player::preload(source, AutoPresenter::new(preference), audio, hardware)
+    } else {
+        Player::open(source, AutoPresenter::new(preference), audio, hardware, autoplay)
+    };
+    match created {
+        Ok(player) => Box::into_raw(Box::new(player)) as jlong,
+        Err(error) => {
+            log::error!("cannot start the player: {error}");
+            0
+        }
+    }
 }
 
 #[unsafe(no_mangle)]
@@ -49,21 +73,58 @@ pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativePlayerCre
                 let global = env.new_global_ref(&sink)?;
                 Some(Box::new(JniAudioOutput::new(vm, global)))
             };
-            let hardware: Option<Box<dyn HardwareDecoderFactory>> =
-                if prefer_hardware { Some(Box::new(MediaCodecFactory)) } else { None };
-            let preference = if renderer == 1 { RendererPreference::Vulkan } else { RendererPreference::OpenGl };
-            let created = if preload {
-                Player::preload(owned, AutoPresenter::new(preference), audio, hardware)
-            } else {
-                Player::open(owned, AutoPresenter::new(preference), audio, hardware, autoplay)
-            };
-            match created {
-                Ok(player) => Ok(Box::into_raw(Box::new(player)) as jlong),
-                Err(error) => {
-                    log::error!("cannot start the player: {error}");
-                    Ok(0)
-                }
+            Ok(launch_player(MediaSource::from(owned), audio, prefer_hardware, renderer, autoplay, preload))
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+#[allow(clippy::too_many_arguments)]
+pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativePlayerCreateStream<'caller>(
+    mut unowned_env: EnvUnowned<'caller>,
+    _this: JObject<'caller>,
+    url: JString<'caller>,
+    user_agent: JString<'caller>,
+    referer: JString<'caller>,
+    headers: JString<'caller>,
+    ca_file: JString<'caller>,
+    sink: JObject<'caller>,
+    prefer_hardware: jboolean,
+    renderer: jint,
+    autoplay: jboolean,
+    preload: jboolean,
+) -> jlong {
+    unowned_env
+        .with_env(|env| -> jni::errors::Result<_> {
+            crate::init();
+            if url.as_raw().is_null() {
+                return Ok(0);
             }
+            let address = url.try_to_string(env)?;
+            if !NetworkSource::is_network_url(&address) {
+                return Ok(0);
+            }
+            let mut source = NetworkSource::new(address.trim());
+            if !user_agent.as_raw().is_null() {
+                source.user_agent = Some(user_agent.try_to_string(env)?);
+            }
+            if !referer.as_raw().is_null() {
+                source.referer = Some(referer.try_to_string(env)?);
+            }
+            if !headers.as_raw().is_null() {
+                source.headers = NetworkSource::parse_headers(&headers.try_to_string(env)?);
+            }
+            if !ca_file.as_raw().is_null() {
+                source.ca_file = Some(ca_file.try_to_string(env)?);
+            }
+            let audio: Option<Box<dyn AudioOutput>> = if sink.as_raw().is_null() {
+                None
+            } else {
+                let vm = env.get_java_vm()?;
+                let global = env.new_global_ref(&sink)?;
+                Some(Box::new(JniAudioOutput::new(vm, global)))
+            };
+            Ok(launch_player(MediaSource::Network(source), audio, prefer_hardware, renderer, autoplay, preload))
         })
         .resolve::<ThrowRuntimeExAndDefault>()
 }
@@ -613,21 +674,40 @@ pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativePlayerSet
     hdr: jboolean,
     wide_color: jboolean,
     adaptive: jboolean,
+    sdr_boost: jint,
+    hdr_lift: jint,
+    sdr_lift: jint,
+    tone_style: jint,
     max_nits: jfloat,
     average_nits: jfloat,
     min_nits: jfloat,
     headroom: jfloat,
+    calibration_black: jfloat,
+    calibration_white: jfloat,
+    calibration_gamma: jfloat,
 ) {
     unowned_env
         .with_env(|_env| -> jni::errors::Result<_> {
             let finite = |value: f32| if value.is_finite() && value > 0.0 { value } else { 0.0 };
+            let bounded = |value: f32, low: f32, high: f32| if value.is_finite() { value.clamp(low, high) } else { 0.0 };
+            let calibration = [bounded(calibration_black, -0.9, 4.0), bounded(calibration_white, -0.9, 4.0), bounded(calibration_gamma, -0.5, 0.5)];
             let luminance = DisplayLuminance {
                 max_nits: finite(max_nits),
                 average_nits: finite(average_nits),
                 min_nits: finite(min_nits),
                 headroom: finite(headroom),
             };
-            let options = DisplayOptions { hdr, wide_color, adaptive, luminance };
+            let options = DisplayOptions {
+                hdr,
+                wide_color,
+                adaptive,
+                sdr_boost: sdr_boost.clamp(0, 3) as u8,
+                hdr_lift: hdr_lift.clamp(0, 3) as u8,
+                sdr_lift: sdr_lift.clamp(0, 3) as u8,
+                tone_style: tone_style.clamp(0, 5) as u8,
+                luminance,
+                calibration,
+            };
             with_player(handle, |player| player.set_display(options));
             Ok(())
         })

@@ -4,15 +4,12 @@ import com.jhaiian.lucky.engine.BlackBars
 import com.jhaiian.lucky.engine.VideoTransform
 import kotlin.math.abs
 import kotlin.math.ceil
-import kotlin.math.max
-import kotlin.math.min
 
-data class BarZoom(val zoomX: Float, val zoomY: Float, val panX: Float, val panY: Float, val stretchLimited: Boolean) {
+data class BarZoom(val zoomX: Float, val zoomY: Float, val panX: Float, val panY: Float) {
     val changed: Boolean
         get() = zoomX > 1.005f || zoomY > 1.005f
 }
 
-private const val MAX_STRETCH = 1.12
 private const val MAX_BAR_ZOOM = 4.0
 private const val MIN_PICTURE = 0.2
 private const val ZOOM_NOISE = 1.005
@@ -31,17 +28,9 @@ fun barZoomFor(width: Float, height: Float, shape: VideoShape?, transform: Video
     val pictureWidth = 1.0 - shown.left - shown.right
     val pictureHeight = 1.0 - shown.top - shown.bottom
     if (pictureWidth < MIN_PICTURE || pictureHeight < MIN_PICTURE) return null
-    var zoomX = (1.0 / (baseX * pictureWidth)).coerceIn(1.0, MAX_BAR_ZOOM)
-    var zoomY = (1.0 / (baseY * pictureHeight)).coerceIn(1.0, MAX_BAR_ZOOM)
-    val limited = max(zoomX, zoomY) / min(zoomX, zoomY) > MAX_STRETCH
-    if (limited) {
-        val uniform = min(zoomX, zoomY)
-        zoomX = uniform
-        zoomY = uniform
-    }
-    zoomX = snapZoom(zoomX)
-    zoomY = snapZoom(zoomY)
+    val zoomX = snapZoom((1.0 / (baseX * pictureWidth)).coerceIn(1.0, MAX_BAR_ZOOM))
+    val zoomY = snapZoom((1.0 / (baseY * pictureHeight)).coerceIn(1.0, MAX_BAR_ZOOM))
     val panX = -(baseX * zoomX) * (shown.left - shown.right)
     val panY = -(baseY * zoomY) * (shown.top - shown.bottom)
-    return BarZoom(zoomX.toFloat(), zoomY.toFloat(), panX.toFloat(), panY.toFloat(), limited)
+    return BarZoom(zoomX.toFloat(), zoomY.toFloat(), panX.toFloat(), panY.toFloat())
 }

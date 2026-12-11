@@ -11,8 +11,8 @@ use lucky_player::{
 };
 
 use crate::color::{
-    MEASURE_OUTPUT, Output, SDR_WHITE_NITS, ToneAnalyzer, ToneTarget, content_peak, is_bt2020, output_candidates, plausible_peak, transfer_of,
-    yuv_transform,
+    MEASURE_OUTPUT, Output, SDR_WHITE_NITS, ToneAnalyzer, ToneTarget, Transfer, content_peak, hdr_gain, is_bt2020, output_candidates,
+    plausible_peak, sdr_peak, shader_gain, shader_peak, transfer_of, yuv_transform,
 };
 use crate::dovi::{DOVI_HEIGHT, DOVI_WIDTH, dovi_table};
 use crate::egl::*;
@@ -135,8 +135,11 @@ struct ExternalProgram {
     output: Option<glow::UniformLocation>,
     ratio: Option<glow::UniformLocation>,
     antiring: Option<glow::UniformLocation>,
+    gain: Option<glow::UniformLocation>,
+    style: Option<glow::UniformLocation>,
     tone: Option<glow::UniformLocation>,
     dither: Option<glow::UniformLocation>,
+    calibration: Option<glow::UniformLocation>,
 }
 
 #[derive(Clone)]
@@ -157,8 +160,11 @@ struct Uniforms {
     dovi_on: Option<glow::UniformLocation>,
     ratio: Option<glow::UniformLocation>,
     antiring: Option<glow::UniformLocation>,
+    gain: Option<glow::UniformLocation>,
+    style: Option<glow::UniformLocation>,
     tone: Option<glow::UniformLocation>,
     dither: Option<glow::UniformLocation>,
+    calibration: Option<glow::UniformLocation>,
 }
 
 struct DoviTexture {
@@ -498,8 +504,11 @@ unsafe fn external_program(gl: &glow::Context, key: i32) -> Result<ExternalProgr
             output: uniform("u_output"),
             ratio: uniform("u_ratio"),
             antiring: uniform("u_antiring"),
+            gain: uniform("u_gain"),
+            style: uniform("u_style"),
             tone: uniform("u_tone"),
             dither: uniform("u_dither"),
+            calibration: uniform("u_calibration"),
         })
     }
 }
@@ -530,8 +539,11 @@ unsafe fn yuv_program(gl: &glow::Context, key: i32) -> Result<(glow::Program, Un
             dovi_on: uniform("u_dovi_on"),
             ratio: uniform("u_ratio"),
             antiring: uniform("u_antiring"),
+            gain: uniform("u_gain"),
+            style: uniform("u_style"),
             tone: uniform("u_tone"),
             dither: uniform("u_dither"),
+            calibration: uniform("u_calibration"),
         };
         Ok((program, uniforms))
     }
@@ -1007,6 +1019,7 @@ pub struct GlesPresenter {
     active_scaling: ActiveScaling,
     draw_target: Option<glow::Framebuffer>,
     offscreen_dither: i32,
+    capturing: bool,
     presentation_time: Option<PresentationTimeFn>,
     target_ns: Option<i64>,
     motion: MotionConfig,
@@ -1047,6 +1060,7 @@ impl GlesPresenter {
             active_scaling: ActiveScaling::default(),
             draw_target: None,
             offscreen_dither: 0,
+            capturing: false,
             presentation_time: None,
             target_ns: None,
             motion: MotionConfig::default(),
@@ -1127,6 +1141,10 @@ impl GlesPresenter {
 
     fn tone_target(&self) -> ToneTarget {
         ToneTarget::new(self.output, &self.options.luminance)
+    }
+
+    fn calibration(&self) -> [f32; 3] {
+        if self.capturing { [0.0; 3] } else { self.options.calibration }
     }
 
     fn supports(&self, output: Output) -> bool {
@@ -1326,8 +1344,11 @@ impl GlesPresenter {
             return;
         }
         let tone = self.tone_target();
-        let peak = if tone.maps_to_display() {
-            tone.display_nits(content_peak(None, &video.color.with_scene_nits(0.0), tone.hlg_nits(Output::Pq)))
+        let peak = if transfer_of(video.color.transfer) == Transfer::Sdr {
+            sdr_peak(&self.options, Output::Pq) * SDR_WHITE_NITS
+        } else if tone.maps_to_display() {
+            let content = content_peak(None, &video.color.with_scene_nits(0.0), tone.hlg_nits(Output::Pq));
+            tone.lifted_nits(content, hdr_gain(&self.options, Output::Pq, &video.color))
         } else {
             video.color.peak_nits
         };
@@ -1801,10 +1822,12 @@ impl GlesPresenter {
         self.output = Output::Srgb;
         self.draw_target = Some(framebuffer);
         self.offscreen_dither = 8;
+        self.capturing = true;
         let drawn = match &video.data {
             FrameData::Software(frame) => self.draw_software(video, frame, width, height),
             FrameData::Hardware(frame) => self.draw_hardware(video, frame.as_ref(), width, height),
         };
+        self.capturing = false;
         self.offscreen_dither = 0;
         self.draw_target = None;
         (self.transform, self.output, self.active_scaling) = saved;
@@ -1824,6 +1847,7 @@ impl GlesPresenter {
         let target = self.draw_target;
         let dither = self.dither_bits();
         let tone = self.tone_target();
+        let calibration = self.calibration();
         let Some(state) = self.state.as_mut() else {
             return false;
         };
@@ -1850,7 +1874,8 @@ impl GlesPresenter {
             return false;
         };
         let output = self.output;
-        let adaptive = self.options.adaptive;
+        let options = self.options;
+        let adaptive = options.adaptive;
         unsafe {
             let planes = match plan.layout {
                 Layout::Planar => 3,
@@ -1876,7 +1901,8 @@ impl GlesPresenter {
                 _ => content_peak(Some(frame), &color, tone.hlg_nits(output)),
             };
             let measure = adaptive && tone.should_measure(output, &color) && plan.layout != Layout::Rgba;
-            let peak = state.tone_peak(video, static_peak, measure) / SDR_WHITE_NITS;
+            let peak = shader_peak(&options, output, &color, state.tone_peak(video, static_peak, measure));
+            let gain = shader_gain(&options, output, &color);
             let container_max = if plan.wide { 65535.0 } else { 255.0 };
             let sample_scale = container_max / ((1u32 << plan.shift) as f32 * ((1u32 << plan.depth) - 1) as f32);
             let placement = Self::geometry(video, surface_width, surface_height, &self.transform);
@@ -1896,9 +1922,12 @@ impl GlesPresenter {
             gl.uniform_1_i32(u.transfer.as_ref(), transfer as i32);
             gl.uniform_1_i32(u.bt2020.as_ref(), bt2020 as i32);
             gl.uniform_1_f32(u.peak.as_ref(), peak);
+            gl.uniform_1_f32(u.gain.as_ref(), gain);
+            gl.uniform_1_i32(u.style.as_ref(), options.tone_style.min(5) as i32);
             gl.uniform_1_i32(u.swap_uv.as_ref(), plan.swap_uv as i32);
             gl.uniform_1_i32(u.dovi_on.as_ref(), dovi_peak.is_some() as i32);
             gl.uniform_2_f32(u.tone.as_ref(), tone.peak, tone.black);
+            gl.uniform_3_f32(u.calibration.as_ref(), calibration[0], calibration[1], calibration[2]);
             gl.uniform_1_i32(u.dither.as_ref(), 0);
             gl.bind_vertex_array(Some(state.vao));
             if measuring {
@@ -1933,7 +1962,9 @@ impl GlesPresenter {
         let tone = self.tone_target();
         let display = self.display;
         let output = self.output;
-        let adaptive = self.options.adaptive;
+        let options = self.options;
+        let adaptive = options.adaptive;
+        let calibration = self.calibration();
         let antiring = self.antiring;
         let scaling = {
             let placement = Self::geometry(video, surface_width, surface_height, &self.transform);
@@ -1955,7 +1986,8 @@ impl GlesPresenter {
         let color = video.color;
         let transfer = transfer_of(color.transfer);
         let measure = adaptive && tone.should_measure(output, &color);
-        let peak = unsafe { state.tone_peak(video, content_peak(None, &color, tone.hlg_nits(output)), measure) } / SDR_WHITE_NITS;
+        let peak = shader_peak(&options, output, &color, unsafe { state.tone_peak(video, content_peak(None, &color, tone.hlg_nits(output)), measure) });
+        let gain = shader_gain(&options, output, &color);
         let measuring = measure && unsafe { state.meter() }.is_some();
         let Some(functions) = state.image_functions else {
             return false;
@@ -1995,7 +2027,10 @@ impl GlesPresenter {
             gl.uniform_1_i32(external.transfer.as_ref(), transfer as i32);
             gl.uniform_1_i32(external.bt2020.as_ref(), bt2020 as i32);
             gl.uniform_1_f32(external.peak.as_ref(), peak);
+            gl.uniform_1_f32(external.gain.as_ref(), gain);
+            gl.uniform_1_i32(external.style.as_ref(), options.tone_style.min(5) as i32);
             gl.uniform_2_f32(external.tone.as_ref(), tone.peak, tone.black);
+            gl.uniform_3_f32(external.calibration.as_ref(), calibration[0], calibration[1], calibration[2]);
             gl.uniform_1_i32(external.dither.as_ref(), 0);
             gl.bind_vertex_array(Some(state.vao));
             if measuring {

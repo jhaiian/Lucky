@@ -106,6 +106,9 @@ fn pcm_layout(shared: &Shared, output: &mut dyn AudioOutput, source: ChannelLayo
     if shared.audio_output_mode.load(Ordering::Acquire) != OUTPUT_AUTO || source == ChannelLayout::STEREO {
         return ChannelLayout::STEREO;
     }
+    if shared.audio_effects.lock().unwrap_or_else(|e| e.into_inner()).channels != 0 {
+        return ChannelLayout::STEREO;
+    }
     let capable = (output.max_channels() as usize).min(limits.max_channels);
     if capable <= 2 {
         return ChannelLayout::STEREO;

@@ -93,21 +93,34 @@ private enum class AppTab(val labelRes: Int, val icon: ImageVector, val selected
     SETTINGS(R.string.nav_settings, Icons.Outlined.Settings, Icons.Rounded.Settings)
 }
 
-private data class PlayRequest(val uri: String, val title: String?, val external: Boolean = false, val transient: Boolean = false)
+private data class PlayRequest(
+    val uri: String,
+    val title: String?,
+    val external: Boolean = false,
+    val transient: Boolean = false,
+    val startPositionMs: Long? = null
+)
 
 private val PlayRequestSaver: Saver<PlayRequest?, String> = Saver(
     save = { request ->
         request?.let {
-            listOf(it.uri, it.title.orEmpty(), if (it.external) "1" else "0", if (it.transient) "1" else "0").joinToString("\u001F")
+            listOf(
+                it.uri,
+                it.title.orEmpty(),
+                if (it.external) "1" else "0",
+                if (it.transient) "1" else "0",
+                it.startPositionMs?.toString().orEmpty()
+            ).joinToString("\u001F")
         }
     },
     restore = { saved ->
-        val parts = saved.split('\u001F', limit = 4)
+        val parts = saved.split('\u001F', limit = 5)
         PlayRequest(
             uri = parts[0],
             title = parts.getOrNull(1)?.ifEmpty { null },
             external = parts.getOrNull(2) == "1",
-            transient = parts.getOrNull(3) == "1"
+            transient = parts.getOrNull(3) == "1",
+            startPositionMs = parts.getOrNull(4)?.toLongOrNull()
         )
     }
 )
@@ -139,10 +152,16 @@ fun LuckyApp(external: ExternalRequest? = null, onExternalHandled: (Long) -> Uni
     LaunchedEffect(Unit) { UpdateChecker.checkOnLaunch(context) }
     LaunchedEffect(external?.id) {
         val incoming = external ?: return@LaunchedEffect
-        val resolved = ExternalVideo.resolve(context, incoming.uri)
+        val resolved = ExternalVideo.resolve(context, incoming.uri, incoming.extras)
         PlayQueue.set(resolved.queue)
         playerMinimized = false
-        playRequest = PlayRequest(resolved.uri, resolved.title, external = true, transient = resolved.transient)
+        playRequest = PlayRequest(
+            resolved.uri,
+            resolved.title,
+            external = true,
+            transient = resolved.transient,
+            startPositionMs = resolved.startPositionMs
+        )
         onExternalHandled(incoming.id)
     }
 
@@ -322,6 +341,7 @@ fun LuckyApp(external: ExternalRequest? = null, onExternalHandled: (Long) -> Uni
                 uri = uri,
                 title = request.title,
                 recordHistory = !request.transient,
+                startPositionMs = request.startPositionMs,
                 minimized = playerMinimized,
                 onMinimize = if (request.external) null else ({ playerMinimized = true }),
                 onClose = {

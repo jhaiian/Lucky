@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import android.view.Surface
+import com.jhaiian.lucky.data.NetworkStreams
 import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
@@ -258,14 +259,51 @@ enum class HdrOutput {
     }
 }
 
+enum class SdrBoost(val level: Int) {
+    OFF(0), SUBTLE(1), BALANCED(2), VIVID(3);
+
+    companion object {
+        fun parse(value: String?) = entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: OFF
+    }
+}
+
+enum class ToneStyle(val code: Int, val advanced: Boolean = false) {
+    STANDARD(0), FILMIC(1), VIVID(2), SOFT(3), MOBIUS(4), CLIP(5, advanced = true);
+
+    companion object {
+        fun parse(value: String?) = entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: STANDARD
+    }
+}
+
+enum class HdrLift(val level: Int) {
+    OFF(0), SUBTLE(1), BALANCED(2), MATCH(3);
+
+    companion object {
+        fun parse(value: String?) = entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: OFF
+    }
+}
+
+enum class SdrLift(val level: Int) {
+    OFF(0), SUBTLE(1), BALANCED(2), MATCH(3);
+
+    companion object {
+        fun parse(value: String?) = entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: OFF
+    }
+}
+
 data class DisplayOptions(
     val hdr: Boolean,
     val wideColor: Boolean,
     val adaptiveToneMapping: Boolean,
+    val sdrBoost: SdrBoost = SdrBoost.OFF,
+    val hdrLift: HdrLift = HdrLift.OFF,
+    val sdrLift: SdrLift = SdrLift.OFF,
+    val toneStyle: ToneStyle = ToneStyle.STANDARD,
     val maxNits: Float = 0f,
     val averageNits: Float = 0f,
     val minNits: Float = 0f,
-    val headroom: Float = 0f
+    val headroom: Float = 0f,
+    val calibration: ScreenCalibration = ScreenCalibration()
 )
 
 enum class ScaleFilter(val kernel: Int) {
@@ -780,10 +818,17 @@ class LuckyPlayer private constructor(handle: Long, private val sink: AudioSink,
                 options.hdr,
                 options.wideColor,
                 options.adaptiveToneMapping,
+                options.sdrBoost.level,
+                options.hdrLift.level,
+                options.sdrLift.level,
+                options.toneStyle.code,
                 options.maxNits,
                 options.averageNits,
                 options.minNits,
-                options.headroom
+                options.headroom,
+                options.calibration.blackLift,
+                options.calibration.whiteLift,
+                options.calibration.gammaShift
             )
         }
     }
@@ -815,10 +860,38 @@ class LuckyPlayer private constructor(handle: Long, private val sink: AudioSink,
             preload: Boolean = false
         ): LuckyPlayer? {
             if (!LuckyEngine.isAvailable) return null
+            if (NetworkStreams.isNetwork(uri)) return openStream(context, uri.toString(), preferHardware, renderer, autoplay, preload)
             val descriptor = runCatching { context.contentResolver.openFileDescriptor(uri, "r") }.getOrNull() ?: return null
             val route = AudioRoute(context)
             val sink = AudioSink(route)
             val handle = LuckyEngine.createPlayer(descriptor.detachFd(), sink, preferHardware, renderer.code, autoplay, preload)
+            return if (handle != 0L) LuckyPlayer(handle, sink, route).also { it.watchRoute() } else null
+        }
+
+        private fun openStream(
+            context: Context,
+            url: String,
+            preferHardware: Boolean,
+            renderer: RendererPreference,
+            autoplay: Boolean,
+            preload: Boolean
+        ): LuckyPlayer? {
+            val saved = NetworkStreams.find(context, url)
+            val caFile = StreamCertificates.bundle(context)
+            val route = AudioRoute(context)
+            val sink = AudioSink(route)
+            val handle = LuckyEngine.createStreamPlayer(
+                url,
+                saved?.userAgent ?: NetworkStreams.defaultUserAgent(),
+                saved?.referer,
+                saved?.headers,
+                caFile,
+                sink,
+                preferHardware,
+                renderer.code,
+                autoplay,
+                preload
+            )
             return if (handle != 0L) LuckyPlayer(handle, sink, route).also { it.watchRoute() } else null
         }
     }

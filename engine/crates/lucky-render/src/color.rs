@@ -25,7 +25,7 @@ impl Output {
 
 pub(crate) fn output_candidates(options: &DisplayOptions, color: &ColorInfo) -> Vec<Output> {
     let mut candidates = Vec::with_capacity(3);
-    if options.hdr && transfer_of(color.transfer) != Transfer::Sdr {
+    if options.hdr && (transfer_of(color.transfer) != Transfer::Sdr || options.sdr_boost > 0) {
         candidates.push(Output::Pq);
     }
     if options.wide_color {
@@ -62,6 +62,72 @@ const SDR_BLACK_LIMIT: f32 = 0.0025;
 
 fn display_peak_nits(luminance: &DisplayLuminance) -> Option<f32> {
     (300.0..=10000.0).contains(&luminance.max_nits).then_some(luminance.max_nits)
+}
+
+const SDR_BOOST_REACH: [f32; 3] = [0.35, 0.6, 1.0];
+
+pub(crate) fn sdr_peak(options: &DisplayOptions, output: Output) -> f32 {
+    if output != Output::Pq || options.sdr_boost == 0 {
+        return 1.0;
+    }
+    let reach = SDR_BOOST_REACH[(options.sdr_boost.min(3) - 1) as usize];
+    let screen = display_peak_nits(&options.luminance).unwrap_or(FALLBACK_PEAK_NITS);
+    let white = nits_to_pq(SDR_WHITE_NITS);
+    let top = white + (nits_to_pq(screen) - white).max(0.0) * reach;
+    (pq_to_nits(top) / SDR_WHITE_NITS).max(1.0)
+}
+
+const HDR_LIFT_REACH: [f32; 3] = [0.35, 0.6, 1.0];
+const ASSUMED_SCREEN_WHITE_NITS: f32 = 400.0;
+const MAX_SCREEN_WHITE_NITS: f32 = 1000.0;
+
+fn screen_white_nits(luminance: &DisplayLuminance) -> f32 {
+    let white = if luminance.headroom > 1.01 && luminance.max_nits > 0.0 {
+        luminance.max_nits / luminance.headroom
+    } else if luminance.max_nits >= SDR_WHITE_NITS {
+        ASSUMED_SCREEN_WHITE_NITS.min(luminance.max_nits)
+    } else {
+        ASSUMED_SCREEN_WHITE_NITS
+    };
+    white.clamp(SDR_WHITE_NITS, MAX_SCREEN_WHITE_NITS)
+}
+
+pub(crate) fn hdr_gain(options: &DisplayOptions, output: Output, color: &ColorInfo) -> f32 {
+    if output != Output::Pq || options.hdr_lift == 0 || transfer_of(color.transfer) == Transfer::Sdr {
+        return 1.0;
+    }
+    let reach = HDR_LIFT_REACH[(options.hdr_lift.min(3) - 1) as usize];
+    let white = nits_to_pq(SDR_WHITE_NITS);
+    let screen = nits_to_pq(screen_white_nits(&options.luminance));
+    (pq_to_nits(white + (screen - white).max(0.0) * reach) / SDR_WHITE_NITS).max(1.0)
+}
+
+const SDR_LIFT_REACH: [f32; 3] = [0.35, 0.6, 1.0];
+
+pub(crate) fn sdr_gain(options: &DisplayOptions, output: Output, color: &ColorInfo) -> f32 {
+    if output != Output::Pq || options.sdr_lift == 0 || transfer_of(color.transfer) != Transfer::Sdr {
+        return 1.0;
+    }
+    let peak = sdr_peak(options, output);
+    if peak <= 1.0 {
+        return 1.0;
+    }
+    let reach = SDR_LIFT_REACH[(options.sdr_lift.min(3) - 1) as usize];
+    let white = nits_to_pq(SDR_WHITE_NITS);
+    let screen = nits_to_pq(screen_white_nits(&options.luminance));
+    (pq_to_nits(white + (screen - white).max(0.0) * reach) / SDR_WHITE_NITS).clamp(1.0, peak)
+}
+
+pub(crate) fn shader_gain(options: &DisplayOptions, output: Output, color: &ColorInfo) -> f32 {
+    if transfer_of(color.transfer) == Transfer::Sdr { sdr_gain(options, output, color) } else { hdr_gain(options, output, color) }
+}
+
+pub(crate) fn pack_halves(low: f32, high: f32) -> u32 {
+    half_bits(low) as u32 | (half_bits(high) as u32) << 16
+}
+
+pub(crate) fn shader_peak(options: &DisplayOptions, output: Output, color: &ColorInfo, content_nits: f32) -> f32 {
+    if transfer_of(color.transfer) == Transfer::Sdr { sdr_peak(options, output) } else { content_nits / SDR_WHITE_NITS }
 }
 
 fn sdr_white_nits(luminance: &DisplayLuminance) -> f32 {
@@ -120,7 +186,11 @@ impl ToneTarget {
     }
 
     pub(crate) fn packed(&self) -> u32 {
-        half_bits(self.peak) as u32 | (half_bits(self.black) as u32) << 16
+        pack_halves(self.peak, self.black)
+    }
+
+    pub(crate) fn lifted_nits(&self, content_nits: f32, gain: f32) -> f32 {
+        if self.maps_to_display() { self.display_nits(content_nits * gain.max(1.0)) } else { content_nits }
     }
 }
 
@@ -179,7 +249,6 @@ pub(crate) fn pq_to_nits(e: f32) -> f32 {
     ((p - PQ_C1).max(0.0) / (PQ_C2 - PQ_C3 * p)).powf(1.0 / PQ_M1) * 10000.0
 }
 
-#[cfg(test)]
 pub(crate) fn nits_to_pq(nits: f32) -> f32 {
     let y = (nits / 10000.0).clamp(0.0, 1.0).powf(PQ_M1);
     ((PQ_C1 + PQ_C2 * y) / (1.0 + PQ_C3 * y)).powf(PQ_M2)
@@ -368,6 +437,125 @@ mod tests {
         assert_eq!(unknown.hlg_nits(Output::Pq), 1000.0);
         assert_eq!(unknown.display_nits(4000.0), 4000.0);
         assert_eq!(pq.display_nits(4000.0), 1600.0);
+    }
+
+    #[test]
+    fn sdr_boost_reaches_toward_the_screen_peak() {
+        let luminance = DisplayLuminance { max_nits: 1600.0, average_nits: 600.0, min_nits: 0.0005, headroom: 0.0 };
+        let off = DisplayOptions { hdr: true, luminance, ..Default::default() };
+        assert_eq!(sdr_peak(&off, Output::Pq), 1.0);
+        let mut last = 1.0;
+        for level in 1..=3u8 {
+            let options = DisplayOptions { sdr_boost: level, ..off };
+            let peak = sdr_peak(&options, Output::Pq);
+            assert!(peak > last, "{level}: {peak}");
+            assert_eq!(sdr_peak(&options, Output::Srgb), 1.0);
+            last = peak;
+        }
+        assert!((last * SDR_WHITE_NITS - 1600.0).abs() < 2.0, "{last}");
+        let dim = DisplayOptions { sdr_boost: 3, luminance: DisplayLuminance { max_nits: 150.0, ..luminance }, ..off };
+        assert!((sdr_peak(&dim, Output::Pq) * SDR_WHITE_NITS - FALLBACK_PEAK_NITS).abs() < 2.0);
+    }
+
+    #[test]
+    fn sdr_boost_needs_hdr_output() {
+        let sdr = ColorInfo {
+            space: sys::AVColorSpace::AVCOL_SPC_BT709,
+            range: sys::AVColorRange::AVCOL_RANGE_MPEG,
+            primaries: sys::AVColorPrimaries::AVCOL_PRI_BT709,
+            transfer: sys::AVColorTransferCharacteristic::AVCOL_TRC_BT709,
+            peak_nits: 0.0,
+            average_nits: 0.0,
+            mastering_nits: 0.0,
+            scene_nits: 0.0,
+            dovi_reshape: false,
+        };
+        let boosted = DisplayOptions { hdr: true, sdr_boost: 2, ..Default::default() };
+        assert_eq!(output_candidates(&boosted, &sdr).first(), Some(&Output::Pq));
+        let plain = DisplayOptions { hdr: true, ..Default::default() };
+        assert_eq!(output_candidates(&plain, &sdr).first(), Some(&Output::Srgb));
+        let blocked = DisplayOptions { hdr: false, sdr_boost: 3, ..Default::default() };
+        assert_eq!(output_candidates(&blocked, &sdr).first(), Some(&Output::Srgb));
+    }
+
+    fn hdr10() -> ColorInfo {
+        ColorInfo {
+            space: sys::AVColorSpace::AVCOL_SPC_BT2020_NCL,
+            range: sys::AVColorRange::AVCOL_RANGE_MPEG,
+            primaries: sys::AVColorPrimaries::AVCOL_PRI_BT2020,
+            transfer: sys::AVColorTransferCharacteristic::AVCOL_TRC_SMPTE2084,
+            peak_nits: 1000.0,
+            average_nits: 0.0,
+            mastering_nits: 1000.0,
+            scene_nits: 0.0,
+            dovi_reshape: false,
+        }
+    }
+
+    #[test]
+    fn hdr_lift_only_touches_hdr_output_of_hdr_video() {
+        let luminance = DisplayLuminance { max_nits: 1600.0, average_nits: 600.0, min_nits: 0.0005, headroom: 4.0 };
+        let lifted = DisplayOptions { hdr: true, hdr_lift: 3, luminance, ..Default::default() };
+        assert_eq!(hdr_gain(&DisplayOptions { hdr_lift: 0, ..lifted }, Output::Pq, &hdr10()), 1.0);
+        assert_eq!(hdr_gain(&lifted, Output::Srgb, &hdr10()), 1.0);
+        let sdr = ColorInfo { transfer: sys::AVColorTransferCharacteristic::AVCOL_TRC_BT709, ..hdr10() };
+        assert_eq!(hdr_gain(&lifted, Output::Pq, &sdr), 1.0);
+        let full = hdr_gain(&lifted, Output::Pq, &hdr10());
+        assert!((full * SDR_WHITE_NITS - 400.0).abs() < 2.0, "{full}");
+    }
+
+    #[test]
+    fn hdr_lift_grows_with_level_and_stays_bounded() {
+        let luminance = DisplayLuminance { max_nits: 1600.0, average_nits: 600.0, min_nits: 0.0005, headroom: 2.0 };
+        let mut last = 1.0;
+        for level in 1..=3u8 {
+            let options = DisplayOptions { hdr: true, hdr_lift: level, luminance, ..Default::default() };
+            let gain = hdr_gain(&options, Output::Pq, &hdr10());
+            assert!(gain > last, "{level}: {gain}");
+            last = gain;
+        }
+        assert!((last * SDR_WHITE_NITS - 800.0).abs() < 4.0, "{last}");
+        let unknown = DisplayOptions { hdr: true, hdr_lift: 3, ..Default::default() };
+        assert!((hdr_gain(&unknown, Output::Pq, &hdr10()) * SDR_WHITE_NITS - ASSUMED_SCREEN_WHITE_NITS).abs() < 2.0);
+        let ramping = DisplayOptions { hdr: true, hdr_lift: 3, luminance: DisplayLuminance { max_nits: 4000.0, headroom: 1.25, ..luminance }, ..Default::default() };
+        assert!((hdr_gain(&ramping, Output::Pq, &hdr10()) * SDR_WHITE_NITS - MAX_SCREEN_WHITE_NITS).abs() < 4.0);
+        let dim = DisplayOptions { hdr: true, hdr_lift: 3, luminance: DisplayLuminance { max_nits: 600.0, headroom: 4.0, ..luminance }, ..Default::default() };
+        assert!((hdr_gain(&dim, Output::Pq, &hdr10()) - 1.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn sdr_lift_needs_sdr_to_hdr_and_stays_under_the_peak() {
+        let luminance = DisplayLuminance { max_nits: 1600.0, average_nits: 600.0, min_nits: 0.0005, headroom: 2.0 };
+        let sdr = ColorInfo { transfer: sys::AVColorTransferCharacteristic::AVCOL_TRC_BT709, ..hdr10() };
+        let lifted = DisplayOptions { hdr: true, sdr_boost: 3, sdr_lift: 3, luminance, ..Default::default() };
+        assert_eq!(sdr_gain(&DisplayOptions { sdr_boost: 0, ..lifted }, Output::Pq, &sdr), 1.0);
+        assert_eq!(sdr_gain(&DisplayOptions { sdr_lift: 0, ..lifted }, Output::Pq, &sdr), 1.0);
+        assert_eq!(sdr_gain(&lifted, Output::Srgb, &sdr), 1.0);
+        assert_eq!(sdr_gain(&lifted, Output::Pq, &hdr10()), 1.0);
+        assert_eq!(shader_gain(&lifted, Output::Pq, &hdr10()), 1.0);
+        let mut last = 1.0;
+        for level in 1..=3u8 {
+            let options = DisplayOptions { sdr_lift: level, ..lifted };
+            let gain = sdr_gain(&options, Output::Pq, &sdr);
+            assert!(gain > last, "{level}: {gain}");
+            assert!(gain <= sdr_peak(&options, Output::Pq));
+            assert_eq!(shader_gain(&options, Output::Pq, &sdr), gain);
+            last = gain;
+        }
+        assert!((last * SDR_WHITE_NITS - 800.0).abs() < 4.0, "{last}");
+        let subtle = DisplayOptions { sdr_boost: 1, ..lifted };
+        assert_eq!(sdr_gain(&subtle, Output::Pq, &sdr), sdr_peak(&subtle, Output::Pq));
+    }
+
+    #[test]
+    fn lifted_metadata_follows_the_screen() {
+        let oled = DisplayLuminance { max_nits: 1600.0, average_nits: 600.0, min_nits: 0.0005, headroom: 0.0 };
+        let tone = ToneTarget::new(Output::Pq, &oled);
+        assert_eq!(tone.lifted_nits(500.0, 1.0), 500.0);
+        assert_eq!(tone.lifted_nits(500.0, 2.0), 1000.0);
+        assert_eq!(tone.lifted_nits(1000.0, 2.0), 1600.0);
+        let unknown = ToneTarget::new(Output::Pq, &DisplayLuminance::default());
+        assert_eq!(unknown.lifted_nits(1000.0, 2.0), 1000.0);
     }
 
     #[test]

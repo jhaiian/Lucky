@@ -12,6 +12,7 @@ mod queue;
 mod render;
 mod screenshot;
 mod shared;
+mod source;
 mod status;
 mod subtitles;
 mod thumbnail;
@@ -35,6 +36,8 @@ pub use render::{
 };
 pub use lucky_ass::{RenderOutcome, Rendered, SubtitleStyle};
 pub use screenshot::{Screenshot, ScreenshotPoll};
+pub use source::MediaSource;
+pub use lucky_ffmpeg::NetworkSource;
 pub use status::{ChapterEntry, PlayerState, Status, TrackEntry};
 pub use subtitles::{CueBatch, CueInfo};
 pub use thumbnail::{Thumbnail, Thumbnailer};
@@ -50,26 +53,26 @@ pub struct Player<W: Send + 'static> {
 
 impl<W: Send + 'static> Player<W> {
     pub fn open<P: Presenter<Window = W>>(
-        fd: OwnedFd,
+        source: impl Into<MediaSource>,
         presenter: P,
         audio: Option<Box<dyn AudioOutput>>,
         hardware: Option<Box<dyn HardwareDecoderFactory>>,
         autoplay: bool,
     ) -> std::io::Result<Self> {
-        Self::start(fd, presenter, audio, hardware, autoplay, false)
+        Self::start(source.into(), presenter, audio, hardware, autoplay, false)
     }
 
     pub fn preload<P: Presenter<Window = W>>(
-        fd: OwnedFd,
+        source: impl Into<MediaSource>,
         presenter: P,
         audio: Option<Box<dyn AudioOutput>>,
         hardware: Option<Box<dyn HardwareDecoderFactory>>,
     ) -> std::io::Result<Self> {
-        Self::start(fd, presenter, audio, hardware, false, true)
+        Self::start(source.into(), presenter, audio, hardware, false, true)
     }
 
     fn start<P: Presenter<Window = W>>(
-        fd: OwnedFd,
+        source: MediaSource,
         presenter: P,
         audio: Option<Box<dyn AudioOutput>>,
         hardware: Option<Box<dyn HardwareDecoderFactory>>,
@@ -88,7 +91,7 @@ impl<W: Send + 'static> Player<W> {
         let demux_shared = shared.clone();
         let demux_thread = thread::Builder::new()
             .name("lucky-demux".into())
-            .spawn(move || demux::run_demuxer(demux_shared, fd, audio, hardware))?;
+            .spawn(move || demux::run_demuxer(demux_shared, source, audio, hardware))?;
         Ok(Self { shared, render, render_thread: Some(render_thread), demux_thread: Some(demux_thread) })
     }
 
@@ -260,7 +263,7 @@ impl<W: Send + 'static> Player<W> {
         let effects = effects.sanitized();
         let shapes_sound_changed = {
             let mut slot = self.shared.audio_effects.lock().unwrap_or_else(|e| e.into_inner());
-            let changed = slot.shapes_sound() != effects.shapes_sound();
+            let changed = slot.shapes_sound() != effects.shapes_sound() || slot.channels != effects.channels;
             *slot = effects;
             changed
         };

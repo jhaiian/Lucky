@@ -12,7 +12,7 @@ layout(push_constant) uniform Params {
     float peak;
     uint tone;
     int flags;
-    float antiring;
+    uint antiring_gain;
     vec2 ratio;
     vec2 translate;
     vec2 source_size;
@@ -59,6 +59,22 @@ int param_pre_turns() {
     return (params.flags >> 19) & 3;
 }
 
+float param_antiring() {
+    return unpackHalf2x16(params.antiring_gain).x;
+}
+
+float param_gain() {
+    return unpackHalf2x16(params.antiring_gain).y;
+}
+
+int param_style() {
+    return (params.flags >> 21) & 7;
+}
+
 vec2 param_tone() {
     return unpackHalf2x16(params.tone);
+}
+
+vec3 param_calibration() {
+    return vec3(params.matrix0.w, params.matrix1.w, params.matrix2.w);
 }

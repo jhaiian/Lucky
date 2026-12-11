@@ -92,7 +92,12 @@ pub struct DisplayOptions {
     pub hdr: bool,
     pub wide_color: bool,
     pub adaptive: bool,
+    pub sdr_boost: u8,
+    pub hdr_lift: u8,
+    pub sdr_lift: u8,
+    pub tone_style: u8,
     pub luminance: DisplayLuminance,
+    pub calibration: [f32; 3],
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]

@@ -21,7 +21,11 @@ import androidx.compose.material.icons.rounded.AutoAwesomeMotion
 import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.BrightnessHigh
+import androidx.compose.material.icons.rounded.BrightnessMedium
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.HdrOn
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -34,6 +38,8 @@ import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.material.icons.rounded.ZoomOut
 import androidx.compose.runtime.Composable
@@ -54,11 +60,15 @@ import com.jhaiian.lucky.data.LuckyPrefs
 import com.jhaiian.lucky.data.TrackLanguage
 import com.jhaiian.lucky.engine.Deinterlace
 import com.jhaiian.lucky.engine.Downscaler
+import com.jhaiian.lucky.engine.HdrLift
 import com.jhaiian.lucky.engine.HdrOutput
 import com.jhaiian.lucky.engine.MotionQuality
 import com.jhaiian.lucky.engine.MotionTarget
 import com.jhaiian.lucky.engine.RefreshMatch
 import com.jhaiian.lucky.engine.RendererPreference
+import com.jhaiian.lucky.engine.SdrBoost
+import com.jhaiian.lucky.engine.SdrLift
+import com.jhaiian.lucky.engine.ToneStyle
 import com.jhaiian.lucky.engine.SmoothMotion
 import com.jhaiian.lucky.engine.ScaleFilter
 import com.jhaiian.lucky.engine.ScaleTier
@@ -74,6 +84,7 @@ import com.jhaiian.lucky.ui.components.rememberHaptics
 import com.jhaiian.lucky.ui.components.section
 import com.jhaiian.lucky.ui.findActivity
 import com.jhaiian.lucky.ui.player.displayCaps
+import com.jhaiian.lucky.ui.player.hdrActive
 import com.jhaiian.lucky.ui.player.maxRefreshRate
 import com.jhaiian.lucky.ui.player.thermalSupported
 import java.util.Locale
@@ -240,6 +251,66 @@ internal fun hdrOutputDetail(option: HdrOutput, hdrScreen: Boolean): Int = when 
     HdrOutput.OFF -> R.string.hdr_output_off_detail
 }
 
+internal fun sdrBoostLabel(option: SdrBoost): Int = when (option) {
+    SdrBoost.OFF -> R.string.sdr_boost_off
+    SdrBoost.SUBTLE -> R.string.sdr_boost_subtle
+    SdrBoost.BALANCED -> R.string.sdr_boost_balanced
+    SdrBoost.VIVID -> R.string.sdr_boost_vivid
+}
+
+internal fun toneStyleLabel(option: ToneStyle): Int = when (option) {
+    ToneStyle.STANDARD -> R.string.tone_style_standard
+    ToneStyle.FILMIC -> R.string.tone_style_filmic
+    ToneStyle.VIVID -> R.string.tone_style_vivid
+    ToneStyle.SOFT -> R.string.tone_style_soft
+    ToneStyle.MOBIUS -> R.string.tone_style_mobius
+    ToneStyle.CLIP -> R.string.tone_style_clip
+}
+
+internal fun toneStyleDetail(option: ToneStyle): Int = when (option) {
+    ToneStyle.STANDARD -> R.string.tone_style_standard_detail
+    ToneStyle.FILMIC -> R.string.tone_style_filmic_detail
+    ToneStyle.VIVID -> R.string.tone_style_vivid_detail
+    ToneStyle.SOFT -> R.string.tone_style_soft_detail
+    ToneStyle.MOBIUS -> R.string.tone_style_mobius_detail
+    ToneStyle.CLIP -> R.string.tone_style_clip_detail
+}
+
+internal fun hdrLiftLabel(option: HdrLift): Int = when (option) {
+    HdrLift.OFF -> R.string.hdr_lift_off
+    HdrLift.SUBTLE -> R.string.hdr_lift_subtle
+    HdrLift.BALANCED -> R.string.hdr_lift_balanced
+    HdrLift.MATCH -> R.string.hdr_lift_match
+}
+
+internal fun hdrLiftDetail(option: HdrLift): Int = when (option) {
+    HdrLift.OFF -> R.string.hdr_lift_off_detail
+    HdrLift.SUBTLE -> R.string.hdr_lift_subtle_detail
+    HdrLift.BALANCED -> R.string.hdr_lift_balanced_detail
+    HdrLift.MATCH -> R.string.hdr_lift_match_detail
+}
+
+internal fun sdrLiftLabel(option: SdrLift): Int = when (option) {
+    SdrLift.OFF -> R.string.sdr_lift_off
+    SdrLift.SUBTLE -> R.string.sdr_lift_subtle
+    SdrLift.BALANCED -> R.string.sdr_lift_balanced
+    SdrLift.MATCH -> R.string.sdr_lift_match
+}
+
+internal fun sdrLiftDetail(option: SdrLift): Int = when (option) {
+    SdrLift.OFF -> R.string.sdr_lift_off_detail
+    SdrLift.SUBTLE -> R.string.sdr_lift_subtle_detail
+    SdrLift.BALANCED -> R.string.sdr_lift_balanced_detail
+    SdrLift.MATCH -> R.string.sdr_lift_match_detail
+}
+
+internal fun sdrBoostDetail(option: SdrBoost): Int = when (option) {
+    SdrBoost.OFF -> R.string.sdr_boost_off_detail
+    SdrBoost.SUBTLE -> R.string.sdr_boost_subtle_detail
+    SdrBoost.BALANCED -> R.string.sdr_boost_balanced_detail
+    SdrBoost.VIVID -> R.string.sdr_boost_vivid_detail
+}
+
 internal fun scaleTierLabel(tier: ScaleTier): Int = when (tier) {
     ScaleTier.LIGHT -> R.string.scaler_tier_light
     ScaleTier.MEDIUM -> R.string.scaler_tier_medium
@@ -281,7 +352,7 @@ private fun audioLanguageLabel(option: String, appLocale: Locale): String = when
 }
 
 @Composable
-internal fun PlaybackSettings(onBack: () -> Unit, modifier: Modifier = Modifier) {
+internal fun PlaybackSettings(onBack: () -> Unit, onOpenCalibration: () -> Unit, modifier: Modifier = Modifier) {
     val haptics = rememberHaptics()
     val hardware = rememberBooleanPref(LuckyPrefs.HARDWARE_DECODING, true)
     val softwareFallback = rememberBooleanPref(LuckyPrefs.SOFTWARE_FALLBACK, true)
@@ -325,12 +396,25 @@ internal fun PlaybackSettings(onBack: () -> Unit, modifier: Modifier = Modifier)
     var showDownscalerDialog by remember { mutableStateOf(false) }
     val hdrOutput = rememberStringPref(LuckyPrefs.HDR_OUTPUT, HdrOutput.AUTO.name)
     val adaptiveToneMapping = rememberBooleanPref(LuckyPrefs.ADAPTIVE_TONE_MAPPING, true)
+    val sdrBoost = rememberStringPref(LuckyPrefs.SDR_BOOST, SdrBoost.OFF.name)
+    var showSdrDialog by remember { mutableStateOf(false) }
+    val sdrLift = rememberStringPref(LuckyPrefs.SDR_LIFT, SdrLift.OFF.name)
+    var showSdrLiftDialog by remember { mutableStateOf(false) }
+    val hdrLift = rememberStringPref(LuckyPrefs.HDR_LIFT, HdrLift.OFF.name)
+    var showHdrLiftDialog by remember { mutableStateOf(false) }
+    val toneStyle = rememberStringPref(LuckyPrefs.TONE_STYLE, ToneStyle.STANDARD.name)
+    var showToneStyleDialog by remember { mutableStateOf(false) }
     val wideColor = rememberBooleanPref(LuckyPrefs.WIDE_COLOR, true)
     val hdrBoost = rememberBooleanPref(LuckyPrefs.HDR_BRIGHTNESS_BOOST, true)
+    val calibrationBlack = rememberIntPref(LuckyPrefs.CALIBRATION_BLACK, 0)
+    val calibrationWhite = rememberIntPref(LuckyPrefs.CALIBRATION_WHITE, 0)
+    val calibrationGamma = rememberIntPref(LuckyPrefs.CALIBRATION_GAMMA, 0)
+    val calibrated = calibrationBlack.value != 0 || calibrationWhite.value != 0 || calibrationGamma.value != 0
     val hdrTitle = stringResource(R.string.settings_hdr_color)
     val hdrNote = stringResource(R.string.settings_hdr_color_note)
     val resume = rememberBooleanPref(LuckyPrefs.RESUME_PLAYBACK, true)
     val subtitles = rememberBooleanPref(LuckyPrefs.AUTO_SUBTITLES, true)
+    val blackBars = rememberBooleanPref(LuckyPrefs.AUTO_BLACK_BARS, false)
     val seekSeconds = rememberIntPref(LuckyPrefs.DOUBLE_TAP_SEEK_SECONDS, 10)
     var showSeekDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
@@ -586,6 +670,49 @@ internal fun PlaybackSettings(onBack: () -> Unit, modifier: Modifier = Modifier)
                     onCheckedChange = { adaptiveToneMapping.update(it) }
                 )
                 RowDivider()
+                SettingsRow(
+                    icon = Icons.Rounded.Contrast,
+                    title = stringResource(R.string.settings_tone_style),
+                    subtitle = stringResource(toneStyleLabel(ToneStyle.parse(toneStyle.value))),
+                    onClick = { showToneStyleDialog = true }
+                )
+                RowDivider()
+                val sdrReady = hdrActive(current, screen.hdr10)
+                SettingsRow(
+                    icon = Icons.Rounded.HdrOn,
+                    title = stringResource(R.string.settings_sdr_boost),
+                    subtitle = stringResource(
+                        if (sdrReady) sdrBoostLabel(SdrBoost.parse(sdrBoost.value)) else R.string.settings_sdr_boost_unavailable
+                    ),
+                    onClick = { showSdrDialog = true },
+                    enabled = sdrReady
+                )
+                RowDivider()
+                val sdrLiftReady = sdrReady && SdrBoost.parse(sdrBoost.value) != SdrBoost.OFF
+                SettingsRow(
+                    icon = Icons.Rounded.LightMode,
+                    title = stringResource(R.string.settings_sdr_lift),
+                    subtitle = stringResource(
+                        when {
+                            !sdrReady -> R.string.settings_sdr_boost_unavailable
+                            !sdrLiftReady -> R.string.settings_sdr_lift_unavailable
+                            else -> sdrLiftLabel(SdrLift.parse(sdrLift.value))
+                        }
+                    ),
+                    onClick = { showSdrLiftDialog = true },
+                    enabled = sdrLiftReady
+                )
+                RowDivider()
+                SettingsRow(
+                    icon = Icons.Rounded.BrightnessMedium,
+                    title = stringResource(R.string.settings_hdr_lift),
+                    subtitle = stringResource(
+                        if (sdrReady) hdrLiftLabel(HdrLift.parse(hdrLift.value)) else R.string.settings_hdr_lift_unavailable
+                    ),
+                    onClick = { showHdrLiftDialog = true },
+                    enabled = sdrReady
+                )
+                RowDivider()
                 SettingsSwitchRow(
                     icon = Icons.Rounded.Palette,
                     title = stringResource(R.string.settings_wide_color),
@@ -604,6 +731,13 @@ internal fun PlaybackSettings(onBack: () -> Unit, modifier: Modifier = Modifier)
                     checked = hdrBoost.value,
                     onCheckedChange = { hdrBoost.update(it) }
                 )
+                RowDivider()
+                SettingsRow(
+                    icon = Icons.Rounded.Tune,
+                    title = stringResource(R.string.calibration_title),
+                    subtitle = stringResource(if (calibrated) R.string.calibration_summary_on else R.string.calibration_summary_off),
+                    onClick = onOpenCalibration
+                )
             }
             section(key = "playback_behavior", title = pageTitle) {
                 SettingsSwitchRow(
@@ -620,6 +754,14 @@ internal fun PlaybackSettings(onBack: () -> Unit, modifier: Modifier = Modifier)
                     subtitle = stringResource(R.string.settings_auto_subtitles_summary),
                     checked = subtitles.value,
                     onCheckedChange = { subtitles.update(it) }
+                )
+                RowDivider()
+                SettingsSwitchRow(
+                    icon = Icons.Rounded.Crop,
+                    title = stringResource(R.string.settings_auto_black_bars),
+                    subtitle = stringResource(R.string.settings_auto_black_bars_summary),
+                    checked = blackBars.value,
+                    onCheckedChange = { blackBars.update(it) }
                 )
                 RowDivider()
                 SettingsRow(
@@ -657,6 +799,112 @@ internal fun PlaybackSettings(onBack: () -> Unit, modifier: Modifier = Modifier)
                             motionQuality.update(option.name)
                         }
                         showQualityDialog = false
+                    }
+                )
+            }
+        }
+
+        SettingsDialog(
+            visible = showSdrDialog,
+            icon = Icons.Rounded.HdrOn,
+            title = stringResource(R.string.settings_sdr_boost),
+            header = stringResource(R.string.settings_sdr_boost_hint),
+            onDismiss = { showSdrDialog = false }
+        ) {
+            val current = SdrBoost.parse(sdrBoost.value)
+            SdrBoost.entries.forEach { option ->
+                ChoiceRow(
+                    label = stringResource(sdrBoostLabel(option)),
+                    detail = stringResource(sdrBoostDetail(option)),
+                    selected = option == current,
+                    onClick = {
+                        if (option != current) {
+                            haptics.tick()
+                            sdrBoost.update(option.name)
+                        }
+                        showSdrDialog = false
+                    }
+                )
+            }
+        }
+
+        SettingsDialog(
+            visible = showSdrLiftDialog,
+            icon = Icons.Rounded.LightMode,
+            title = stringResource(R.string.settings_sdr_lift),
+            header = stringResource(R.string.settings_sdr_lift_hint),
+            onDismiss = { showSdrLiftDialog = false }
+        ) {
+            val current = SdrLift.parse(sdrLift.value)
+            SdrLift.entries.forEach { option ->
+                ChoiceRow(
+                    label = stringResource(sdrLiftLabel(option)),
+                    detail = stringResource(sdrLiftDetail(option)),
+                    selected = option == current,
+                    onClick = {
+                        if (option != current) {
+                            haptics.tick()
+                            sdrLift.update(option.name)
+                        }
+                        showSdrLiftDialog = false
+                    }
+                )
+            }
+        }
+
+        SettingsDialog(
+            visible = showToneStyleDialog,
+            icon = Icons.Rounded.Contrast,
+            title = stringResource(R.string.settings_tone_style),
+            header = stringResource(R.string.settings_tone_style_hint),
+            onDismiss = { showToneStyleDialog = false }
+        ) {
+            val current = ToneStyle.parse(toneStyle.value)
+            val pick: (ToneStyle) -> Unit = { option ->
+                if (option != current) {
+                    haptics.tick()
+                    toneStyle.update(option.name)
+                }
+                showToneStyleDialog = false
+            }
+            ToneStyle.entries.filter { !it.advanced }.forEach { option ->
+                ChoiceRow(
+                    label = stringResource(toneStyleLabel(option)),
+                    detail = stringResource(toneStyleDetail(option)),
+                    selected = option == current,
+                    onClick = { pick(option) }
+                )
+            }
+            SubHeader(stringResource(R.string.settings_tone_style_advanced))
+            ToneStyle.entries.filter { it.advanced }.forEach { option ->
+                ChoiceRow(
+                    label = stringResource(toneStyleLabel(option)),
+                    detail = stringResource(toneStyleDetail(option)),
+                    selected = option == current,
+                    onClick = { pick(option) }
+                )
+            }
+        }
+
+        SettingsDialog(
+            visible = showHdrLiftDialog,
+            icon = Icons.Rounded.BrightnessMedium,
+            title = stringResource(R.string.settings_hdr_lift),
+            header = stringResource(R.string.settings_hdr_lift_hint),
+            onDismiss = { showHdrLiftDialog = false }
+        ) {
+            val current = HdrLift.parse(hdrLift.value)
+            HdrLift.entries.forEach { option ->
+                ChoiceRow(
+                    label = stringResource(hdrLiftLabel(option)),
+                    detail = stringResource(hdrLiftDetail(option)),
+                    selected = option == current,
+                    onClick = {
+                        if (option != current) {
+                            haptics.tick()
+                            hdrLift.update(option.name)
+                        }
+                        showHdrLiftDialog = false
                     }
                 )
             }

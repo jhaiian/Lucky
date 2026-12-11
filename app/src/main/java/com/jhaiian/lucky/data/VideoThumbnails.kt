@@ -40,6 +40,7 @@ object VideoThumbnails {
 
     @Suppress("DEPRECATION")
     private fun decode(context: Context, uri: Uri, width: Int, height: Int): Bitmap? {
+        if (NetworkStreams.isNetwork(uri)) return null
         val resolver = context.contentResolver
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             runCatching { resolver.loadThumbnail(uri, Size(width, height), null) }.getOrNull()?.let { return it }

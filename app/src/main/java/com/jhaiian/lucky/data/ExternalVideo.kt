@@ -15,14 +15,38 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.Collator
 
-data class ExternalRequest(val id: Long, val uri: Uri)
+data class ExternalExtras(
+    val title: String? = null,
+    val userAgent: String? = null,
+    val referer: String? = null,
+    val headers: String? = null,
+    val positionMs: Long? = null
+) {
+    val hasRequestOptions: Boolean
+        get() = userAgent != null || referer != null || headers != null
+}
 
-data class ExternalPlayback(val uri: String, val title: String?, val queue: List<QueueItem>, val transient: Boolean)
+data class ExternalRequest(val id: Long, val uri: Uri, val extras: ExternalExtras = ExternalExtras())
+
+data class ExternalPlayback(
+    val uri: String,
+    val title: String?,
+    val queue: List<QueueItem>,
+    val transient: Boolean,
+    val startPositionMs: Long? = null
+)
 
 object ExternalVideo {
     private const val MEDIA_DOCUMENTS = "com.android.providers.media.documents"
     private const val LIBRARY_POLLS = 12
     private const val LIBRARY_POLL_MS = 50L
+    private const val EXTRA_TITLE = "com.jhaiian.lucky.extra.TITLE"
+    private const val EXTRA_USER_AGENT = "com.jhaiian.lucky.extra.USER_AGENT"
+    private const val EXTRA_REFERER = "com.jhaiian.lucky.extra.REFERER"
+    private const val EXTRA_HEADERS = "com.jhaiian.lucky.extra.HEADERS"
+    private const val EXTRA_POSITION = "com.jhaiian.lucky.extra.POSITION"
+    private const val EXTRA_LEGACY_HEADERS = "headers"
+    private const val EXTRA_LEGACY_TITLE = "title"
 
     private val collator: Collator = Collator.getInstance().apply { strength = Collator.SECONDARY }
 
@@ -34,10 +58,52 @@ object ExternalVideo {
                 ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
             else -> null
         } ?: return null
+        if (NetworkStreams.isNetwork(uri)) return NetworkStreams.normalize(uri.toString())?.let(Uri::parse)
         return uri.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT || it.scheme == ContentResolver.SCHEME_FILE }
     }
 
-    suspend fun resolve(context: Context, uri: Uri): ExternalPlayback = withContext(Dispatchers.IO) {
+    fun extrasFrom(intent: Intent?): ExternalExtras {
+        if (intent == null) return ExternalExtras()
+        val title = intent.text(EXTRA_TITLE) ?: intent.text(Intent.EXTRA_TITLE) ?: intent.text(EXTRA_LEGACY_TITLE)
+        var userAgent = intent.text(EXTRA_USER_AGENT)
+        var referer = intent.text(EXTRA_REFERER)
+        val lines = mutableListOf<String>()
+        intent.text(EXTRA_HEADERS)?.lines()?.forEach { line -> line.trim().takeIf { it.contains(':') }?.let(lines::add) }
+        val legacy = runCatching { intent.getStringArrayExtra(EXTRA_LEGACY_HEADERS) }.getOrNull()
+        if (legacy != null) {
+            for (index in 0 until legacy.size - 1 step 2) {
+                val name = legacy[index]?.trim().orEmpty()
+                val value = legacy[index + 1]?.trim().orEmpty()
+                if (name.isEmpty() || value.isEmpty() || name.contains(':')) continue
+                when {
+                    name.equals("User-Agent", ignoreCase = true) -> if (userAgent == null) userAgent = value
+                    name.equals("Referer", ignoreCase = true) -> if (referer == null) referer = value
+                    else -> lines += "$name: $value"
+                }
+            }
+        }
+        val headers = lines.distinct().joinToString("\n").ifBlank { null }
+        val position = runCatching { intent.getLongExtra(EXTRA_POSITION, 0L) }.getOrDefault(0L)
+            .takeIf { it > 0L }
+            ?: runCatching { intent.getIntExtra("position", 0).toLong() }.getOrDefault(0L).takeIf { it > 0L }
+        return ExternalExtras(title, userAgent, referer, headers, position)
+    }
+
+    private fun Intent.text(key: String): String? =
+        runCatching { getStringExtra(key) }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+
+    suspend fun resolve(context: Context, uri: Uri, extras: ExternalExtras = ExternalExtras()): ExternalPlayback = withContext(Dispatchers.IO) {
+        if (NetworkStreams.isNetwork(uri)) {
+            val url = uri.toString()
+            val saved = NetworkStreams.find(context, url)
+            val title = extras.title ?: saved?.title ?: NetworkStreams.titleFor(url)
+            if (extras.hasRequestOptions) {
+                NetworkStreams.remember(context, NetworkStream(url, title, extras.userAgent, extras.referer, extras.headers))
+            } else {
+                NetworkStreams.touch(context, url, title)
+            }
+            return@withContext ExternalPlayback(url, title, listOf(QueueItem(url, title)), false, extras.positionMs)
+        }
         val persisted = uri.scheme == ContentResolver.SCHEME_CONTENT && runCatching {
             context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }.isSuccess
@@ -48,10 +114,16 @@ object ExternalVideo {
             val siblings = library
                 .filter { it.folderId == match.folderId }
                 .sortedWith { a, b -> collator.compare(a.name, b.name) }
-            ExternalPlayback(match.uri, match.title, siblings.map { QueueItem(it.uri, it.title) }, false)
+            ExternalPlayback(match.uri, match.title, siblings.map { QueueItem(it.uri, it.title) }, false, extras.positionMs)
         } else {
-            val title = name?.substringBeforeLast('.', name)?.ifBlank { null }
-            ExternalPlayback(uri.toString(), title, listOf(QueueItem(uri.toString(), title)), !persisted && uri.scheme == ContentResolver.SCHEME_CONTENT)
+            val title = extras.title ?: name?.substringBeforeLast('.', name)?.ifBlank { null }
+            ExternalPlayback(
+                uri.toString(),
+                title,
+                listOf(QueueItem(uri.toString(), title)),
+                !persisted && uri.scheme == ContentResolver.SCHEME_CONTENT,
+                extras.positionMs
+            )
         }
     }
 

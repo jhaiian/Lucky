@@ -45,6 +45,22 @@ object LuckyEngine {
         return nativePlayerCreate(detachedFd, sink, preferHardware, renderer, autoplay, preload)
     }
 
+    internal fun createStreamPlayer(
+        url: String,
+        userAgent: String?,
+        referer: String?,
+        headers: String?,
+        caFile: String?,
+        sink: AudioSink?,
+        preferHardware: Boolean,
+        renderer: Int,
+        autoplay: Boolean,
+        preload: Boolean
+    ): Long {
+        if (!isAvailable) return 0L
+        return nativePlayerCreateStream(url, userAgent, referer, headers, caFile, sink, preferHardware, renderer, autoplay, preload)
+    }
+
     internal fun createThumbnailer(detachedFd: Int): Long {
         if (!isAvailable) {
             runCatching { ParcelFileDescriptor.adoptFd(detachedFd).close() }
@@ -143,11 +159,21 @@ object LuckyEngine {
         hdr: Boolean,
         wideColor: Boolean,
         adaptive: Boolean,
+        sdrBoost: Int,
+        hdrLift: Int,
+        sdrLift: Int,
+        toneStyle: Int,
         maxNits: Float,
         averageNits: Float,
         minNits: Float,
-        headroom: Float
-    ) = nativePlayerSetDisplay(handle, hdr, wideColor, adaptive, maxNits, averageNits, minNits, headroom)
+        headroom: Float,
+        calibrationBlack: Float,
+        calibrationWhite: Float,
+        calibrationGamma: Float
+    ) = nativePlayerSetDisplay(
+        handle, hdr, wideColor, adaptive, sdrBoost, hdrLift, sdrLift, toneStyle, maxNits, averageNits, minNits, headroom,
+        calibrationBlack, calibrationWhite, calibrationGamma
+    )
 
     internal fun addSubtitle(handle: Long, fd: Int, name: String): Int = nativePlayerAddSubtitle(handle, fd, name)
 
@@ -178,6 +204,20 @@ object LuckyEngine {
 
     @JvmStatic
     private external fun nativePlayerCreate(fd: Int, sink: AudioSink?, preferHardware: Boolean, renderer: Int, autoplay: Boolean, preload: Boolean): Long
+
+    @JvmStatic
+    private external fun nativePlayerCreateStream(
+        url: String,
+        userAgent: String?,
+        referer: String?,
+        headers: String?,
+        caFile: String?,
+        sink: AudioSink?,
+        preferHardware: Boolean,
+        renderer: Int,
+        autoplay: Boolean,
+        preload: Boolean
+    ): Long
 
     @JvmStatic
     private external fun nativePlayerPlay(handle: Long)
@@ -293,10 +333,17 @@ object LuckyEngine {
         hdr: Boolean,
         wideColor: Boolean,
         adaptive: Boolean,
+        sdrBoost: Int,
+        hdrLift: Int,
+        sdrLift: Int,
+        toneStyle: Int,
         maxNits: Float,
         averageNits: Float,
         minNits: Float,
-        headroom: Float
+        headroom: Float,
+        calibrationBlack: Float,
+        calibrationWhite: Float,
+        calibrationGamma: Float
     )
 
     @JvmStatic

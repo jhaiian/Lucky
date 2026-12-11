@@ -39,12 +39,14 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Movie
@@ -71,6 +73,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,6 +94,7 @@ import com.jhaiian.lucky.data.LibraryScanState
 import com.jhaiian.lucky.data.LibrarySource
 import com.jhaiian.lucky.data.LibraryStore
 import com.jhaiian.lucky.data.LuckyPrefs
+import com.jhaiian.lucky.data.NetworkStreams
 import com.jhaiian.lucky.data.PlayQueue
 import com.jhaiian.lucky.data.QueueItem
 import com.jhaiian.lucky.data.ScanPhase
@@ -317,6 +321,7 @@ private fun LibraryHome(
     val haptics = rememberHaptics()
     var actionTarget by remember { mutableStateOf<VideoItem?>(null) }
     var actionQueue by remember { mutableStateOf<List<QueueItem>>(emptyList()) }
+    var showStream by rememberSaveable { mutableStateOf(false) }
 
     RefreshContainer {
         LazyColumn(
@@ -345,6 +350,28 @@ private fun LibraryHome(
                                 .weight(1f)
                                 .padding(start = 12.dp)
                         )
+                        LuckyIconButton(
+                            onClick = {
+                                haptics.tick()
+                                showStream = true
+                            }
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.primary.copy(alpha = 0.14f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Link,
+                                    contentDescription = stringResource(R.string.library_stream_button),
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(4.dp))
                         LuckyActionButton(
                             label = stringResource(R.string.library_folders_button),
                             icon = Icons.Rounded.CreateNewFolder,
@@ -519,6 +546,16 @@ private fun LibraryHome(
             onPlay = { video ->
                 PlayQueue.set(actionQueue)
                 onPlay(video.uri, video.title)
+            }
+        )
+        NetworkStreamDialog(
+            visible = showStream,
+            onDismiss = { showStream = false },
+            onPlay = { stream ->
+                showStream = false
+                NetworkStreams.remember(context, stream)
+                PlayQueue.set(listOf(QueueItem(stream.url, stream.title)))
+                onPlay(stream.url, stream.title)
             }
         )
     }

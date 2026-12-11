@@ -240,7 +240,7 @@ internal fun AudioSheet(
                 label = stringResource(R.string.volume_boost),
                 value = "${(controls.boost * 100).roundToInt()}%",
                 current = controls.boost,
-                range = 1f..3f,
+                range = 1f..VOLUME_BOOST_MAX,
                 onChange = { controls.onBoost((it * 20).roundToInt() / 20f) },
                 onReset = if (controls.boost != 1f) ({ controls.onBoost(1f) }) else null
             )

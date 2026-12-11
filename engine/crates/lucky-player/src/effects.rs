@@ -16,6 +16,14 @@ const BOOST_SECONDS: f32 = 3.0;
 const CUT_SECONDS: f32 = 1.0;
 const GAIN_REFRESH_FRAMES: usize = 32;
 
+const VOICE_LOW_HZ: f32 = 200.0;
+const VOICE_HIGH_HZ: f32 = 4_000.0;
+const VOICE_PRESENCE_HZ: f32 = 3_000.0;
+const VOICE_PRESENCE_DB: f32 = 3.0;
+const VOICE_GAIN: f32 = 1.41;
+const BED_GAIN: f32 = 0.5;
+const SIDE_GAIN: f32 = 0.4;
+
 pub const EQ_BANDS: usize = 10;
 pub const EQ_FREQUENCIES: [f32; EQ_BANDS] = [31.0, 62.0, 125.0, 250.0, 500.0, 1_000.0, 2_000.0, 4_000.0, 8_000.0, 16_000.0];
 
@@ -45,7 +53,7 @@ impl AudioEffects {
         }
         Self {
             delay_ms: self.delay_ms.clamp(-5_000, 5_000),
-            gain: if self.gain.is_finite() { self.gain.clamp(0.0, 3.0) } else { 1.0 },
+            gain: if self.gain.is_finite() { self.gain.clamp(0.0, 5.0) } else { 1.0 },
             night: self.night,
             dialogue: self.dialogue,
             channels: self.channels.min(2),
@@ -103,6 +111,34 @@ impl Biquad {
             b2: (1.0 - alpha * a) / a0,
             a1: -2.0 * cos / a0,
             a2: (1.0 - alpha / a) / a0,
+        }
+    }
+
+    fn high_pass(rate: f32, frequency: f32, q: f32) -> Self {
+        let w = 2.0 * PI * (frequency / rate).min(0.49);
+        let alpha = w.sin() / (2.0 * q);
+        let cos = w.cos();
+        let a0 = 1.0 + alpha;
+        Self {
+            b0: (1.0 + cos) / 2.0 / a0,
+            b1: -(1.0 + cos) / a0,
+            b2: (1.0 + cos) / 2.0 / a0,
+            a1: -2.0 * cos / a0,
+            a2: (1.0 - alpha) / a0,
+        }
+    }
+
+    fn low_pass(rate: f32, frequency: f32, q: f32) -> Self {
+        let w = 2.0 * PI * (frequency / rate).min(0.49);
+        let alpha = w.sin() / (2.0 * q);
+        let cos = w.cos();
+        let a0 = 1.0 + alpha;
+        Self {
+            b0: (1.0 - cos) / 2.0 / a0,
+            b1: (1.0 - cos) / a0,
+            b2: (1.0 - cos) / 2.0 / a0,
+            a1: -2.0 * cos / a0,
+            a2: (1.0 - alpha) / a0,
         }
     }
 
@@ -174,6 +210,35 @@ impl Memory {
         self.y2 = self.y1;
         self.y1 = if y.abs() < 1e-20 { 0.0 } else { y };
         self.y1
+    }
+}
+
+struct VoiceBand {
+    low_cut: Biquad,
+    high_cut: Biquad,
+    presence: Biquad,
+    memory: [Memory; 3],
+}
+
+impl VoiceBand {
+    fn new(rate: f32) -> Self {
+        Self {
+            low_cut: Biquad::high_pass(rate, VOICE_LOW_HZ, 0.707),
+            high_cut: Biquad::low_pass(rate, VOICE_HIGH_HZ, 0.707),
+            presence: Biquad::peaking(rate, VOICE_PRESENCE_HZ, 1.0, VOICE_PRESENCE_DB),
+            memory: [Memory::default(); 3],
+        }
+    }
+
+    fn reset(&mut self) {
+        self.memory = [Memory::default(); 3];
+    }
+
+    fn lift(&mut self, sample: f32, base: f32) -> f32 {
+        let band = self.memory[0].run(&self.low_cut, sample);
+        let band = self.memory[1].run(&self.high_cut, band);
+        let voice = self.memory[2].run(&self.presence, band);
+        base * sample + (VOICE_GAIN - base) * voice
     }
 }
 
@@ -312,8 +377,7 @@ pub struct AudioProcessor {
     settings: AudioEffects,
     active: bool,
     bands: Vec<(Biquad, Vec<Memory>)>,
-    voice: Biquad,
-    voice_memory: Memory,
+    voice: VoiceBand,
     envelope: f32,
     attack: f32,
     release: f32,
@@ -350,8 +414,7 @@ impl AudioProcessor {
             settings: AudioEffects::default(),
             active: false,
             bands: Vec::new(),
-            voice: Biquad::peaking(rate, 2_500.0, 0.8, 5.0),
-            voice_memory: Memory::default(),
+            voice: VoiceBand::new(rate),
             envelope: 0.0,
             attack: (-1.0 / (0.005 * rate)).exp(),
             release: (-1.0 / (0.3 * rate)).exp(),
@@ -377,6 +440,9 @@ impl AudioProcessor {
             return;
         }
         let eq_changed = settings.eq != self.settings.eq;
+        if settings.dialogue != self.settings.dialogue {
+            self.voice.reset();
+        }
         self.settings = settings;
         self.normalizer.set_enabled(settings.normalize);
         self.active = settings.shapes_sound();
@@ -451,8 +517,8 @@ impl AudioProcessor {
             }
             if settings.dialogue {
                 let mid = (left + right) * 0.5;
-                let side = (left - right) * 0.5 * 0.7;
-                let voiced = self.voice_memory.run(&self.voice, mid);
+                let side = (left - right) * 0.5 * SIDE_GAIN;
+                let voiced = self.voice.lift(mid, BED_GAIN);
                 left = voiced + side;
                 right = voiced - side;
             }
@@ -493,11 +559,22 @@ impl AudioProcessor {
             }
             if settings.dialogue {
                 if let Some(center) = self.center {
-                    frame[center] = self.voice_memory.run(&self.voice, frame[center]);
+                    let base = if channels == 1 { BED_GAIN } else { 1.0 };
+                    for (index, value) in frame.iter_mut().enumerate() {
+                        if index != center {
+                            *value *= BED_GAIN;
+                        }
+                    }
+                    frame[center] = self.voice.lift(frame[center], base);
                 } else if let Some((left, right)) = self.pairs.first().copied() {
                     let mid = (frame[left] + frame[right]) * 0.5;
-                    let side = (frame[left] - frame[right]) * 0.5 * 0.7;
-                    let voiced = self.voice_memory.run(&self.voice, mid);
+                    let side = (frame[left] - frame[right]) * 0.5 * SIDE_GAIN;
+                    let voiced = self.voice.lift(mid, BED_GAIN);
+                    for (index, value) in frame.iter_mut().enumerate() {
+                        if index != left && index != right {
+                            *value *= BED_GAIN;
+                        }
+                    }
                     frame[left] = voiced + side;
                     frame[right] = voiced - side;
                 }
@@ -663,12 +740,26 @@ mod tests {
         processor.configure(AudioEffects { dialogue: true, ..AudioEffects::default() });
         let mut center = tone_on(6, 2, 2_500.0, 9_600, 0.1);
         processor.process(&mut center);
-        assert!(channel_peak(&center, 6, 2) > 0.15, "center should rise, got {}", channel_peak(&center, 6, 2));
+        assert!(channel_peak(&center, 6, 2) > 0.13, "center should rise, got {}", channel_peak(&center, 6, 2));
         let mut processor = AudioProcessor::new(48_000, ChannelLayout::SURROUND_5_1);
         processor.configure(AudioEffects { dialogue: true, ..AudioEffects::default() });
         let mut front = tone_on(6, 0, 2_500.0, 9_600, 0.1);
         processor.process(&mut front);
-        assert!((channel_peak(&front, 6, 0) - 0.1).abs() < 2e-3);
+        assert!((channel_peak(&front, 6, 0) - 0.05).abs() < 2e-3);
+    }
+
+    #[test]
+    fn dialogue_boost_lifts_voices_over_the_stereo_bed() {
+        let mut processor = AudioProcessor::new(48_000, ChannelLayout::STEREO);
+        processor.configure(AudioEffects { dialogue: true, ..AudioEffects::default() });
+        let mut voice = tone(48_000.0, 1_000.0, 9_600, 0.1);
+        processor.process(&mut voice);
+        let mut processor = AudioProcessor::new(48_000, ChannelLayout::STEREO);
+        processor.configure(AudioEffects { dialogue: true, ..AudioEffects::default() });
+        let mut bass = tone(48_000.0, 60.0, 48_000, 0.1);
+        processor.process(&mut bass);
+        assert!(peak(&voice) > 0.12, "voice should rise, got {}", peak(&voice));
+        assert!(peak(&bass) < 0.07, "bed should drop, got {}", peak(&bass));
     }
 
     fn settled_peak(effects: AudioEffects, track_gain: Option<f32>, level: f32, seconds: usize) -> f32 {

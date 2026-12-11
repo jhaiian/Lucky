@@ -1,0 +1,5 @@
+• SDR to HDR, at calibration ng screen para sa mga SDR na screen
+• Paliwanagin ang HDR at mga bagong estilo ng tone mapping
+• Kapag galing sa Clint Browser o Clint Gecko, nananatili ang headers ng page at kung nasaan ka sa video
+• Mas malinaw na dialogue boost, at volume boost hanggang 500%
+• Kusang pag-alis ng black bars
