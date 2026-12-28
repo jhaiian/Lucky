@@ -270,7 +270,81 @@ vec3 sample_down(vec2 uv, vec2 size, vec4 bounds, vec2 ratio, float antiring) {
     return with_chroma(mix(sum, clamp(sum, lo, hi), antiring), uv);
 }
 
+float luma_of(vec3 value) {
+    return split_planes() ? value.x : dot(value, vec3(0.2126, 0.7152, 0.0722));
+}
+
+#ifdef SCALE_NEURAL
+vec2 detail_weights(float texel, float pos, float stretch) {
+    vec2 x = abs(vec2(2.0 * texel, 2.0 * texel + 1.0) - pos) / stretch;
+    if (stretch > 1.0) {
+        x = min(x, 1.0);
+        return (2.0 * x - 3.0) * x * x + 1.0;
+    }
+    x = min(x, 2.0);
+    vec2 inner = (1.5 * x - 2.5) * x * x + 1.0;
+    vec2 outer = ((2.5 - 0.5 * x) * x - 4.0) * x + 2.0;
+    return mix(inner, outer, step(1.0, x));
+}
+
+vec4 detail_texel(vec2 at, ivec2 last) {
+    return texelFetch(u_detail, clamp(ivec2(at), ivec2(0), last), 0);
+}
+
+vec2 detail_row(vec2 first, float row, vec2 left, vec2 middle, vec2 right, ivec2 last) {
+    vec4 a = detail_texel(first + vec2(0.0, row), last);
+    vec4 b = detail_texel(first + vec2(1.0, row), last);
+    vec4 c = detail_texel(first + vec2(2.0, row), last);
+    return a.xz * left.x + a.yw * left.y + b.xz * middle.x + b.yw * middle.y + c.xz * right.x + c.yw * right.y;
+}
+
+vec2 detail_range(vec2 pos, ivec2 last) {
+    vec2 corner = floor(pos);
+    float lo = 1e9;
+    float hi = -1e9;
+    for (int i = 0; i < 4; i++) {
+        vec2 at = corner + vec2(float(i & 1), float(i >> 1));
+        vec2 texel = floor(at * 0.5);
+        vec2 inner = at - texel * 2.0;
+        float value = detail_texel(texel, last)[int(inner.x + inner.y * 2.0)];
+        lo = min(lo, value);
+        hi = max(hi, value);
+    }
+    return vec2(lo, hi);
+}
+
+vec3 sample_neural(vec2 uv, vec2 size, vec4 bounds, vec2 ratio, float antiring) {
+    ivec2 last = textureSize(u_detail, 0) - 1;
+    vec2 inside = (uv - bounds.xy + 0.5 / size) / (bounds.zw - bounds.xy + 1.0 / size);
+    vec2 pos = inside * vec2(last + 1) * 2.0 - 0.5;
+    vec2 stretch = clamp(2.0 * ratio, vec2(1.0), vec2(2.0));
+    vec2 first = floor((floor(pos) - 1.0) * 0.5);
+    vec2 left = detail_weights(first.x, pos.x, stretch.x);
+    vec2 middle = detail_weights(first.x + 1.0, pos.x, stretch.x);
+    vec2 right = detail_weights(first.x + 2.0, pos.x, stretch.x);
+    vec2 top = detail_weights(first.y, pos.y, stretch.y);
+    vec2 center = detail_weights(first.y + 1.0, pos.y, stretch.y);
+    vec2 bottom = detail_weights(first.y + 2.0, pos.y, stretch.y);
+    float sum = dot(detail_row(first, 0.0, left, middle, right, last), top)
+        + dot(detail_row(first, 1.0, left, middle, right, last), center)
+        + dot(detail_row(first, 2.0, left, middle, right, last), bottom);
+    float luma = sum / (dot(left + middle + right, vec2(1.0)) * dot(top + center + bottom, vec2(1.0)));
+    if (max(stretch.x, stretch.y) <= 1.0 && antiring > 0.0) {
+        vec2 range = detail_range(pos, last);
+        luma = mix(luma, clamp(luma, range.x, range.y), antiring);
+    }
+    if (split_planes()) {
+        return with_chroma(vec3(luma, 0.0, 0.0), uv);
+    }
+    vec3 value = fetch(clamp(uv, bounds.xy, bounds.zw));
+    return value + (luma - luma_of(value));
+}
+#endif
+
 vec3 sample_scaled(vec2 uv, vec2 size, vec4 bounds, vec2 ratio, float antiring) {
+#ifdef SCALE_NEURAL
+    return sample_neural(uv, size, bounds, ratio, antiring);
+#else
     if (SCALE_KERNEL == 0 || size.x < 1.0 || size.y < 1.0) {
         return fetch(uv);
     }
@@ -278,4 +352,5 @@ vec3 sample_scaled(vec2 uv, vec2 size, vec4 bounds, vec2 ratio, float antiring) 
         return sample_down(uv, size, bounds, ratio, antiring);
     }
     return sample_up(uv, size, bounds, antiring);
+#endif
 }

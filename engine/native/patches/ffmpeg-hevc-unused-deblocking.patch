@@ -1,0 +1,12 @@
+--- a/libavcodec/hevc/filter.c
++++ b/libavcodec/hevc/filter.c
+@@ -773,6 +773,9 @@
+     int boundary_upper, boundary_left;
+     int i, j, bs;
+ 
++    if (s->avctx->skip_loop_filter >= AVDISCARD_ALL)
++        return;
++
+     boundary_upper = y0 > 0 && !(y0 & 7);
+     if (boundary_upper &&
+         ((!s->sh.slice_loop_filter_across_slices_enabled_flag &&

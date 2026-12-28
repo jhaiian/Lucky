@@ -95,6 +95,7 @@ import com.jhaiian.lucky.engine.RendererPreference
 import com.jhaiian.lucky.engine.ScaleFilter
 import com.jhaiian.lucky.engine.StreamKind
 import com.jhaiian.lucky.engine.Upscaler
+import com.jhaiian.lucky.engine.UpscalerLimit
 import com.jhaiian.lucky.ui.findActivity
 import com.jhaiian.lucky.ui.home.formatBitRate
 import com.jhaiian.lucky.ui.home.formatDuration
@@ -715,7 +716,14 @@ internal fun StatsPanel(
                         else -> stringResource(R.string.scaling_now_none)
                     }
                 )
-                if (chosen != null && chosen != active && status.costCap > 0.0) {
+                val limitText = when (status.upscalerLimit) {
+                    UpscalerLimit.NONE -> null
+                    UpscalerLimit.LARGE_VIDEO -> R.string.stats_upscaler_large_video
+                    UpscalerLimit.UNSUPPORTED -> R.string.stats_upscaler_unsupported
+                }
+                if (limitText != null) {
+                    StatRow(stringResource(upscalerLabel(upscaler)), stringResource(limitText))
+                } else if (chosen != null && chosen != active && status.costCap > 0.0) {
                     StatRow(
                         stringResource(R.string.settings_auto_quality),
                         stringResource(R.string.stats_quality_lowered, stringResource(scaleFilterLabel(chosen)))

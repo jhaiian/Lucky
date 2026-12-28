@@ -9,7 +9,7 @@ use crate::egl::monotonic_ns;
 use crate::gles::GlesPresenter;
 use crate::memc::{DUPLICATE_LIMIT, MemcParams, scaled_size};
 
-const FULLSCREEN_VERT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/fullscreen.vert.spv"));
+pub(super) const FULLSCREEN_VERT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/fullscreen.vert.spv"));
 const BLEND_FRAG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/blend.frag.spv"));
 
 pub(super) const BLEND_PIPELINE: i32 = 0;
@@ -151,7 +151,7 @@ pub(super) unsafe fn fullscreen_pipeline(
             .render_pass(render_pass)
             .subpass(0);
         core.device
-            .create_graphics_pipelines(vk::PipelineCache::null(), &[info], None)
+            .create_graphics_pipelines(core.pipeline_cache, &[info], None)
             .map(|pipelines| pipelines[0])
             .map_err(|(_, error)| error)
     }

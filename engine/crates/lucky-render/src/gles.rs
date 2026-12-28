@@ -6,8 +6,8 @@ use std::sync::OnceLock;
 use glow::HasContext;
 use lucky_ffmpeg::{Frame, Scaler, sys};
 use lucky_player::{
-    ActiveScaling, Ahead, DisplayOptions, DownscalerMode, FitMode, FrameData, HardwareFrame, MotionConfig, Presenter, ScalerMode, VideoFrame,
-    ViewTransform,
+    ActiveScaling, Ahead, DisplayOptions, DownscalerMode, FitMode, FrameData, HardwareFrame, MotionConfig, Presenter, ScalerMode, UpscalerLimit,
+    VideoFrame, ViewTransform,
 };
 
 use crate::color::{
@@ -17,8 +17,13 @@ use crate::color::{
 use crate::dovi::{DOVI_HEIGHT, DOVI_WIDTH, dovi_table};
 use crate::egl::*;
 use crate::memc::{DUPLICATE_LIMIT, Memc, MemcFrame, MemcParams, scaled_size};
+use crate::neural::{self, FALLBACK_KERNEL, Model};
 use crate::shaders;
 use crate::window::{DATASPACE_BT2020_PQ, DATASPACE_UNKNOWN, NativeWindow};
+
+mod detail;
+
+use detail::{DETAIL_UNIT, Neural, Request};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Layout {
@@ -39,7 +44,7 @@ pub(crate) struct Plan {
     pub swap_uv: bool,
 }
 
-pub(crate) fn plan_for(format: sys::AVPixelFormat, norm16: bool) -> Option<Plan> {
+pub(crate) fn plan_for(format: sys::AVPixelFormat) -> Option<Plan> {
     if format == sys::AVPixelFormat::AV_PIX_FMT_RGBA || format == sys::AVPixelFormat::AV_PIX_FMT_RGB0 {
         return Some(Plan { layout: Layout::Rgba, wide: false, depth: 8, shift: 0, chroma_w: 0, chroma_h: 0, swap_uv: false });
     }
@@ -63,9 +68,6 @@ pub(crate) fn plan_for(format: sys::AVPixelFormat, norm16: bool) -> Option<Plan>
         return None;
     }
     let wide = depth > 8;
-    if wide && !norm16 {
-        return None;
-    }
     let sample_step = if wide { 2 } else { 1 };
     let base = Plan {
         layout: Layout::Planar,
@@ -98,7 +100,7 @@ pub(crate) fn plan_for(format: sys::AVPixelFormat, norm16: bool) -> Option<Plan>
     None
 }
 
-pub(crate) fn conversion_target(format: sys::AVPixelFormat, norm16: bool) -> sys::AVPixelFormat {
+pub(crate) fn conversion_target(format: sys::AVPixelFormat) -> sys::AVPixelFormat {
     let desc = unsafe { sys::av_pix_fmt_desc_get(format) };
     if desc.is_null() {
         return sys::AVPixelFormat::AV_PIX_FMT_RGBA;
@@ -108,13 +110,13 @@ pub(crate) fn conversion_target(format: sys::AVPixelFormat, norm16: bool) -> sys
         return sys::AVPixelFormat::AV_PIX_FMT_RGBA;
     }
     if desc.nb_components < 3 {
-        return if desc.comp[0].depth > 8 && norm16 {
+        return if desc.comp[0].depth > 8 {
             sys::AVPixelFormat::AV_PIX_FMT_GRAY16LE
         } else {
             sys::AVPixelFormat::AV_PIX_FMT_GRAY8
         };
     }
-    if desc.comp[0].depth > 8 && norm16 {
+    if desc.comp[0].depth > 8 {
         sys::AVPixelFormat::AV_PIX_FMT_YUV420P10LE
     } else {
         sys::AVPixelFormat::AV_PIX_FMT_YUV420P
@@ -149,6 +151,7 @@ struct Uniforms {
     translate: Option<glow::UniformLocation>,
     turns: Option<glow::UniformLocation>,
     layout: Option<glow::UniformLocation>,
+    split_samples: Option<glow::UniformLocation>,
     sample_scale: Option<glow::UniformLocation>,
     matrix: Option<glow::UniformLocation>,
     offset: Option<glow::UniformLocation>,
@@ -165,6 +168,33 @@ struct Uniforms {
     tone: Option<glow::UniformLocation>,
     dither: Option<glow::UniformLocation>,
     calibration: Option<glow::UniformLocation>,
+}
+
+struct PlaneSource {
+    layout: Layout,
+    split_samples: bool,
+    sample_scale: f32,
+    matrix: [f32; 9],
+    offset: [f32; 3],
+    swap_uv: bool,
+}
+
+impl PlaneSource {
+    unsafe fn apply(&self, gl: &glow::Context, u: &Uniforms) {
+        unsafe {
+            gl.uniform_4_f32(u.crop.as_ref(), 0.0, 0.0, 1.0, 1.0);
+            gl.uniform_1_i32(u.layout.as_ref(), self.layout as i32);
+            gl.uniform_1_i32(u.split_samples.as_ref(), self.split_samples as i32);
+            gl.uniform_1_f32(u.sample_scale.as_ref(), self.sample_scale);
+            gl.uniform_matrix_3_f32_slice(u.matrix.as_ref(), false, &self.matrix);
+            gl.uniform_3_f32(u.offset.as_ref(), self.offset[0], self.offset[1], self.offset[2]);
+            gl.uniform_1_i32(u.swap_uv.as_ref(), self.swap_uv as i32);
+        }
+    }
+
+    fn luma_gain(&self) -> f32 {
+        if self.layout == Layout::Rgba { 1.0 } else { 1.0 / self.matrix[0] }
+    }
 }
 
 struct DoviTexture {
@@ -426,6 +456,7 @@ struct GlState {
     blend_failed: bool,
     memc: Option<Memc>,
     memc_failed: bool,
+    neural: Neural,
     slot_version: u64,
 }
 
@@ -488,8 +519,10 @@ unsafe fn external_program(gl: &glow::Context, key: i32) -> Result<ExternalProgr
         let source = variant_source(&format!("{}{}", shaders::EXTERNAL_PREAMBLE_ESSL3, shaders::EXTERNAL_BODY), key);
         let program = link(gl, shaders::VERTEX, &source)?;
         gl.use_program(Some(program));
-        let sampler = gl.get_uniform_location(program, "u_tex0");
-        gl.uniform_1_i32(sampler.as_ref(), 0);
+        for (name, unit) in [("u_tex0", 0), ("u_detail", DETAIL_UNIT as i32)] {
+            let location = gl.get_uniform_location(program, name);
+            gl.uniform_1_i32(location.as_ref(), unit);
+        }
         let uniform = |name: &str| gl.get_uniform_location(program, name);
         Ok(ExternalProgram {
             program,
@@ -517,9 +550,9 @@ unsafe fn yuv_program(gl: &glow::Context, key: i32) -> Result<(glow::Program, Un
     unsafe {
         let program = link(gl, shaders::VERTEX, &variant_source(shaders::FRAGMENT, key))?;
         gl.use_program(Some(program));
-        for (index, name) in ["u_tex0", "u_tex1", "u_tex2", "u_dovi"].iter().enumerate() {
+        for (name, unit) in [("u_tex0", 0), ("u_tex1", 1), ("u_tex2", 2), ("u_dovi", 3), ("u_detail", DETAIL_UNIT as i32)] {
             let location = gl.get_uniform_location(program, name);
-            gl.uniform_1_i32(location.as_ref(), index as i32);
+            gl.uniform_1_i32(location.as_ref(), unit);
         }
         let uniform = |name: &str| gl.get_uniform_location(program, name);
         let uniforms = Uniforms {
@@ -528,6 +561,7 @@ unsafe fn yuv_program(gl: &glow::Context, key: i32) -> Result<(glow::Program, Un
             translate: uniform("u_translate"),
             turns: uniform("u_turns"),
             layout: uniform("u_layout"),
+            split_samples: uniform("u_split_samples"),
             sample_scale: uniform("u_sample_scale"),
             matrix: uniform("u_matrix"),
             offset: uniform("u_offset"),
@@ -684,6 +718,7 @@ impl GlState {
                 blend_failed: false,
                 memc: None,
                 memc_failed: false,
+                neural: Neural::default(),
                 slot_version: 0,
             })
         }
@@ -808,9 +843,11 @@ impl GlState {
             let (internal, format, kind, texel) = match (plan.layout, index, plan.wide) {
                 (Layout::Rgba, _, _) => (glow::RGBA8, glow::RGBA, glow::UNSIGNED_BYTE, 4),
                 (Layout::SemiPlanar, 1, false) => (glow::RG8, glow::RG, glow::UNSIGNED_BYTE, 2),
-                (Layout::SemiPlanar, 1, true) => (glow::RG16, glow::RG, glow::UNSIGNED_SHORT, 4),
+                (Layout::SemiPlanar, 1, true) if self.norm16 => (glow::RG16, glow::RG, glow::UNSIGNED_SHORT, 4),
+                (Layout::SemiPlanar, 1, true) => (glow::RGBA8, glow::RGBA, glow::UNSIGNED_BYTE, 4),
                 (_, _, false) => (glow::R8, glow::RED, glow::UNSIGNED_BYTE, 1),
-                (_, _, true) => (glow::R16, glow::RED, glow::UNSIGNED_SHORT, 2),
+                (_, _, true) if self.norm16 => (glow::R16, glow::RED, glow::UNSIGNED_SHORT, 2),
+                (_, _, true) => (glow::RG8, glow::RG, glow::UNSIGNED_BYTE, 2),
             };
             let (data, linesize) = frame.plane(index);
             if data.is_null() || linesize <= 0 || linesize % texel != 0 || width <= 0 || height <= 0 {
@@ -914,6 +951,9 @@ pub(crate) fn kernel_cost(kernel: i32, downscale: bool, ratio: [f32; 2]) -> f32 
         let axis = |r: f32| (2.0 * kernel_radius(kernel) * r.max(1.0) * 0.75).ceil().clamp(2.0, 8.0);
         return axis(ratio[0]) * axis(ratio[1]);
     }
+    if let Some(model) = Model::from_kernel(kernel) {
+        return neural::cost(model, ratio);
+    }
     match kernel {
         2 | 15 | 16 => 4.0,
         9 | 12 | 14 => 36.0,
@@ -938,6 +978,9 @@ fn step_down(kernel: i32, downscale: bool) -> i32 {
             16 => 15,
             _ => 0,
         };
+    }
+    if neural::is_neural(kernel) {
+        return FALLBACK_KERNEL;
     }
     match kernel {
         13 => 12,
@@ -966,6 +1009,7 @@ pub(crate) struct Scaling {
     pub(crate) downscale: bool,
     pub(crate) ratio: [f32; 2],
     pub(crate) direction: u8,
+    pub(crate) limit: UpscalerLimit,
 }
 
 impl Scaling {
@@ -974,6 +1018,7 @@ impl Scaling {
             kernel: self.kernel,
             direction: self.direction,
             cost: kernel_cost(self.kernel, self.downscale, self.ratio),
+            limit: self.limit,
         }
     }
 }
@@ -1016,6 +1061,7 @@ pub struct GlesPresenter {
     downscaler_mode: DownscalerMode,
     antiring: f32,
     quality_cap: f32,
+    neural_failed: bool,
     active_scaling: ActiveScaling,
     draw_target: Option<glow::Framebuffer>,
     offscreen_dither: i32,
@@ -1057,6 +1103,7 @@ impl GlesPresenter {
             downscaler_mode: DownscalerMode::BILINEAR,
             antiring: 0.6,
             quality_cap: f32::INFINITY,
+            neural_failed: false,
             active_scaling: ActiveScaling::default(),
             draw_target: None,
             offscreen_dither: 0,
@@ -1085,6 +1132,7 @@ impl GlesPresenter {
     pub fn set_scaler_mode(&mut self, mode: ScalerMode) {
         if mode != self.scaler_mode {
             self.invalidate_slots();
+            self.neural_failed = false;
         }
         self.scaler_mode = mode;
     }
@@ -1177,6 +1225,7 @@ impl GlesPresenter {
 
     pub(crate) fn scaling(
         up: ScalerMode,
+        neural_failed: bool,
         down: DownscalerMode,
         cap: f32,
         video: &VideoFrame,
@@ -1191,11 +1240,14 @@ impl GlesPresenter {
         let ratio_y = video.height().max(1) as f64 / along_y.max(1.0);
         let ratio = [ratio_x.max(1.0) as f32, ratio_y.max(1.0) as f32];
         if ratio_x < 1.0 / 1.02 || ratio_y < 1.0 / 1.02 {
-            Scaling { kernel: limit_kernel(up.code(), false, ratio, cap), downscale: false, ratio, direction: 1 }
+            let limit = neural::limit(up, neural_failed, video.width(), video.height());
+            let wanted = if limit == UpscalerLimit::None { up.code() } else { FALLBACK_KERNEL };
+            let ratio = [ratio_x as f32, ratio_y as f32];
+            Scaling { kernel: limit_kernel(wanted, false, ratio, cap), downscale: false, ratio, direction: 1, limit }
         } else if ratio_x > 1.02 || ratio_y > 1.02 {
-            Scaling { kernel: limit_kernel(down.code(), true, ratio, cap), downscale: true, ratio, direction: 2 }
+            Scaling { kernel: limit_kernel(down.code(), true, ratio, cap), downscale: true, ratio, direction: 2, limit: UpscalerLimit::None }
         } else {
-            Scaling { kernel: 0, downscale: false, ratio, direction: 0 }
+            Scaling { kernel: 0, downscale: false, ratio, direction: 0, limit: UpscalerLimit::None }
         }
     }
 
@@ -1851,14 +1903,13 @@ impl GlesPresenter {
         let Some(state) = self.state.as_mut() else {
             return false;
         };
-        let norm16 = state.norm16;
         let mut format = source.pixel_format();
-        let mut plan = plan_for(format, norm16);
+        let mut plan = plan_for(format);
         let converted;
         let mut frame = source;
         let negative_stride = (0..3).any(|i| frame.plane(i).1 < 0);
         if plan.is_none() || negative_stride {
-            let target = conversion_target(format, norm16);
+            let target = conversion_target(format);
             converted = match self.scaler.convert(source, target) {
                 Ok(frame) => frame,
                 Err(error) => {
@@ -1868,7 +1919,7 @@ impl GlesPresenter {
             };
             frame = &converted;
             format = target;
-            plan = plan_for(format, norm16);
+            plan = plan_for(format);
         }
         let Some(plan) = plan else {
             return false;
@@ -1904,27 +1955,52 @@ impl GlesPresenter {
             let peak = shader_peak(&options, output, &color, state.tone_peak(video, static_peak, measure));
             let gain = shader_gain(&options, output, &color);
             let container_max = if plan.wide { 65535.0 } else { 255.0 };
-            let sample_scale = container_max / ((1u32 << plan.shift) as f32 * ((1u32 << plan.depth) - 1) as f32);
+            let plane_source = PlaneSource {
+                layout: plan.layout,
+                split_samples: plan.wide && !state.norm16,
+                sample_scale: container_max / ((1u32 << plan.shift) as f32 * ((1u32 << plan.depth) - 1) as f32),
+                matrix: transform.matrix,
+                offset: transform.offset,
+                swap_uv: plan.swap_uv,
+            };
             let placement = Self::geometry(video, surface_width, surface_height, &self.transform);
 
-            let scaling = Self::scaling(self.scaler_mode, self.downscaler_mode, self.quality_cap, video, &placement, surface_width, surface_height);
+            let scale_with = |failed| Self::scaling(self.scaler_mode, failed, self.downscaler_mode, self.quality_cap, video, &placement, surface_width, surface_height);
+            let mut scaling = scale_with(self.neural_failed);
+            if let Some(model) = Model::from_kernel(scaling.kernel) {
+                let request = Request { model, frame: (video.serial, video.pts_us), size: (frame.width(), frame.height()), gain: plane_source.luma_gain() };
+                let (program, u) = state.yuv_variant(0);
+                let gl = &state.gl;
+                gl.bind_vertex_array(Some(state.vao));
+                let rendered = state.neural.render(gl, request, || {
+                    gl.use_program(Some(program));
+                    plane_source.apply(gl, &u);
+                    gl.uniform_2_f32(u.scale.as_ref(), 1.0, -1.0);
+                    gl.uniform_2_f32(u.translate.as_ref(), 0.0, 0.0);
+                    gl.uniform_1_i32(u.turns.as_ref(), 0);
+                    gl.uniform_1_i32(u.output.as_ref(), model.extract_output());
+                    gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
+                });
+                if let Err(error) = rendered {
+                    log::warn!("machine learning upscaling unavailable: {error}");
+                    scaling = scale_with(true);
+                    self.neural_failed = true;
+                }
+            } else if !neural::is_neural(self.scaler_mode.code()) {
+                state.neural.release(&state.gl);
+            }
             self.active_scaling = scaling.summary();
             let antiring = self.antiring;
             let measuring = measure && state.meter().is_some();
             let (program, u) = state.yuv_variant(variant_key(scaling.kernel, scaling.downscale));
             let gl = &state.gl;
             gl.use_program(Some(program));
-            gl.uniform_4_f32(u.crop.as_ref(), 0.0, 0.0, 1.0, 1.0);
-            gl.uniform_1_i32(u.layout.as_ref(), plan.layout as i32);
-            gl.uniform_1_f32(u.sample_scale.as_ref(), sample_scale);
-            gl.uniform_matrix_3_f32_slice(u.matrix.as_ref(), false, &transform.matrix);
-            gl.uniform_3_f32(u.offset.as_ref(), transform.offset[0], transform.offset[1], transform.offset[2]);
+            plane_source.apply(gl, &u);
             gl.uniform_1_i32(u.transfer.as_ref(), transfer as i32);
             gl.uniform_1_i32(u.bt2020.as_ref(), bt2020 as i32);
             gl.uniform_1_f32(u.peak.as_ref(), peak);
             gl.uniform_1_f32(u.gain.as_ref(), gain);
             gl.uniform_1_i32(u.style.as_ref(), options.tone_style.min(5) as i32);
-            gl.uniform_1_i32(u.swap_uv.as_ref(), plan.swap_uv as i32);
             gl.uniform_1_i32(u.dovi_on.as_ref(), dovi_peak.is_some() as i32);
             gl.uniform_2_f32(u.tone.as_ref(), tone.peak, tone.black);
             gl.uniform_3_f32(u.calibration.as_ref(), calibration[0], calibration[1], calibration[2]);
@@ -1966,11 +2042,9 @@ impl GlesPresenter {
         let adaptive = options.adaptive;
         let calibration = self.calibration();
         let antiring = self.antiring;
-        let scaling = {
-            let placement = Self::geometry(video, surface_width, surface_height, &self.transform);
-            Self::scaling(self.scaler_mode, self.downscaler_mode, self.quality_cap, video, &placement, surface_width, surface_height)
-        };
-        self.active_scaling = scaling.summary();
+        let placement = Self::geometry(video, surface_width, surface_height, &self.transform);
+        let scale_with = |failed| Self::scaling(self.scaler_mode, failed, self.downscaler_mode, self.quality_cap, video, &placement, surface_width, surface_height);
+        let mut scaling = scale_with(self.neural_failed);
         let Some(state) = self.state.as_mut() else {
             return false;
         };
@@ -1980,7 +2054,7 @@ impl GlesPresenter {
         if state.image_functions.is_none() {
             return false;
         }
-        let Some(external) = (unsafe { state.external_variant(variant_key(scaling.kernel, scaling.downscale)) }) else {
+        let Some(base) = (unsafe { state.external_variant(0) }) else {
             return false;
         };
         let color = video.color;
@@ -2019,7 +2093,30 @@ impl GlesPresenter {
                 [0.0, 0.0, 1.0, 1.0]
             };
             let bt2020 = is_bt2020(&color);
-            let placement = Self::geometry(video, surface_width, surface_height, &self.transform);
+            if let Some(model) = Model::from_kernel(scaling.kernel) {
+                let size = ((crop[2] * buffer_width as f32).round() as i32, (crop[3] * buffer_height as f32).round() as i32);
+                let request = Request { model, frame: (video.serial, video.pts_us), size, gain: 1.0 };
+                gl.bind_vertex_array(Some(state.vao));
+                let rendered = state.neural.render(gl, request, || {
+                    gl.use_program(Some(base.program));
+                    gl.uniform_4_f32(base.crop.as_ref(), crop[0], crop[1], crop[2], crop[3]);
+                    gl.uniform_2_f32(base.scale.as_ref(), 1.0, -1.0);
+                    gl.uniform_2_f32(base.translate.as_ref(), 0.0, 0.0);
+                    gl.uniform_1_i32(base.turns.as_ref(), 0);
+                    gl.uniform_1_i32(base.output.as_ref(), model.extract_output());
+                    gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
+                });
+                if let Err(error) = rendered {
+                    log::warn!("machine learning upscaling unavailable: {error}");
+                    scaling = scale_with(true);
+                    self.neural_failed = true;
+                }
+            } else if !neural::is_neural(self.scaler_mode.code()) {
+                state.neural.release(gl);
+            }
+            self.active_scaling = scaling.summary();
+            let external = state.external_variant(variant_key(scaling.kernel, scaling.downscale)).unwrap_or(base);
+            let gl = &state.gl;
 
             gl.use_program(Some(external.program));
             gl.uniform_4_f32(external.crop.as_ref(), crop[0], crop[1], crop[2], crop[3]);
@@ -2198,5 +2295,15 @@ mod tests {
         assert_eq!(limit_kernel(13, true, [2.0, 2.0], 40.0), 11);
         assert_eq!(limit_kernel(6, true, [2.0, 2.0], 20.0), 16);
         assert_eq!(limit_kernel(6, true, [2.0, 2.0], 1.0), 0);
+    }
+
+    #[test]
+    fn learned_upscalers_step_down_to_bicubic() {
+        let half = [0.5, 0.5];
+        for kernel in [21, 22] {
+            assert_eq!(limit_kernel(kernel, false, half, f32::INFINITY), kernel);
+            assert_eq!(limit_kernel(kernel, false, half, 20.0), 6);
+            assert_eq!(limit_kernel(kernel, false, half, 1.0), 0);
+        }
     }
 }

@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Audiotrack
 import androidx.compose.material.icons.rounded.AutoAwesomeMotion
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.BorderStyle
+import androidx.compose.material.icons.rounded.Brightness4
 import androidx.compose.material.icons.rounded.Brightness6
 import androidx.compose.material.icons.rounded.ClosedCaption
 import androidx.compose.material.icons.rounded.Flip
@@ -111,6 +112,7 @@ import com.jhaiian.lucky.ui.player.RepeatMode
 import com.jhaiian.lucky.ui.player.SubtitleBoxColor
 import com.jhaiian.lucky.ui.player.SubtitleBoxOpacities
 import com.jhaiian.lucky.ui.player.SubtitleColor
+import com.jhaiian.lucky.ui.player.SubtitleDimStrengths
 import com.jhaiian.lucky.ui.player.SubtitleEdge
 import com.jhaiian.lucky.ui.player.SubtitleEdgeStrengths
 import com.jhaiian.lucky.ui.player.SubtitleLineSpacings
@@ -267,6 +269,8 @@ internal fun PlayerSettings(
     val subtitleBoxColor = rememberStringPref(LuckyPrefs.SUBTITLE_BOX_COLOR, SubtitleBoxColor.BLACK.key)
     val subtitleBoxOpacity = rememberIntPref(LuckyPrefs.SUBTITLE_BOX_OPACITY, 60)
     val subtitleLineSpacing = rememberIntPref(LuckyPrefs.SUBTITLE_LINE_SPACING, 0)
+    val subtitleDarkDim = rememberBooleanPref(LuckyPrefs.SUBTITLE_DARK_DIM, true)
+    val subtitleDarkDimStrength = rememberIntPref(LuckyPrefs.SUBTITLE_DARK_DIM_STRENGTH, 40)
     val scope = rememberCoroutineScope()
     var fontsVersion by remember { mutableIntStateOf(0) }
     val fonts by produceState(emptyList<SubtitleFonts.Entry>(), fontsVersion) {
@@ -355,6 +359,11 @@ internal fun PlayerSettings(
     val edgeStrengthLabels = SubtitleEdgeStrengths.map { "$it%" }
     val boxOpacityLabels = SubtitleBoxOpacities.map { "$it%" }
     val lineSpacingLabels = SubtitleLineSpacings.map { "$it%" }
+    val dimStrengthLabels = listOf(
+        stringResource(R.string.settings_player_subtitle_dark_dim_gentle),
+        stringResource(R.string.settings_player_subtitle_dark_dim_balanced),
+        stringResource(R.string.settings_player_subtitle_dark_dim_strong)
+    )
 
     Box(modifier.fillMaxSize()) {
         SubPage(title = pageTitle, onBack = onBack) {
@@ -584,6 +593,25 @@ internal fun PlayerSettings(
                         subtitleLineSpacing.update(SubtitleLineSpacings[index])
                     },
                     enabled = !subtitleSystem.value
+                )
+                RowDivider()
+                SettingsSwitchRow(
+                    icon = Icons.Rounded.Brightness4,
+                    title = stringResource(R.string.settings_player_subtitle_dark_dim),
+                    subtitle = stringResource(R.string.settings_player_subtitle_dark_dim_summary),
+                    checked = subtitleDarkDim.value,
+                    onCheckedChange = { subtitleDarkDim.update(it) }
+                )
+                RowDivider()
+                SubtitleTilesRow(
+                    title = stringResource(R.string.settings_player_subtitle_dark_dim_strength),
+                    options = dimStrengthLabels,
+                    selected = SubtitleDimStrengths.indexOf(subtitleDarkDimStrength.value).coerceAtLeast(0),
+                    onSelect = { index ->
+                        haptics.tick()
+                        subtitleDarkDimStrength.update(SubtitleDimStrengths[index])
+                    },
+                    enabled = subtitleDarkDim.value
                 )
                 RowDivider()
                 val positionLabel = stringResource(R.string.settings_player_subtitle_position)

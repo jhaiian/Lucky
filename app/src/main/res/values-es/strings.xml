@@ -454,6 +454,8 @@
     <string name="settings_about_app_clint_browser_summary">Navegador ligero con ADM, bloqueo de anuncios, captura de contenido multimedia y compatibilidad con varios perfiles.</string>
     <string name="settings_about_lib_ffmpeg_usage">Abre y decodifica casi cualquier formato de video o audio.</string>
     <string name="settings_about_lib_dav1d_usage">Decodificación rápida de video AV1.</string>
+    <string name="settings_about_lib_ravu_usage">Amplía el video con filtros entrenados.</string>
+    <string name="settings_about_lib_anime4k_usage">Amplía el anime con una pequeña red neuronal.</string>
     <string name="settings_about_lib_jni_usage">Conecta el motor en Rust de Lucky con Android.</string>
     <string name="settings_about_lib_ash_usage">Dibuja el video con Vulkan.</string>
     <string name="settings_about_lib_glow_usage">Dibuja el video con OpenGL ES.</string>
@@ -655,6 +657,12 @@
     <string name="settings_player_subtitle_box_color">Color del fondo</string>
     <string name="settings_player_subtitle_box_opacity">Opacidad del fondo</string>
     <string name="settings_player_subtitle_line_spacing">Interlineado</string>
+    <string name="settings_player_subtitle_dark_dim">Atenuar en escenas oscuras</string>
+    <string name="settings_player_subtitle_dark_dim_summary">Baja el brillo de los subtítulos cuando la imagen se oscurece para que no deslumbren</string>
+    <string name="settings_player_subtitle_dark_dim_strength">Intensidad de la atenuación</string>
+    <string name="settings_player_subtitle_dark_dim_gentle">Suave</string>
+    <string name="settings_player_subtitle_dark_dim_balanced">Equilibrada</string>
+    <string name="settings_player_subtitle_dark_dim_strong">Fuerte</string>
     <string name="settings_player_subtitle_color">Color del texto</string>
     <string name="settings_player_subtitle_edge">Estilo del texto</string>
     <string name="settings_player_subtitle_libass">Renderizar subtítulos de texto con libass</string>
@@ -850,6 +858,8 @@
     <string name="scaler_ewa_lanczos_sharp_detail">EWA Lanczos más nítido, el favorito para HD en pantallas grandes. Exigente</string>
     <string name="scaler_ewa_lanczos4">EWA Lanczos 4 máxima nitidez</string>
     <string name="scaler_ewa_lanczos4_detail">El máximo detalle posible, usa la GPU al máximo</string>
+    <string name="scaler_ravu_lite_detail">Reconstruye los bordes finos en películas y series</string>
+    <string name="scaler_anime4k_detail">Redibuja líneas nítidas y limpias en anime y dibujos animados</string>
     <string name="scaler_recommended">%1$s. Recomendado</string>
     <string name="settings_antiring">Antihalos</string>
     <string name="settings_antiring_note">Elimina los halos claros y oscuros que los filtros nítidos pueden dejar en los bordes. Más alto es más limpio, pero un poco más suave.</string>
@@ -858,7 +868,7 @@
     <string name="settings_auto_quality">Calidad automática</string>
     <string name="settings_auto_quality_summary">Cambia a un filtro más ligero cuando la GPU no da abasto y vuelve cuando puede</string>
     <string name="settings_fast_decode">Decodificación rápida si se atrasa</string>
-    <string name="settings_fast_decode_summary">Si la decodificación por software se atrasa, omite el filtro de desbloqueo hasta ponerse al día</string>
+    <string name="settings_fast_decode_summary">Si la decodificación por software se atrasa, baja la calidad de imagen y ralentiza un poco la reproducción hasta ponerse al día</string>
     <string name="stats_fast_decode_active">Activa, poniéndose al día</string>
     <string name="settings_deinterlace">Desentrelazado</string>
     <string name="settings_deinterlace_note">Los DVD, las grabaciones de TV y las emisiones en 1080i pueden mostrar líneas dentadas en forma de peine alrededor de los objetos en movimiento. El desentrelazado las suaviza cuando el video se decodifica por software. Los decodificadores por hardware suelen encargarse de esto por su cuenta.</string>
@@ -874,10 +884,15 @@
     <string name="scaling_now_down">%1$s · reduciendo</string>
     <string name="scaling_now_none">Ninguno, el video encaja con tu pantalla</string>
     <string name="stats_quality_lowered">Bajado desde %1$s para mantener la fluidez</string>
+    <string name="stats_upscaler_large_video">No se usa por encima de 1440p</string>
+    <string name="stats_upscaler_unsupported">No se pudo ejecutar en esta GPU</string>
     <string name="scaler_tier_light">Ligero</string>
     <string name="scaler_tier_medium">Medio</string>
     <string name="scaler_tier_heavy">Pesado</string>
     <string name="scaler_tier_very_heavy">Muy pesado</string>
+    <string name="scaler_tier_learned">IA</string>
+    <string name="scaler_tier_learned_note">Exigen bastante a la GPU. Funcionan con videos de hasta 1440p. Con los más grandes, Lucky usa Bicúbico.</string>
+    <string name="scaler_learned">Usa aprendizaje automático</string>
     <string name="scaler_detail">%1$s · %2$s</string>
     <string name="settings_reset_learned">Restablecer límites aprendidos</string>
     <string name="settings_reset_learned_summary">La calidad automática recuerda cuánto filtrado aguanta tu GPU. Restablécela tras una actualización del sistema o si la reproducción parece demasiado prudente.</string>
@@ -1315,7 +1330,7 @@
         <item>barra de estado, barra de navegación, pantalla completa, inmersivo, ocultar, barras</item>
         <item>decodificador, decodificación, hardware, software, mediacodec, códec, respaldo, gpu</item>
         <item>renderizador, renderizado, opengl, vulkan, gráficos, gpu</item>
-        <item>escalado, escalar, ampliar, reducir, nitidez, resolución, filtro, lanczos, bilineal</item>
+        <item>escalado, escalar, ampliar, reducir, nitidez, resolución, filtro, lanczos, bilineal, ia, inteligencia artificial, aprendizaje automático, neuronal, superresolución, ravu, anime4k, anime</item>
         <item>fluidez, movimiento, interpolación, fps, fotogramas, cuadros por segundo, tasa de refresco, hercios</item>
         <item>hdr, hdr10, dolby vision, mapeo de tonos, sdr, brillo, gama, color amplio</item>
         <item>calibración, calibrar, gamma, nivel de negro, nivel de blanco, pantalla</item>
@@ -1325,7 +1340,7 @@
         <item>passthrough, bitstream, dts, atmos, hdmi, receptor, spdif, envolvente</item>
         <item>canales, estéreo, mono, balance, mezcla, envolvente</item>
         <item>normalizar, normalización, sonoridad, replaygain, nivel</item>
-        <item>subtítulos, subtitulos, cc, srt, ass, libass, fuente, texto, fondo, caja, contorno, sombra, interlineado, tipografía</item>
+        <item>subtítulos, subtitulos, cc, srt, ass, libass, fuente, texto, fondo, caja, contorno, sombra, interlineado, tipografía, atenuar, escena oscura, deslumbrar, brillo</item>
         <item>gestos, deslizar, toque, doble toque, pellizcar, zoom, mantener, avanzar, teclado, atajos, teclas, botones de volumen, dos dedos</item>
         <item>controles, botones, tiempo de espera, superposición, reloj, restante, rápidos</item>
         <item>orientación, girar, rotación, horizontal, vertical, rotación automática</item>

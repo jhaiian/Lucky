@@ -445,6 +445,8 @@
     <string name="settings_about_app_clint_browser_summary">हल्का ब्राउज़र, जिसमें ADM, विज्ञापन ब्लॉकिंग, मीडिया कैप्चर और कई प्रोफ़ाइल का सपोर्ट है।</string>
     <string name="settings_about_lib_ffmpeg_usage">लगभग हर वीडियो और ऑडियो फ़ॉर्मैट को खोलता और डिकोड करता है।</string>
     <string name="settings_about_lib_dav1d_usage">AV1 वीडियो की तेज़ डिकोडिंग।</string>
+    <string name="settings_about_lib_ravu_usage">ट्रेन किए गए फ़िल्टर से वीडियो को अपस्केल करता है।</string>
+    <string name="settings_about_lib_anime4k_usage">छोटे न्यूरल नेटवर्क से एनीमे को अपस्केल करता है।</string>
     <string name="settings_about_lib_jni_usage">Lucky के Rust इंजन को Android से जोड़ता है।</string>
     <string name="settings_about_lib_ash_usage">Vulkan से वीडियो दिखाता है।</string>
     <string name="settings_about_lib_glow_usage">OpenGL ES से वीडियो दिखाता है।</string>
@@ -646,6 +648,12 @@
     <string name="settings_player_subtitle_box_color">बॉक्स का रंग</string>
     <string name="settings_player_subtitle_box_opacity">बॉक्स की ओपेसिटी</string>
     <string name="settings_player_subtitle_line_spacing">लाइनों के बीच की दूरी</string>
+    <string name="settings_player_subtitle_dark_dim">अंधेरे दृश्यों में मद्धम करें</string>
+    <string name="settings_player_subtitle_dark_dim_summary">तस्वीर अंधेरी होने पर सबटाइटल की चमक कम कर देता है, ताकि वे आँखों में न चुभें</string>
+    <string name="settings_player_subtitle_dark_dim_strength">मद्धम करने की तीव्रता</string>
+    <string name="settings_player_subtitle_dark_dim_gentle">हल्का</string>
+    <string name="settings_player_subtitle_dark_dim_balanced">संतुलित</string>
+    <string name="settings_player_subtitle_dark_dim_strong">ज़्यादा</string>
     <string name="settings_player_subtitle_color">टेक्स्ट का रंग</string>
     <string name="settings_player_subtitle_edge">टेक्स्ट स्टाइल</string>
     <string name="settings_player_subtitle_libass">टेक्स्ट सबटाइटल libass से दिखाएँ</string>
@@ -839,6 +847,8 @@
     <string name="scaler_ewa_lanczos_sharp_detail">ज़्यादा शार्प EWA लैंज़ोस, बड़ी स्क्रीन पर HD के लिए सबसे पसंदीदा। भारी</string>
     <string name="scaler_ewa_lanczos4">EWA लैंज़ोस 4 Sharpest</string>
     <string name="scaler_ewa_lanczos4_detail">सबसे ज़्यादा मुमकिन डिटेल, GPU का सबसे ज़्यादा इस्तेमाल</string>
+    <string name="scaler_ravu_lite_detail">फ़िल्मों और शो में बारीक किनारों को फिर से उभारता है</string>
+    <string name="scaler_anime4k_detail">एनीमे और कार्टून की लाइनों को शार्प और साफ़ बनाता है</string>
     <string name="scaler_recommended">%1$s। सुझाया गया</string>
     <string name="settings_antiring">एंटी-रिंगिंग</string>
     <string name="settings_antiring_note">शार्प फ़िल्टर किनारों के आस-पास जो चमकीले और गहरे हेलो छोड़ सकते हैं, उन्हें हटाता है। ज़्यादा वैल्यू पर तस्वीर साफ़ होती है, लेकिन थोड़ी नरम भी।</string>
@@ -847,7 +857,7 @@
     <string name="settings_auto_quality">अपने-आप क्वालिटी</string>
     <string name="settings_auto_quality_summary">जब GPU साथ न दे पाए तो हल्के फ़िल्टर पर चला जाता है, और संभलने पर वापस आ जाता है</string>
     <string name="settings_fast_decode">पीछे रहने पर तेज़ डिकोडिंग</string>
-    <string name="settings_fast_decode_summary">सॉफ़्टवेयर डिकोडिंग पीछे रहने पर, प्लेबैक के बराबर आने तक डीब्लॉकिंग फ़िल्टर छोड़ देता है</string>
+    <string name="settings_fast_decode_summary">सॉफ़्टवेयर डिकोडिंग पीछे रहने पर, बराबर आने तक पिक्चर क्वालिटी घटाता है और प्लेबैक थोड़ा धीमा कर देता है</string>
     <string name="stats_fast_decode_active">चालू, बराबर आ रहा है</string>
     <string name="settings_deinterlace">डीइंटरलेसिंग</string>
     <string name="settings_deinterlace_note">DVD, टीवी रिकॉर्डिंग और 1080i प्रसारण में चलती चीज़ों के आसपास कंघी जैसी दाँतेदार लकीरें दिख सकती हैं। जब वीडियो सॉफ़्टवेयर से डिकोड होता है, तब डीइंटरलेसिंग इन्हें चिकना कर देती है। हार्डवेयर डिकोडर आम तौर पर यह खुद ही संभाल लेते हैं।</string>
@@ -863,10 +873,15 @@
     <string name="scaling_now_down">%1$s · डाउनस्केलिंग</string>
     <string name="scaling_now_none">कोई नहीं, वीडियो आपकी स्क्रीन पर बिल्कुल फ़िट है</string>
     <string name="stats_quality_lowered">प्लेबैक स्मूद रखने के लिए %1$s से कम किया गया</string>
+    <string name="stats_upscaler_large_video">1440p से बड़े वीडियो पर इस्तेमाल नहीं होता</string>
+    <string name="stats_upscaler_unsupported">इस GPU पर नहीं चल पाया</string>
     <string name="scaler_tier_light">हल्का</string>
     <string name="scaler_tier_medium">मध्यम</string>
     <string name="scaler_tier_heavy">भारी</string>
     <string name="scaler_tier_very_heavy">बहुत भारी</string>
+    <string name="scaler_tier_learned">AI</string>
+    <string name="scaler_tier_learned_note">GPU पर ज़्यादा भार डालते हैं। ये 1440p तक के वीडियो पर काम करते हैं। इससे बड़े वीडियो के लिए Lucky बाइक्यूबिक इस्तेमाल करता है।</string>
+    <string name="scaler_learned">मशीन लर्निंग का इस्तेमाल</string>
     <string name="scaler_detail">%1$s · %2$s</string>
     <string name="settings_reset_learned">सीखी गई सीमाएं रीसेट करें</string>
     <string name="settings_reset_learned_summary">अपने-आप क्वालिटी याद रखती है कि आपका GPU कितनी फ़िल्टरिंग संभाल सकता है। सिस्टम अपडेट के बाद या प्लेबैक ज़रूरत से ज़्यादा सावधान लगे तो इसे रीसेट करें।</string>
@@ -1295,7 +1310,7 @@
         <item>स्टेटस बार, नेविगेशन बार, फ़ुलस्क्रीन, इमर्सिव, छिपाएं, बार</item>
         <item>डिकोडर, डिकोडिंग, हार्डवेयर, सॉफ़्टवेयर, mediacodec, कोडेक, फ़ॉलबैक, gpu</item>
         <item>रेंडरर, रेंडरिंग, opengl, vulkan, ग्राफ़िक्स, gpu</item>
-        <item>स्केलिंग, अपस्केल, डाउनस्केल, शार्प, रिज़ॉल्यूशन, फ़िल्टर, lanczos, bilinear</item>
+        <item>स्केलिंग, अपस्केल, डाउनस्केल, शार्प, रिज़ॉल्यूशन, फ़िल्टर, lanczos, bilinear, एआई, ai, मशीन लर्निंग, न्यूरल, सुपर रिज़ॉल्यूशन, एनीमे, ravu, anime4k</item>
         <item>स्मूद, गति, मोशन, इंटरपोलेशन, fps, फ़्रेम रेट, रिफ़्रेश, हर्ट्ज़</item>
         <item>hdr, hdr10, dolby vision, टोन मैपिंग, sdr, ब्राइटनेस, चमक, कलर गैमट</item>
         <item>कैलिब्रेशन, कैलिब्रेट, गामा, ब्लैक लेवल, व्हाइट लेवल, डिस्प्ले, स्क्रीन</item>
@@ -1305,7 +1320,7 @@
         <item>पासथ्रू, बिटस्ट्रीम, dts, atmos, hdmi, रिसीवर, spdif, सराउंड</item>
         <item>चैनल, स्टीरियो, मोनो, बैलेंस, डाउनमिक्स, सराउंड</item>
         <item>नॉर्मलाइज़, नॉर्मलाइज़ेशन, लाउडनेस, replaygain, स्तर</item>
-        <item>सबटाइटल, उपशीर्षक, कैप्शन, cc, srt, ass, libass, फ़ॉन्ट, टेक्स्ट, बैकग्राउंड, बॉक्स, आउटलाइन, शैडो, लाइन स्पेसिंग</item>
+        <item>सबटाइटल, उपशीर्षक, कैप्शन, cc, srt, ass, libass, फ़ॉन्ट, टेक्स्ट, बैकग्राउंड, बॉक्स, आउटलाइन, शैडो, लाइन स्पेसिंग, मद्धम, डिम, अंधेरा दृश्य, चमक</item>
         <item>जेस्चर, स्वाइप, टैप, डबल टैप, पिंच, ज़ूम, दबाए रखें, सीक, आगे-पीछे, कीबोर्ड, शॉर्टकट, कुंजी, वॉल्यूम बटन, दो उंगलियां</item>
         <item>कंट्रोल, बटन, टाइमआउट, ओवरले, घड़ी, बचा हुआ, क्विक</item>
         <item>ओरिएंटेशन, घुमाएं, रोटेट, रोटेशन, लैंडस्केप, पोर्ट्रेट, ऑटो रोटेट</item>

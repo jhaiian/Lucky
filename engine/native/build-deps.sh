@@ -74,13 +74,14 @@ fetch() {
 }
 
 extract() {
-  local file="$1" name="$2" patch_file="${3:-}"
+  local file="$1" name="$2" patch_file
+  shift 2
   mkdir -p "$WORK_DIR/src"
   if [ ! -d "$WORK_DIR/src/$name" ]; then
     tar -xf "$CACHE_DIR/$file" -C "$WORK_DIR/src"
-    if [ -n "$patch_file" ]; then
+    for patch_file in "$@"; do
       patch -d "$WORK_DIR/src/$name" -p1 < "$SCRIPT_DIR/patches/$patch_file"
-    fi
+    done
   fi
 }
 
@@ -378,7 +379,7 @@ fetch "https://github.com/harfbuzz/harfbuzz/releases/download/$HARFBUZZ_VERSION/
 fetch "https://github.com/libass/libass/releases/download/$LIBASS_VERSION/libass-$LIBASS_VERSION.tar.xz" "libass-$LIBASS_VERSION.tar.xz" "$LIBASS_SHA256"
 fetch "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-$MBEDTLS_VERSION/mbedtls-$MBEDTLS_VERSION.tar.bz2" "mbedtls-$MBEDTLS_VERSION.tar.bz2" "$MBEDTLS_SHA256"
 fetch "https://download.gnome.org/sources/libxml2/${LIBXML2_VERSION%.*}/libxml2-$LIBXML2_VERSION.tar.xz" "libxml2-$LIBXML2_VERSION.tar.xz" "$LIBXML2_SHA256"
-extract "ffmpeg-$FFMPEG_VERSION.tar.xz" "ffmpeg-$FFMPEG_VERSION" "ffmpeg-mbedtls-ca-bundle.patch"
+extract "ffmpeg-$FFMPEG_VERSION.tar.xz" "ffmpeg-$FFMPEG_VERSION" "ffmpeg-mbedtls-ca-bundle.patch" "ffmpeg-hevc-10bit-neon.patch" "ffmpeg-hevc-unused-deblocking.patch" "ffmpeg-hevc-abandon-frames.patch" "ffmpeg-hevc-whole-pixel-motion.patch" "ffmpeg-hevc-cabac-registers.patch"
 extract "dav1d-$DAV1D_VERSION.tar.xz" "dav1d-$DAV1D_VERSION"
 extract "freetype-$FREETYPE_VERSION.tar.xz" "freetype-$FREETYPE_VERSION"
 extract "fribidi-$FRIBIDI_VERSION.tar.xz" "fribidi-$FRIBIDI_VERSION"

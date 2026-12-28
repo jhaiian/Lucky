@@ -475,6 +475,8 @@
     <string name="settings_about_app_clint_browser_summary">Lightweight browser with ADM, ad blocking, media capture, and multi-profile support.</string>
     <string name="settings_about_lib_ffmpeg_usage">Opens and decodes almost any video or audio format.</string>
     <string name="settings_about_lib_dav1d_usage">Fast AV1 video decoding.</string>
+    <string name="settings_about_lib_ravu_usage">Upscales video with trained filters.</string>
+    <string name="settings_about_lib_anime4k_usage">Upscales anime with a small neural network.</string>
     <string name="settings_about_lib_jni_usage">Connects Lucky’s Rust engine to Android.</string>
     <string name="settings_about_lib_ash_usage">Draws video with Vulkan.</string>
     <string name="settings_about_lib_glow_usage">Draws video with OpenGL ES.</string>
@@ -484,8 +486,10 @@
     <string name="settings_about_lib_glow" translatable="false">glow</string>
     <string name="settings_about_lib_compose" translatable="false">Jetpack Compose</string>
     <string name="settings_license_lgpl" translatable="false">LGPL-2.1-or-later</string>
+    <string name="settings_license_lgpl3" translatable="false">LGPL-3.0-or-later</string>
     <string name="settings_license_bsd2" translatable="false">BSD-2-Clause</string>
     <string name="settings_license_mit_apache" translatable="false">MIT / Apache-2.0</string>
+    <string name="settings_license_mit" translatable="false">MIT</string>
     <string name="settings_license_apache" translatable="false">Apache-2.0</string>
     <string name="settings_link_failed">No app found to open this link</string>
     <string name="settings_support_title">Support Lucky</string>
@@ -693,6 +697,12 @@
     <string name="settings_player_subtitle_box_color">Box color</string>
     <string name="settings_player_subtitle_box_opacity">Box opacity</string>
     <string name="settings_player_subtitle_line_spacing">Line spacing</string>
+    <string name="settings_player_subtitle_dark_dim">Dim in dark scenes</string>
+    <string name="settings_player_subtitle_dark_dim_summary">Lowers subtitle brightness when the picture goes dark, so they don\'t glare</string>
+    <string name="settings_player_subtitle_dark_dim_strength">Dimming strength</string>
+    <string name="settings_player_subtitle_dark_dim_gentle">Gentle</string>
+    <string name="settings_player_subtitle_dark_dim_balanced">Balanced</string>
+    <string name="settings_player_subtitle_dark_dim_strong">Strong</string>
     <string name="settings_player_subtitle_color">Text color</string>
     <string name="settings_player_subtitle_edge">Text style</string>
     <string name="settings_player_subtitle_libass">Render text subtitles with libass</string>
@@ -886,6 +896,10 @@
     <string name="scaler_ewa_lanczos_sharp_detail">Sharper EWA Lanczos, the favorite for HD on big screens. Heavy</string>
     <string name="scaler_ewa_lanczos4">EWA Lanczos 4 Sharpest</string>
     <string name="scaler_ewa_lanczos4_detail">The most detail possible, uses the most GPU power</string>
+    <string name="scaler_ravu_lite" translatable="false">RAVU Lite</string>
+    <string name="scaler_ravu_lite_detail">Rebuilds fine edges in movies and shows</string>
+    <string name="scaler_anime4k" translatable="false">Anime4K S</string>
+    <string name="scaler_anime4k_detail">Redraws crisp, clean lines in anime and cartoons</string>
     <string name="scaler_recommended">%1$s. Recommended</string>
     <string name="settings_antiring">Anti-ringing</string>
     <string name="settings_antiring_note">Removes the bright and dark halos that sharp filters can leave around edges. Higher is cleaner but slightly softer.</string>
@@ -894,7 +908,7 @@
     <string name="settings_auto_quality">Automatic quality</string>
     <string name="settings_auto_quality_summary">Switches to a lighter filter when your GPU can\'t keep up, then goes back when it can</string>
     <string name="settings_fast_decode">Fast decoding when behind</string>
-    <string name="settings_fast_decode_summary">When software decoding falls behind, skips the deblocking filter until playback catches up</string>
+    <string name="settings_fast_decode_summary">When software decoding falls behind, lowers picture quality and slows playback slightly until it catches up</string>
     <string name="stats_fast_decode_active">On, catching up</string>
     <string name="settings_deinterlace">Deinterlacing</string>
     <string name="settings_deinterlace_note">DVDs, TV recordings and 1080i broadcasts can show jagged comb lines around moving objects. Deinterlacing smooths them out when a video is decoded in software. Hardware decoders usually take care of it on their own.</string>
@@ -910,10 +924,15 @@
     <string name="scaling_now_down">%1$s · downscaling</string>
     <string name="scaling_now_none">None, the video fits your screen</string>
     <string name="stats_quality_lowered">Lowered from %1$s to keep playback smooth</string>
+    <string name="stats_upscaler_large_video">Not used above 1440p</string>
+    <string name="stats_upscaler_unsupported">Couldn\'t run on this GPU</string>
     <string name="scaler_tier_light">Light</string>
     <string name="scaler_tier_medium">Medium</string>
     <string name="scaler_tier_heavy">Heavy</string>
     <string name="scaler_tier_very_heavy">Very heavy</string>
+    <string name="scaler_tier_learned">AI</string>
+    <string name="scaler_tier_learned_note">Heavy on the GPU. Works with videos up to 1440p. For larger ones, Lucky uses Bicubic.</string>
+    <string name="scaler_learned">Uses machine learning</string>
     <string name="scaler_detail">%1$s · %2$s</string>
     <string name="settings_reset_learned">Reset learned limits</string>
     <string name="settings_reset_learned_summary">Automatic quality remembers how much filtering your GPU can handle. Reset it after a system update or if playback feels too cautious.</string>
@@ -1346,7 +1365,7 @@
         <item>status bar, navigation bar, fullscreen, immersive, hide, bars</item>
         <item>decoder, decoding, hardware, software, mediacodec, codec, fallback, gpu</item>
         <item>renderer, rendering, opengl, vulkan, graphics, gpu</item>
-        <item>scaling, scale, upscale, downscale, sharpen, resolution, filter, lanczos, bilinear, ringing</item>
+        <item>scaling, scale, upscale, downscale, sharpen, resolution, filter, lanczos, bilinear, ringing, ai, machine learning, neural, super resolution, ravu, anime4k, anime</item>
         <item>smooth, motion, interpolation, fps, frame rate, framerate, refresh, hertz, soap opera</item>
         <item>hdr, hdr10, dolby vision, tone mapping, sdr, brightness, gamut, wide color</item>
         <item>calibration, calibrate, gamma, black level, white level, display, screen</item>
@@ -1356,7 +1375,7 @@
         <item>passthrough, bitstream, dts, atmos, hdmi, receiver, spdif, surround</item>
         <item>channels, stereo, mono, balance, downmix, surround</item>
         <item>normalize, normalization, loudness, replaygain, level</item>
-        <item>subtitles, captions, cc, srt, ass, libass, font, text, background, box, outline, shadow, spacing, line spacing, typeface</item>
+        <item>subtitles, captions, cc, srt, ass, libass, font, text, background, box, outline, shadow, spacing, line spacing, typeface, dim, dimming, dark scene, glare, brightness</item>
         <item>gestures, swipe, tap, double tap, pinch, zoom, hold, seek, keyboard, shortcuts, keys, volume buttons, two finger, long press</item>
         <item>controls, buttons, timeout, overlay, clock, remaining, quick</item>
         <item>orientation, rotate, rotation, landscape, portrait, auto rotate</item>

@@ -30,6 +30,7 @@ class AudioSink internal constructor(private val route: AudioRoute) {
     private var volume = 1f
     @Volatile
     private var speed = 1f
+    private var stretch = 1f
 
     private fun createTrack(): AudioTrack? {
         val created = try {
@@ -69,7 +70,7 @@ class AudioSink internal constructor(private val route: AudioRoute) {
         runCatching {
             target.playbackParams = PlaybackParams()
                 .allowDefaults()
-                .setSpeed(speed)
+                .setSpeed(speed * stretch)
                 .setPitch(1f)
                 .setAudioFallbackMode(PlaybackParams.AUDIO_FALLBACK_MODE_DEFAULT)
         }.onFailure {
@@ -87,6 +88,25 @@ class AudioSink internal constructor(private val route: AudioRoute) {
             lastPoll = 0L
             resumedAt = System.nanoTime()
         }
+    }
+
+    @Keep
+    @Synchronized
+    fun setStretch(value: Float) {
+        val active = track
+        if (active != null && timestampFrames >= 0) {
+            val now = System.nanoTime()
+            timestampFrames = framesAt(now, active.playState == AudioTrack.PLAYSTATE_PLAYING)
+            timestampNanos = now
+        }
+        stretch = value
+        if (active != null && !isEncoded()) applySpeed(active)
+    }
+
+    private fun framesAt(now: Long, playing: Boolean): Long {
+        val elapsed = if (playing) now - timestampNanos else 0L
+        val factor = if (isEncoded()) 1.0 else (speed * stretch).toDouble()
+        return timestampFrames + (elapsed * sampleRate * factor / 1_000_000_000.0).toLong()
     }
 
     @Keep
@@ -204,11 +224,8 @@ class AudioSink internal constructor(private val route: AudioRoute) {
         }
         val head = headPosition(active)
         if (timestampFrames >= 0) {
-            val elapsed = if (playing) now - timestampNanos else 0L
-            val factor = if (isEncoded()) 1.0 else speed.toDouble()
-            val extrapolated = timestampFrames + (elapsed * sampleRate * factor / 1_000_000_000.0).toLong()
             val ceiling = if (isEncoded() && head == 0L) Long.MAX_VALUE else head + sampleRate / 10
-            return minOf(extrapolated, ceiling).coerceAtLeast(0L)
+            return minOf(framesAt(now, playing), ceiling).coerceAtLeast(0L)
         }
         return head
     }

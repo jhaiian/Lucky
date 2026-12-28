@@ -91,11 +91,6 @@ impl Meter {
                     pipeline
                 }
             };
-            let mut push = *params;
-            push.scale = [1.0, 1.0];
-            push.translate = [0.0, 0.0];
-            push.ratio = [1.0, 1.0];
-            push.flags = (push.flags & !(0x3FE | (0x3F << 15))) | (MEASURE_OUTPUT << 7);
             let command = core.command_buffer;
             record_draw(
                 core,
@@ -109,7 +104,7 @@ impl Meter {
                     layout,
                     set,
                     stages: vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT,
-                    push: push.bytes(),
+                    push: params.whole_source(MEASURE_OUTPUT).bytes(),
                     vertices: 4,
                 },
             );

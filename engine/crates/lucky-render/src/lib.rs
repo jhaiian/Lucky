@@ -4,6 +4,7 @@ mod dovi;
 mod egl;
 mod gles;
 mod memc;
+mod neural;
 mod shaders;
 mod vulkan;
 mod vsync;

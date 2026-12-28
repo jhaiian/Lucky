@@ -115,6 +115,8 @@ internal fun scaleFilterLabel(filter: ScaleFilter): Int = when (filter) {
     ScaleFilter.EWA_LANCZOS -> R.string.scaler_ewa_lanczos
     ScaleFilter.EWA_LANCZOS_SHARP -> R.string.scaler_ewa_lanczos_sharp
     ScaleFilter.EWA_LANCZOS4 -> R.string.scaler_ewa_lanczos4
+    ScaleFilter.RAVU_LITE -> R.string.scaler_ravu_lite
+    ScaleFilter.ANIME4K -> R.string.scaler_anime4k
 }
 
 internal fun scaleFilterDetail(filter: ScaleFilter): Int = when (filter) {
@@ -139,6 +141,8 @@ internal fun scaleFilterDetail(filter: ScaleFilter): Int = when (filter) {
     ScaleFilter.EWA_LANCZOS -> R.string.scaler_ewa_lanczos_detail
     ScaleFilter.EWA_LANCZOS_SHARP -> R.string.scaler_ewa_lanczos_sharp_detail
     ScaleFilter.EWA_LANCZOS4 -> R.string.scaler_ewa_lanczos4_detail
+    ScaleFilter.RAVU_LITE -> R.string.scaler_ravu_lite_detail
+    ScaleFilter.ANIME4K -> R.string.scaler_anime4k_detail
 }
 
 internal fun upscalerLabel(upscaler: Upscaler): Int = scaleFilterLabel(upscaler.filter)
@@ -319,6 +323,7 @@ internal fun scaleTierLabel(tier: ScaleTier): Int = when (tier) {
     ScaleTier.MEDIUM -> R.string.scaler_tier_medium
     ScaleTier.HEAVY -> R.string.scaler_tier_heavy
     ScaleTier.VERY_HEAVY -> R.string.scaler_tier_very_heavy
+    ScaleTier.LEARNED -> R.string.scaler_tier_learned
 }
 
 @Composable
@@ -330,10 +335,10 @@ private fun scalerDetail(filter: ScaleFilter, recommended: Boolean, reads: Strin
 
 @Composable
 private fun upscalerReads(option: Upscaler): String =
-    if (option.round) {
-        pluralStringResource(R.plurals.scaler_reads_round, option.reads, option.reads)
-    } else {
-        pluralStringResource(R.plurals.scaler_reads, option.reads, option.reads)
+    when {
+        option.learned -> stringResource(R.string.scaler_learned)
+        option.round -> pluralStringResource(R.plurals.scaler_reads_round, option.reads, option.reads)
+        else -> pluralStringResource(R.plurals.scaler_reads, option.reads, option.reads)
     }
 
 @Composable
@@ -345,6 +350,14 @@ private fun TierHeader(tier: ScaleTier) {
         style = MaterialTheme.typography.labelLarge,
         modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 4.dp)
     )
+    if (tier == ScaleTier.LEARNED) {
+        Text(
+            text = stringResource(R.string.scaler_tier_learned_note),
+            color = colors.secondaryText,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp)
+        )
+    }
 }
 
 @Composable

@@ -1,6 +1,19 @@
-use lucky_ffmpeg::{CodecParameters, DecodeStatus, Decoder, Packet, sys};
+use std::ops::RangeInclusive;
+use std::sync::Arc;
+use std::thread;
+
+use lucky_ffmpeg::{CodecParameters, DecodeStatus, Decoder, Packet, PictureSource, sys};
 
 use crate::frame::FrameData;
+
+const MAX_THREADS: i32 = 16;
+const FULL_HD_PIXELS: usize = 1920 * 1088;
+const QUAD_HD_PIXELS: usize = 2560 * 1440;
+const DEMANDING_CATCH_UP: u8 = 3;
+const PICTURE_BYTES_PER_PIXEL: usize = 3;
+const PICTURE_MEMORY_SHARE: usize = 12;
+const MAX_FRAMES_IN_FLIGHT: i32 = 24;
+const READY_FRAMES: RangeInclusive<usize> = 4..=8;
 
 pub enum BackendOutput {
     Frame { data: FrameData, pts_us: Option<i64>, duration_us: Option<i64>, sample_aspect: Option<(i32, i32)> },
@@ -15,6 +28,12 @@ pub trait VideoBackend: Send {
     fn receive(&mut self, wait: bool) -> Result<BackendOutput, String>;
     fn flush(&mut self);
     fn set_catch_up(&mut self, _level: u8) {}
+    fn starting_catch_up(&self) -> u8 {
+        0
+    }
+    fn ready_frames(&self) -> usize {
+        *READY_FRAMES.start()
+    }
 }
 
 pub struct VideoStreamInfo {
@@ -27,14 +46,52 @@ pub trait HardwareDecoderFactory: Send + 'static {
     fn create(&self, stream: &VideoStreamInfo) -> Option<Box<dyn VideoBackend>>;
 }
 
+pub fn cores() -> i32 {
+    thread::available_parallelism().map(|n| n.get().min(MAX_THREADS as usize) as i32).unwrap_or(4)
+}
+
+fn physical_memory() -> usize {
+    let (pages, page_size) = unsafe { (libc::sysconf(libc::_SC_PHYS_PAGES), libc::sysconf(libc::_SC_PAGESIZE)) };
+    pages.max(0) as usize * page_size.max(0) as usize
+}
+
+fn pixels(params: &sys::AVCodecParameters) -> usize {
+    params.width.max(1) as usize * params.height.max(1) as usize
+}
+
+fn is_hevc_above(params: &sys::AVCodecParameters, limit: usize) -> bool {
+    params.codec_id == sys::AVCodecID::AV_CODEC_ID_HEVC && pixels(params) > limit
+}
+
+fn affordable_pictures(params: &sys::AVCodecParameters) -> usize {
+    if cfg!(target_pointer_width = "32") {
+        return 0;
+    }
+    physical_memory() / PICTURE_MEMORY_SHARE / (pixels(params) * PICTURE_BYTES_PER_PIXEL)
+}
+
+fn decoder_threads(params: &sys::AVCodecParameters, affordable: usize) -> i32 {
+    let cores = cores();
+    if !is_hevc_above(params, FULL_HD_PIXELS) {
+        return cores;
+    }
+    (cores * 3).min(MAX_FRAMES_IN_FLIGHT).min(affordable as i32).max(cores)
+}
+
 pub struct SoftwareBackend {
     decoder: Decoder,
+    ready_frames: usize,
+    demanding: bool,
 }
 
 impl SoftwareBackend {
-    pub fn open(stream: &VideoStreamInfo, threads: i32) -> Result<Self, String> {
-        Decoder::open_params(stream.params.as_ptr(), stream.time_base, threads)
-            .map(|decoder| Self { decoder })
+    pub fn open(stream: &VideoStreamInfo, pictures: Arc<PictureSource>) -> Result<Self, String> {
+        let params = stream.params.raw();
+        let affordable = affordable_pictures(params);
+        let demanding = is_hevc_above(params, QUAD_HD_PIXELS);
+        let ready_frames = (affordable / 3).clamp(*READY_FRAMES.start(), *READY_FRAMES.end());
+        Decoder::open_with_pictures(stream.params.as_ptr(), stream.time_base, decoder_threads(params, affordable), pictures)
+            .map(|decoder| Self { decoder, ready_frames, demanding })
             .map_err(|error| error.to_string())
     }
 
@@ -79,6 +136,14 @@ impl VideoBackend for SoftwareBackend {
         self.decoder.flush();
     }
 
+    fn ready_frames(&self) -> usize {
+        self.ready_frames
+    }
+
+    fn starting_catch_up(&self) -> u8 {
+        if self.demanding { DEMANDING_CATCH_UP } else { 0 }
+    }
+
     fn set_catch_up(&mut self, level: u8) {
         let context = self.decoder.as_ptr();
         if context.is_null() {
@@ -90,7 +155,13 @@ impl VideoBackend for SoftwareBackend {
                 1 => sys::AVDiscard::AVDISCARD_NONREF,
                 _ => sys::AVDiscard::AVDISCARD_ALL,
             };
-            (*context).skip_frame = if level >= 3 { sys::AVDiscard::AVDISCARD_NONREF } else { sys::AVDiscard::AVDISCARD_DEFAULT };
+            let shortcuts = sys::AV_CODEC_FLAG2_FAST as i32;
+            if level >= 3 {
+                (*context).flags2 |= shortcuts;
+            } else {
+                (*context).flags2 &= !shortcuts;
+            }
+            (*context).skip_frame = if level >= 4 { sys::AVDiscard::AVDISCARD_NONREF } else { sys::AVDiscard::AVDISCARD_DEFAULT };
         }
     }
 }

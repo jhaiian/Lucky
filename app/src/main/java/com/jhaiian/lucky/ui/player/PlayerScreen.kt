@@ -1975,6 +1975,12 @@ private fun PlayerSession(
         }
 
         if (status.hasVideo && (cues.isNotEmpty() || status.assActive)) {
+            val subtitleDim = rememberSubtitleDim(
+                surface = { slot.surface },
+                placement = placement,
+                enabled = config.subtitles.darkDim && !ui.audioOnly,
+                strength = config.subtitles.darkDimStrength
+            )
             SubtitleOverlay(
                 cues = cues,
                 position = {
@@ -1993,7 +1999,8 @@ private fun PlayerSession(
                     currentPlayer?.renderSubtitles(time, width, height, scale, lift, force) ?: SubtitleFrame.Empty
                 },
                 loadBitmap = { id, rect -> currentPlayer?.subtitleBitmap(id, rect) },
-                modifier = if (inPip) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
+                modifier = if (inPip) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
+                dim = { subtitleDim.value }
             )
         }
 
@@ -2018,7 +2025,7 @@ private fun PlayerSession(
             )
         }
 
-        val loading = player == null && !openFailed || status.state == PlaybackState.OPENING || status.state == PlaybackState.BUFFERING
+        val loading = player == null && !openFailed || status.state == PlaybackState.OPENING || isStream && status.state == PlaybackState.BUFFERING
         if (loading && status.state != PlaybackState.ERROR) {
             CircularProgressIndicator(
                 color = colors.primary,

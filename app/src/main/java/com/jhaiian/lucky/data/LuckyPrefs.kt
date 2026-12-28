@@ -136,6 +136,8 @@ object LuckyPrefs {
     const val SUBTITLE_BOX_COLOR = "subtitle_box_color"
     const val SUBTITLE_BOX_OPACITY = "subtitle_box_opacity"
     const val SUBTITLE_LINE_SPACING = "subtitle_line_spacing"
+    const val SUBTITLE_DARK_DIM = "subtitle_dark_dim"
+    const val SUBTITLE_DARK_DIM_STRENGTH = "subtitle_dark_dim_strength"
 
     const val HOME_SECTION_CONTINUE = "continue"
     const val HOME_SECTION_RECENT = "recently_added"

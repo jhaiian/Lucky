@@ -6,7 +6,10 @@ mod demux;
 mod effects;
 mod external;
 mod frame;
+mod ladder;
+mod pacing;
 mod passthrough;
+mod performance_hint;
 mod preroll;
 mod queue;
 mod render;
@@ -14,9 +17,11 @@ mod screenshot;
 mod shared;
 mod source;
 mod status;
+mod stretch;
 mod subtitles;
 mod thumbnail;
 mod video;
+mod workers;
 
 use std::os::fd::OwnedFd;
 use std::sync::Arc;
@@ -32,7 +37,7 @@ pub use backend::{BackendOutput, HardwareDecoderFactory, SoftwareBackend, VideoB
 pub use frame::{ColorInfo, DoviConfig, FrameData, HardwareFrame, VideoFrame, hdr10_plus_nits, hevc_hdr10_plus_nits, light_level, mastering_peak};
 pub use render::{
     ActiveScaling, Ahead, DisplayLuminance, DisplayOptions, DownscalerMode, FitMode, MotionConfig, MotionSettings, Presenter, RenderCommand, ScalerMode,
-    ViewTransform,
+    UpscalerLimit, ViewTransform,
 };
 pub use lucky_ass::{RenderOutcome, Rendered, SubtitleStyle};
 pub use screenshot::{Screenshot, ScreenshotPoll};
@@ -323,8 +328,8 @@ impl<W: Send + 'static> Player<W> {
 
     pub fn set_speed(&self, speed: f64) {
         let speed = speed.clamp(0.1, 8.0);
-        let was_normal = (self.shared.clock.rate() - 1.0).abs() < 1e-6;
-        self.shared.clock.set_rate(speed);
+        let was_normal = (self.shared.clock.speed() - 1.0).abs() < 1e-6;
+        self.shared.clock.set_speed(speed);
         if was_normal != ((speed - 1.0).abs() < 1e-6) {
             self.shared.bump_audio_plan();
         }

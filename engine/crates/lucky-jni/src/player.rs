@@ -34,7 +34,7 @@ fn launch_player(
     autoplay: bool,
     preload: bool,
 ) -> jlong {
-    let hardware: Option<Box<dyn HardwareDecoderFactory>> = if prefer_hardware { Some(Box::new(MediaCodecFactory)) } else { None };
+    let hardware: Option<Box<dyn HardwareDecoderFactory>> = if prefer_hardware { Some(Box::new(MediaCodecFactory::default())) } else { None };
     let preference = if renderer == 1 { RendererPreference::Vulkan } else { RendererPreference::OpenGl };
     let created = if preload {
         Player::preload(source, AutoPresenter::new(preference), audio, hardware)

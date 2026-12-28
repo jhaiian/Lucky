@@ -1,4 +1,5 @@
 use std::collections::VecDeque;
+use std::ops::RangeInclusive;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Condvar, Mutex, MutexGuard};
 use std::time::Duration;
@@ -21,6 +22,10 @@ impl PacketItem {
             PacketItem::Packet { packet, .. } => packet.size() + 64,
             _ => 0,
         }
+    }
+
+    fn starts_picture_group_in(&self, range: &RangeInclusive<i64>) -> bool {
+        matches!(self, PacketItem::Packet { packet, .. } if packet.is_key() && packet.pts().is_some_and(|pts| range.contains(&pts)))
     }
 }
 
@@ -79,6 +84,10 @@ impl PacketQueue {
         true
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.lock().items.is_empty()
+    }
+
     pub fn flush(&self, serial: u64, target_us: Option<i64>) {
         let mut state = self.lock();
         state.items.clear();
@@ -97,6 +106,22 @@ impl PacketQueue {
         state.bytes = state.bytes.saturating_sub(item.bytes());
         self.writable.notify_one();
         Some(item)
+    }
+
+    pub fn skip_to_keyframe(&self, range: RangeInclusive<i64>) -> bool {
+        let mut state = self.lock();
+        let keyframe = state
+            .items
+            .iter()
+            .take_while(|item| matches!(item, PacketItem::Packet { .. }))
+            .position(|item| item.starts_picture_group_in(&range));
+        let Some(index) = keyframe.filter(|index| *index > 0) else {
+            return false;
+        };
+        let skipped: usize = state.items.drain(..index).map(|item| item.bytes()).sum();
+        state.bytes = state.bytes.saturating_sub(skipped);
+        self.writable.notify_all();
+        true
     }
 
     pub fn abort(&self) {
@@ -125,6 +150,7 @@ impl FrameItem {
 
 struct FrameState {
     items: VecDeque<FrameItem>,
+    capacity: usize,
     aborted: bool,
 }
 
@@ -132,17 +158,20 @@ pub struct FrameQueue {
     state: Mutex<FrameState>,
     readable: Condvar,
     writable: Condvar,
-    capacity: usize,
 }
 
 impl FrameQueue {
     pub fn new(capacity: usize) -> Self {
         Self {
-            state: Mutex::new(FrameState { items: VecDeque::new(), aborted: false }),
+            state: Mutex::new(FrameState { items: VecDeque::new(), capacity, aborted: false }),
             readable: Condvar::new(),
             writable: Condvar::new(),
-            capacity,
         }
+    }
+
+    pub fn set_capacity(&self, capacity: usize) {
+        self.lock().capacity = capacity;
+        self.writable.notify_all();
     }
 
     fn lock(&self) -> MutexGuard<'_, FrameState> {
@@ -156,7 +185,7 @@ impl FrameQueue {
             if state.aborted || cancelled() {
                 return false;
             }
-            if !is_frame || state.items.len() < self.capacity {
+            if !is_frame || state.items.len() < state.capacity {
                 break;
             }
             state = self.writable.wait_timeout(state, WAIT_SLICE).unwrap_or_else(|e| e.into_inner()).0;
@@ -180,6 +209,11 @@ impl FrameQueue {
             self.writable.notify_one();
         }
         item
+    }
+
+    pub fn is_full(&self) -> bool {
+        let state = self.lock();
+        state.items.len() >= state.capacity || matches!(state.items.back(), Some(FrameItem::End { .. }))
     }
 
     pub fn front_pts(&self, serial: u64) -> Option<i64> {

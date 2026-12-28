@@ -72,6 +72,8 @@ private class UsedLibrary(
 private val UsedLibraries = listOf(
     UsedLibrary(R.string.engine_label_ffmpeg, R.string.settings_about_lib_ffmpeg_usage, R.string.settings_license_lgpl, "https://ffmpeg.org"),
     UsedLibrary(R.string.engine_label_dav1d, R.string.settings_about_lib_dav1d_usage, R.string.settings_license_bsd2, "https://code.videolan.org/videolan/dav1d"),
+    UsedLibrary(R.string.scaler_ravu_lite, R.string.settings_about_lib_ravu_usage, R.string.settings_license_lgpl3, "https://github.com/bjin/mpv-prescalers"),
+    UsedLibrary(R.string.scaler_anime4k, R.string.settings_about_lib_anime4k_usage, R.string.settings_license_mit, "https://github.com/bloc97/Anime4K"),
     UsedLibrary(R.string.settings_about_lib_jni, R.string.settings_about_lib_jni_usage, R.string.settings_license_mit_apache, "https://github.com/jni-rs/jni-rs"),
     UsedLibrary(R.string.settings_about_lib_ash, R.string.settings_about_lib_ash_usage, R.string.settings_license_mit_apache, "https://github.com/ash-rs/ash"),
     UsedLibrary(R.string.settings_about_lib_glow, R.string.settings_about_lib_glow_usage, R.string.settings_license_mit_apache, "https://github.com/grovesNL/glow"),

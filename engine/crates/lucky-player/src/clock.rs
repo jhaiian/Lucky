@@ -6,7 +6,27 @@ struct ClockState {
     anchor_time: Instant,
     running: bool,
     valid: bool,
-    rate: f64,
+    speed: f64,
+    stretch: f64,
+}
+
+impl ClockState {
+    fn rate(&self) -> f64 {
+        self.speed * self.stretch
+    }
+
+    fn position_us(&self) -> i64 {
+        if self.running {
+            self.anchor_us + (self.anchor_time.elapsed().as_micros() as f64 * self.rate()) as i64
+        } else {
+            self.anchor_us
+        }
+    }
+
+    fn anchor(&mut self) {
+        self.anchor_us = self.position_us();
+        self.anchor_time = Instant::now();
+    }
 }
 
 pub struct Clock {
@@ -22,7 +42,14 @@ impl Default for Clock {
 impl Clock {
     pub fn new() -> Self {
         Self {
-            state: Mutex::new(ClockState { anchor_us: 0, anchor_time: Instant::now(), running: false, valid: false, rate: 1.0 }),
+            state: Mutex::new(ClockState {
+                anchor_us: 0,
+                anchor_time: Instant::now(),
+                running: false,
+                valid: false,
+                speed: 1.0,
+                stretch: 1.0,
+            }),
         }
     }
 
@@ -32,14 +59,7 @@ impl Clock {
 
     pub fn now_us(&self) -> Option<i64> {
         let state = self.lock();
-        if !state.valid {
-            return None;
-        }
-        if state.running {
-            Some(state.anchor_us + (state.anchor_time.elapsed().as_micros() as f64 * state.rate) as i64)
-        } else {
-            Some(state.anchor_us)
-        }
+        state.valid.then(|| state.position_us())
     }
 
     pub fn set(&self, position_us: i64, running: bool) {
@@ -53,23 +73,33 @@ impl Clock {
     pub fn pause(&self) {
         let mut state = self.lock();
         if state.running {
-            state.anchor_us += (state.anchor_time.elapsed().as_micros() as f64 * state.rate) as i64;
-            state.anchor_time = Instant::now();
+            state.anchor();
             state.running = false;
         }
     }
 
     pub fn rate(&self) -> f64 {
-        self.lock().rate
+        self.lock().rate()
     }
 
-    pub fn set_rate(&self, rate: f64) {
+    pub fn speed(&self) -> f64 {
+        self.lock().speed
+    }
+
+    pub fn set_speed(&self, speed: f64) {
         let mut state = self.lock();
-        if state.running {
-            state.anchor_us += (state.anchor_time.elapsed().as_micros() as f64 * state.rate) as i64;
-            state.anchor_time = Instant::now();
-        }
-        state.rate = rate;
+        state.anchor();
+        state.speed = speed;
+    }
+
+    pub fn stretch(&self) -> f64 {
+        self.lock().stretch
+    }
+
+    pub fn set_stretch(&self, stretch: f64) {
+        let mut state = self.lock();
+        state.anchor();
+        state.stretch = stretch;
     }
 
     pub fn resume(&self) {

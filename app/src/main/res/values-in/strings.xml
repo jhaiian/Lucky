@@ -436,6 +436,8 @@
     <string name="settings_about_app_clint_browser_summary">Browser ringan dengan ADM, pemblokir iklan, perekaman media, dan dukungan multi-profil.</string>
     <string name="settings_about_lib_ffmpeg_usage">Membuka dan mendekode hampir semua format video dan audio.</string>
     <string name="settings_about_lib_dav1d_usage">Dekode video AV1 yang cepat.</string>
+    <string name="settings_about_lib_ravu_usage">Memperbesar video dengan filter yang sudah dilatih.</string>
+    <string name="settings_about_lib_anime4k_usage">Memperbesar anime dengan jaringan saraf kecil.</string>
     <string name="settings_about_lib_jni_usage">Menghubungkan mesin Rust milik Lucky dengan Android.</string>
     <string name="settings_about_lib_ash_usage">Menampilkan video dengan Vulkan.</string>
     <string name="settings_about_lib_glow_usage">Menampilkan video dengan OpenGL ES.</string>
@@ -637,6 +639,12 @@
     <string name="settings_player_subtitle_box_color">Warna kotak</string>
     <string name="settings_player_subtitle_box_opacity">Opasitas kotak</string>
     <string name="settings_player_subtitle_line_spacing">Spasi baris</string>
+    <string name="settings_player_subtitle_dark_dim">Redupkan di adegan gelap</string>
+    <string name="settings_player_subtitle_dark_dim_summary">Menurunkan kecerahan subtitel saat gambar menjadi gelap agar tidak menyilaukan</string>
+    <string name="settings_player_subtitle_dark_dim_strength">Tingkat peredupan</string>
+    <string name="settings_player_subtitle_dark_dim_gentle">Lembut</string>
+    <string name="settings_player_subtitle_dark_dim_balanced">Seimbang</string>
+    <string name="settings_player_subtitle_dark_dim_strong">Kuat</string>
     <string name="settings_player_subtitle_color">Warna teks</string>
     <string name="settings_player_subtitle_edge">Gaya teks</string>
     <string name="settings_player_subtitle_libass">Tampilkan subtitel teks dengan libass</string>
@@ -828,6 +836,8 @@
     <string name="scaler_ewa_lanczos_sharp_detail">EWA Lanczos yang lebih tajam, favorit untuk HD di layar besar. Berat</string>
     <string name="scaler_ewa_lanczos4">EWA Lanczos 4 Paling Tajam</string>
     <string name="scaler_ewa_lanczos4_detail">Detail paling tinggi, paling banyak memakai GPU</string>
+    <string name="scaler_ravu_lite_detail">Memulihkan tepi halus di film dan serial</string>
+    <string name="scaler_anime4k_detail">Mempertajam dan merapikan garis di anime dan kartun</string>
     <string name="scaler_recommended">%1$s. Direkomendasikan</string>
     <string name="settings_antiring">Anti-halo</string>
     <string name="settings_antiring_note">Menghapus halo terang dan gelap yang bisa muncul di tepi akibat filter tajam. Makin tinggi makin bersih, tetapi sedikit lebih lembut.</string>
@@ -836,7 +846,7 @@
     <string name="settings_auto_quality">Kualitas otomatis</string>
     <string name="settings_auto_quality_summary">Beralih ke filter yang lebih ringan saat GPU tidak sanggup, lalu kembali saat mampu</string>
     <string name="settings_fast_decode">Dekode cepat saat tertinggal</string>
-    <string name="settings_fast_decode_summary">Saat dekode software tertinggal, melewati filter deblocking sampai pemutaran menyusul</string>
+    <string name="settings_fast_decode_summary">Saat dekode software tertinggal, menurunkan kualitas gambar dan sedikit memperlambat pemutaran sampai menyusul</string>
     <string name="stats_fast_decode_active">Aktif, sedang menyusul</string>
     <string name="settings_deinterlace">Deinterlacing</string>
     <string name="settings_deinterlace_note">DVD, rekaman TV, dan siaran 1080i bisa menampilkan garis bergerigi seperti sisir di sekitar objek yang bergerak. Deinterlacing menghaluskannya saat video didekode dengan perangkat lunak. Dekoder perangkat keras biasanya sudah menanganinya sendiri.</string>
@@ -852,10 +862,15 @@
     <string name="scaling_now_down">%1$s · memperkecil</string>
     <string name="scaling_now_none">Tidak ada, video pas dengan layar Anda</string>
     <string name="stats_quality_lowered">Diturunkan dari %1$s agar pemutaran tetap lancar</string>
+    <string name="stats_upscaler_large_video">Tidak dipakai di atas 1440p</string>
+    <string name="stats_upscaler_unsupported">Tidak dapat berjalan di GPU ini</string>
     <string name="scaler_tier_light">Ringan</string>
     <string name="scaler_tier_medium">Sedang</string>
     <string name="scaler_tier_heavy">Berat</string>
     <string name="scaler_tier_very_heavy">Sangat berat</string>
+    <string name="scaler_tier_learned">AI</string>
+    <string name="scaler_tier_learned_note">Cukup berat untuk GPU. Berfungsi pada video hingga 1440p. Untuk video yang lebih besar, Lucky memakai Bikubik.</string>
+    <string name="scaler_learned">Memakai machine learning</string>
     <string name="scaler_detail">%1$s · %2$s</string>
     <string name="settings_reset_learned">Reset batas yang dipelajari</string>
     <string name="settings_reset_learned_summary">Kualitas otomatis mengingat seberapa banyak pemfilteran yang sanggup ditangani GPU Anda. Reset setelah pembaruan sistem atau jika pemutaran terasa terlalu berhati-hati.</string>
@@ -1275,7 +1290,7 @@
         <item>bilah status, bilah navigasi, layar penuh, imersif, sembunyikan, bilah</item>
         <item>dekoder, dekode, perangkat keras, hardware, perangkat lunak, software, mediacodec, kodek, cadangan, gpu</item>
         <item>perender, render, rendering, opengl, vulkan, grafis, gpu</item>
-        <item>penskalaan, skala, perbesar, perkecil, tajam, resolusi, filter, lanczos, bilinear</item>
+        <item>penskalaan, skala, perbesar, perkecil, tajam, resolusi, filter, lanczos, bilinear, ai, kecerdasan buatan, machine learning, neural, super resolution, ravu, anime4k, anime</item>
         <item>mulus, gerakan, interpolasi, fps, laju bingkai, kecepatan bingkai, refresh, hertz</item>
         <item>hdr, hdr10, dolby vision, tone mapping, sdr, kecerahan, gamut, warna lebar</item>
         <item>kalibrasi, kalibrasikan, gamma, level hitam, level putih, layar, tampilan</item>
@@ -1285,7 +1300,7 @@
         <item>passthrough, bitstream, dts, atmos, hdmi, receiver, spdif, surround</item>
         <item>saluran, kanal, stereo, mono, balans, downmix, surround</item>
         <item>normalisasi, normalkan, kenyaringan, replaygain, level</item>
-        <item>subtitle, teks terjemahan, takarir, cc, srt, ass, libass, font, huruf, teks, latar, kotak, garis tepi, bayangan, spasi baris</item>
+        <item>subtitle, teks terjemahan, takarir, cc, srt, ass, libass, font, huruf, teks, latar, kotak, garis tepi, bayangan, spasi baris, redup, adegan gelap, silau, kecerahan</item>
         <item>gestur, geser, ketuk, ketuk dua kali, cubit, zoom, tahan, lompat, keyboard, pintasan, tombol, tombol volume, dua jari</item>
         <item>kontrol, tombol, batas waktu, hamparan, jam, sisa, cepat</item>
         <item>orientasi, putar, rotasi, lanskap, potret, putar otomatis</item>

@@ -66,6 +66,8 @@ class ProfileSession(private val prefs: SharedPreferences, initialId: String?) {
         set(LuckyPrefs.SUBTITLE_BOX_COLOR, look.boxColor.key)
         set(LuckyPrefs.SUBTITLE_BOX_OPACITY, look.boxOpacity)
         set(LuckyPrefs.SUBTITLE_LINE_SPACING, look.lineSpacing)
+        set(LuckyPrefs.SUBTITLE_DARK_DIM, look.darkDim)
+        set(LuckyPrefs.SUBTITLE_DARK_DIM_STRENGTH, look.darkDimStrength)
     }
 }
 

@@ -173,6 +173,16 @@ impl AudioOutput for JniAudioOutput {
         self.capacity = 0;
     }
 
+    fn set_stretch(&mut self, stretch: f32) {
+        let result = self.vm.attach_current_thread(|env| -> jni::errors::Result<()> {
+            env.call_method(&self.sink, jni_str!("setStretch"), jni_sig!("(F)V"), &[JValue::Float(stretch)])?;
+            Ok(())
+        });
+        if let Err(error) = result {
+            log::warn!("audio sink stretch failed: {error}");
+        }
+    }
+
     fn max_channels(&mut self) -> u32 {
         let result = self.vm.attach_current_thread(|env| -> jni::errors::Result<i32> {
             env.call_method(&self.sink, jni_str!("maxChannels"), jni_sig!("()I"), &[])?.i()

@@ -3,10 +3,13 @@ use std::sync::atomic::Ordering;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
+use lucky_ffmpeg::PictureSource;
+
 use crate::frame::{FrameData, VideoFrame};
+use crate::pacing::Pacing;
 use crate::queue::FrameItem;
 use crate::screenshot::{self, Screenshot};
-use crate::shared::Shared;
+use crate::shared::{NO_PTS, Shared};
 use crate::status::PlayerState;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,7 +31,7 @@ impl FitMode {
     }
 }
 
-pub const KERNEL_COUNT: i32 = 21;
+pub const KERNEL_COUNT: i32 = 23;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ScalerMode(i32);
@@ -135,11 +138,20 @@ pub struct Ahead<'a> {
     pub frames_left: u32,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum UpscalerLimit {
+    #[default]
+    None,
+    LargeVideo,
+    Unsupported,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
 pub struct ActiveScaling {
     pub kernel: i32,
     pub direction: u8,
     pub cost: f32,
+    pub limit: UpscalerLimit,
 }
 
 pub trait Presenter: Send + 'static {
@@ -175,6 +187,7 @@ pub trait Presenter: Send + 'static {
         ActiveScaling::default()
     }
     fn set_display(&mut self, _options: DisplayOptions) {}
+    fn set_pictures(&mut self, _pictures: Arc<PictureSource>) {}
     fn capture(&mut self, _frame: &VideoFrame, _width: i32, _height: i32) -> Option<Vec<u8>> {
         None
     }
@@ -186,8 +199,10 @@ pub trait Presenter: Send + 'static {
     }
 }
 
+const RENDER_NICE: i32 = -8;
 const PRESENT_LEAD_MIN_US: f64 = 6_000.0;
 const PRESENT_LEAD_MAX_US: f64 = 24_000.0;
+const PRIMING_LIMIT: Duration = Duration::from_millis(500);
 const TAIL_STALL: Duration = Duration::from_secs(3);
 const TAIL_STEP_US: f64 = 250_000.0;
 const TAIL_OVERRUN_MS: i64 = 2_000;
@@ -233,6 +248,12 @@ pub enum RenderCommand<W> {
     Shutdown,
 }
 
+#[derive(Clone, Copy)]
+struct Priming {
+    start_us: i64,
+    deadline: Instant,
+}
+
 struct RenderLoop<P: Presenter> {
     shared: Arc<Shared>,
     presenter: P,
@@ -240,6 +261,7 @@ struct RenderLoop<P: Presenter> {
     pending: Option<VideoFrame>,
     last: Option<VideoFrame>,
     awaiting_first: bool,
+    priming: Option<Priming>,
     end_of_stream: bool,
     ended: bool,
     paused: bool,
@@ -278,9 +300,25 @@ struct RenderLoop<P: Presenter> {
     interpolated_in_window: u32,
     output_interval_ns: i64,
     phase_anchor: (i64, i64),
+    pacing: Pacing,
 }
 
 impl<P: Presenter> RenderLoop<P> {
+    fn thin_out(&mut self) -> bool {
+        let (Some(last), Some(frame)) = (&self.last, &self.pending) else {
+            return false;
+        };
+        let skipped = matches!(frame.data, FrameData::Software(_))
+            && last.serial == frame.serial
+            && self.pacing.skips(frame.pts_us - last.pts_us, frame.duration_us);
+        if skipped {
+            self.pending = None;
+            self.blend_shown = false;
+            self.shared.counters.dropped.fetch_add(1, Ordering::Relaxed);
+        }
+        skipped
+    }
+
     fn update_state(&self, state: PlayerState) {
         let mut status = self.shared.status();
         if status.state != PlayerState::Error && status.state != PlayerState::Opening {
@@ -417,6 +455,7 @@ impl<P: Presenter> RenderLoop<P> {
         self.render_count += 1;
         if self.render_window.elapsed() >= Duration::from_secs(1) && self.render_count > 0 {
             let average_us = self.render_total_us as f64 / self.render_count as f64;
+            self.pacing.observe(average_us, self.frame_interval_us);
             if !self.guard_motion(average_us) {
                 self.guard_quality(average_us);
             }
@@ -818,6 +857,7 @@ impl<P: Presenter> RenderLoop<P> {
             let mut status = self.shared.status();
             status.active_kernel = scaling.kernel;
             status.scaling_direction = scaling.direction;
+            status.upscaler_limit = scaling.limit as u8;
         }
         let output = self.presenter.output_mode();
         if output != self.output_mode {
@@ -854,6 +894,7 @@ impl<P: Presenter> RenderLoop<P> {
             RenderCommand::SetWindow(window, ack) => {
                 let attach = window.is_some();
                 self.presenter.set_window(window);
+                self.shared.visible.store(attach, Ordering::Relaxed);
                 if attach {
                     let name = self.presenter.name();
                     self.shared.status().renderer = name;
@@ -967,6 +1008,11 @@ impl<P: Presenter> RenderLoop<P> {
         }
     }
 
+    fn announce_start(&self, start_us: i64) {
+        self.shared.video_start_us.store(start_us, Ordering::Release);
+        self.shared.video_ready_serial.store(self.serial, Ordering::Release);
+    }
+
     fn step(&mut self) -> Duration {
         let serial = self.shared.current_serial();
         if serial != self.serial {
@@ -977,6 +1023,7 @@ impl<P: Presenter> RenderLoop<P> {
             self.blend_shown = false;
             self.pending = None;
             self.awaiting_first = true;
+            self.priming = None;
             self.end_of_stream = false;
             self.ended = false;
             self.stepped = false;
@@ -1007,24 +1054,33 @@ impl<P: Presenter> RenderLoop<P> {
         if self.awaiting_first {
             if let Some(frame) = self.pending.take() {
                 self.awaiting_first = false;
-                if !self.shared.audio_master.load(Ordering::Acquire) {
-                    self.shared.clock.set(frame.pts_us, !self.paused);
-                }
                 let start_us = frame.pts_us;
+                let limit = if matches!(frame.data, FrameData::Software(_)) { PRIMING_LIMIT } else { Duration::ZERO };
                 self.show(frame);
-                self.shared.video_start_us.store(start_us, Ordering::Release);
-                self.shared.video_ready_serial.store(self.serial, Ordering::Release);
+                self.priming = Some(Priming { start_us, deadline: Instant::now() + limit });
                 self.update_state(if self.paused { PlayerState::Paused } else { PlayerState::Playing });
                 return Duration::ZERO;
             }
             if self.end_of_stream {
                 self.awaiting_first = false;
+                self.announce_start(NO_PTS);
             } else {
                 if !self.paused {
                     self.update_state(PlayerState::Buffering);
                 }
                 return Duration::from_millis(5);
             }
+        }
+
+        if let Some(priming) = self.priming {
+            if !self.end_of_stream && !self.shared.video_frames.is_full() && Instant::now() < priming.deadline {
+                return Duration::from_millis(5);
+            }
+            self.priming = None;
+            if !self.shared.audio_master.load(Ordering::Acquire) {
+                self.shared.clock.set(priming.start_us, !self.paused);
+            }
+            self.announce_start(priming.start_us);
         }
 
         if self.paused {
@@ -1058,7 +1114,8 @@ impl<P: Presenter> RenderLoop<P> {
                 }
                 return Duration::from_millis(50);
             }
-            self.update_state(PlayerState::Buffering);
+            let starved = self.shared.video_packets.is_empty();
+            self.update_state(if starved { PlayerState::Buffering } else { PlayerState::Playing });
             if let Some(now) = self.shared.clock.now_us() {
                 self.update_position(now);
             }
@@ -1093,6 +1150,10 @@ impl<P: Presenter> RenderLoop<P> {
             if self.pending.is_none() {
                 return Duration::ZERO;
             }
+        }
+
+        if self.thin_out() {
+            return Duration::ZERO;
         }
 
         let frame = self.pending.as_ref().expect("pending frame");
@@ -1247,7 +1308,9 @@ impl<P: Presenter> RenderLoop<P> {
     }
 }
 
-pub fn run_renderer<P: Presenter>(shared: Arc<Shared>, presenter: P, commands: Receiver<RenderCommand<P::Window>>) {
+pub fn run_renderer<P: Presenter>(shared: Arc<Shared>, mut presenter: P, commands: Receiver<RenderCommand<P::Window>>) {
+    unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, RENDER_NICE) };
+    presenter.set_pictures(shared.pictures.clone());
     let paused = shared.paused.load(Ordering::Acquire);
     let serial = shared.current_serial();
     RenderLoop {
@@ -1257,6 +1320,7 @@ pub fn run_renderer<P: Presenter>(shared: Arc<Shared>, presenter: P, commands: R
         pending: None,
         last: None,
         awaiting_first: true,
+        priming: None,
         end_of_stream: false,
         ended: false,
         paused,
@@ -1295,6 +1359,7 @@ pub fn run_renderer<P: Presenter>(shared: Arc<Shared>, presenter: P, commands: R
         interpolated_in_window: 0,
         output_interval_ns: 0,
         phase_anchor: (0, 0),
+        pacing: Pacing::default(),
     }
     .run(commands);
 }

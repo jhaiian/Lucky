@@ -2,10 +2,11 @@ use std::collections::HashMap;
 use std::ffi::{CStr, c_char};
 use std::io::Cursor;
 use std::ptr;
+use std::sync::Arc;
 
 use ash::vk;
 use ash::{android, khr};
-use lucky_ffmpeg::{Frame, Scaler, sys};
+use lucky_ffmpeg::{Frame, PictureSource, Scaler, sys};
 use lucky_player::{
     ActiveScaling, ColorInfo, DisplayOptions, DownscalerMode, FrameData, HardwareFrame, MotionConfig, ScalerMode, VideoFrame, ViewTransform,
 };
@@ -15,16 +16,25 @@ use crate::color::{
 };
 use crate::egl::monotonic_ns;
 use crate::gles::{GlesPresenter, Layout, Plan, conversion_target, plan_for};
+use crate::neural::{self, Model};
 use crate::window::NativeWindow;
 
 mod capture;
+mod detail;
+mod direct;
 mod meter;
 mod motion;
+mod pipelines;
 mod smooth;
+mod timing;
+
+use timing::Stage;
 
 const QUAD_VERT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/quad.vert.spv"));
 const YUV_FRAG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/yuv.frag.spv"));
+const YUV_NEURAL_FRAG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/yuv_neural.frag.spv"));
 const EXTERNAL_FRAG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/external.frag.spv"));
+const EXTERNAL_NEURAL_FRAG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/external_neural.frag.spv"));
 const FENCE_TIMEOUT: u64 = 1_000_000_000;
 
 #[repr(C)]
@@ -49,6 +59,16 @@ impl Params {
     fn bytes(&self) -> &[u8] {
         unsafe { std::slice::from_raw_parts(self as *const Self as *const u8, std::mem::size_of::<Self>()) }
     }
+
+    fn whole_source(&self, output: i32) -> Self {
+        Self {
+            scale: [1.0, 1.0],
+            translate: [0.0, 0.0],
+            ratio: [1.0, 1.0],
+            flags: (self.flags & !(0x3FE | (0x3F << 15))) | (output << 7),
+            ..*self
+        }
+    }
 }
 
 fn spirv(bytes: &[u8]) -> Vec<u32> {
@@ -61,9 +81,72 @@ fn find_memory(properties: &vk::PhysicalDeviceMemoryProperties, bits: u32, flags
     })
 }
 
-struct Core {
+struct HostBuffer {
+    buffer: vk::Buffer,
+    memory: vk::DeviceMemory,
+    mapped: *mut u8,
+    flags: vk::MemoryPropertyFlags,
+}
+
+unsafe fn create_host_buffer(
+    device: &ash::Device,
+    properties: &vk::PhysicalDeviceMemoryProperties,
+    size: u64,
+    usage: vk::BufferUsageFlags,
+    preferred: &[vk::MemoryPropertyFlags],
+) -> Result<HostBuffer, String> {
+    unsafe {
+        let buffer = device
+            .create_buffer(&vk::BufferCreateInfo::default().size(size).usage(usage).sharing_mode(vk::SharingMode::EXCLUSIVE), None)
+            .map_err(|e| format!("host buffer: {e}"))?;
+        let requirements = device.get_buffer_memory_requirements(buffer);
+        let Some(type_index) = preferred.iter().find_map(|flags| find_memory(properties, requirements.memory_type_bits, *flags)) else {
+            device.destroy_buffer(buffer, None);
+            return Err("no suitable host memory type".into());
+        };
+        let memory = match device
+            .allocate_memory(&vk::MemoryAllocateInfo::default().allocation_size(requirements.size).memory_type_index(type_index), None)
+        {
+            Ok(memory) => memory,
+            Err(error) => {
+                device.destroy_buffer(buffer, None);
+                return Err(format!("host memory: {error}"));
+            }
+        };
+        let mapped = device
+            .bind_buffer_memory(buffer, memory, 0)
+            .and_then(|()| device.map_memory(memory, 0, vk::WHOLE_SIZE, vk::MemoryMapFlags::empty()));
+        match mapped {
+            Ok(mapped) => {
+                let flags = properties.memory_types[type_index as usize].property_flags;
+                Ok(HostBuffer { buffer, memory, mapped: mapped as *mut u8, flags })
+            }
+            Err(error) => {
+                device.destroy_buffer(buffer, None);
+                device.free_memory(memory, None);
+                Err(format!("host mapping: {error}"))
+            }
+        }
+    }
+}
+
+struct DeviceOwner {
     _entry: ash::Entry,
     instance: ash::Instance,
+    device: ash::Device,
+}
+
+impl Drop for DeviceOwner {
+    fn drop(&mut self) {
+        unsafe {
+            self.device.destroy_device(None);
+            self.instance.destroy_instance(None);
+        }
+    }
+}
+
+struct Core {
+    owner: Arc<DeviceOwner>,
     surface_fn: khr::surface::Instance,
     android_surface_fn: khr::android_surface::Instance,
     physical: vk::PhysicalDevice,
@@ -83,11 +166,14 @@ struct Core {
     sampler: vk::Sampler,
     vertex: vk::ShaderModule,
     yuv_fragment: vk::ShaderModule,
+    yuv_neural_fragment: vk::ShaderModule,
     external_fragment: vk::ShaderModule,
+    external_neural_fragment: vk::ShaderModule,
     yuv_set_layout: vk::DescriptorSetLayout,
     yuv_pipeline_layout: vk::PipelineLayout,
     descriptor_pool: vk::DescriptorPool,
     yuv_sets: [vk::DescriptorSet; 2],
+    pipeline_cache: vk::PipelineCache,
     norm16: bool,
     smooth_format: Option<vk::Format>,
     name: String,
@@ -278,8 +364,10 @@ impl Core {
                 };
                 let vertex = module(QUAD_VERT)?;
                 let yuv_fragment = module(YUV_FRAG)?;
+                let yuv_neural_fragment = module(YUV_NEURAL_FRAG)?;
                 let external_fragment = module(EXTERNAL_FRAG)?;
-                let bindings: Vec<_> = (0..3)
+                let external_neural_fragment = module(EXTERNAL_NEURAL_FRAG)?;
+                let bindings: Vec<_> = (0..4)
                     .map(|binding| {
                         vk::DescriptorSetLayoutBinding::default()
                             .binding(binding)
@@ -298,7 +386,7 @@ impl Core {
                     &vk::PipelineLayoutCreateInfo::default().set_layouts(&set_layouts).push_constant_ranges(&ranges),
                     None,
                 )?;
-                let pool_sizes = [vk::DescriptorPoolSize::default().ty(vk::DescriptorType::COMBINED_IMAGE_SAMPLER).descriptor_count(128)];
+                let pool_sizes = [vk::DescriptorPoolSize::default().ty(vk::DescriptorType::COMBINED_IMAGE_SAMPLER).descriptor_count(256)];
                 let descriptor_pool = device.create_descriptor_pool(
                     &vk::DescriptorPoolCreateInfo::default()
                         .flags(vk::DescriptorPoolCreateFlags::FREE_DESCRIPTOR_SET)
@@ -319,7 +407,9 @@ impl Core {
                     sampler,
                     vertex,
                     yuv_fragment,
+                    yuv_neural_fragment,
                     external_fragment,
+                    external_neural_fragment,
                     yuv_set_layout,
                     yuv_pipeline_layout,
                     descriptor_pool,
@@ -334,7 +424,9 @@ impl Core {
                 sampler,
                 vertex,
                 yuv_fragment,
+                yuv_neural_fragment,
                 external_fragment,
+                external_neural_fragment,
                 yuv_set_layout,
                 yuv_pipeline_layout,
                 descriptor_pool,
@@ -347,9 +439,9 @@ impl Core {
                 }
             };
             log::info!("renderer ready: {name} (hardware frames: {ahb}, norm16: {norm16})");
+            let pipeline_cache = pipelines::open_cache(&device);
             Ok(Self {
-                _entry: entry,
-                instance,
+                owner: Arc::new(DeviceOwner { _entry: entry, instance, device: device.clone() }),
                 surface_fn,
                 android_surface_fn,
                 physical,
@@ -369,16 +461,27 @@ impl Core {
                 sampler,
                 vertex,
                 yuv_fragment,
+                yuv_neural_fragment,
                 external_fragment,
+                external_neural_fragment,
                 yuv_set_layout,
                 yuv_pipeline_layout,
                 descriptor_pool,
                 yuv_sets,
+                pipeline_cache,
                 norm16,
                 smooth_format,
                 name,
             })
         }
+    }
+
+    fn yuv_module(&self, variant: i32) -> vk::ShaderModule {
+        if neural::is_neural(variant / 2) { self.yuv_neural_fragment } else { self.yuv_fragment }
+    }
+
+    fn external_module(&self, variant: i32) -> vk::ShaderModule {
+        if neural::is_neural(variant / 2) { self.external_neural_fragment } else { self.external_fragment }
     }
 
     unsafe fn create_pipeline(
@@ -435,7 +538,7 @@ impl Core {
                 .render_pass(render_pass)
                 .subpass(0);
             self.device
-                .create_graphics_pipelines(vk::PipelineCache::null(), &[info], None)
+                .create_graphics_pipelines(self.pipeline_cache, &[info], None)
                 .map(|pipelines| pipelines[0])
                 .map_err(|(_, error)| error)
         }
@@ -450,13 +553,14 @@ impl Core {
             device.destroy_descriptor_set_layout(self.yuv_set_layout, None);
             device.destroy_shader_module(self.vertex, None);
             device.destroy_shader_module(self.yuv_fragment, None);
+            device.destroy_shader_module(self.yuv_neural_fragment, None);
             device.destroy_shader_module(self.external_fragment, None);
+            device.destroy_shader_module(self.external_neural_fragment, None);
             device.destroy_sampler(self.sampler, None);
             device.destroy_semaphore(self.acquire_semaphore, None);
             device.destroy_fence(self.fence, None);
             device.destroy_command_pool(self.command_pool, None);
-            device.destroy_device(None);
-            self.instance.destroy_instance(None);
+            pipelines::close_cache(device, self.pipeline_cache);
         }
     }
 }
@@ -752,6 +856,17 @@ struct Prepared {
     params: Params,
 }
 
+struct PlaneUpload {
+    index: usize,
+    width: u32,
+    height: u32,
+    format: vk::Format,
+    row_length: u32,
+    data: *const u8,
+    bytes: u64,
+    offset: u64,
+}
+
 struct Staging {
     buffer: vk::Buffer,
     memory: vk::DeviceMemory,
@@ -799,6 +914,9 @@ pub struct VulkanPresenter {
     staging: Option<Staging>,
     staging_cursor: u64,
     retired_staging: Vec<Staging>,
+    pictures: Option<Arc<PictureSource>>,
+    direct: Option<Arc<direct::DirectMemory>>,
+    in_flight: Vec<Frame>,
     external: HashMap<ExternalKey, ExternalPipeline>,
     retired: Vec<Imported>,
     imports: Vec<CachedImport>,
@@ -819,9 +937,12 @@ pub struct VulkanPresenter {
     smooth_failed: bool,
     meter: Option<meter::Meter>,
     meter_failed: bool,
+    neural: detail::Neural,
+    neural_failed: bool,
     motion: MotionConfig,
     submitted: u64,
     completed: u64,
+    times: timing::DrawTimes,
 }
 
 unsafe impl Send for VulkanPresenter {}
@@ -857,6 +978,9 @@ impl VulkanPresenter {
             staging: None,
             staging_cursor: 0,
             retired_staging: Vec::new(),
+            pictures: None,
+            direct: None,
+            in_flight: Vec::new(),
             external: HashMap::new(),
             retired: Vec::new(),
             imports: Vec::new(),
@@ -877,9 +1001,12 @@ impl VulkanPresenter {
             smooth_failed: false,
             meter: None,
             meter_failed: false,
+            neural: detail::Neural::default(),
+            neural_failed: false,
             motion: MotionConfig::default(),
             submitted: 0,
             completed: 0,
+            times: timing::DrawTimes::new(),
         }
     }
 
@@ -900,6 +1027,20 @@ impl VulkanPresenter {
         self.target.as_ref().map(|target| target.output as i32).unwrap_or(0)
     }
 
+    pub fn set_pictures(&mut self, pictures: Arc<PictureSource>) {
+        self.pictures = Some(pictures);
+    }
+
+    fn share_memory(&mut self, core: &Core) {
+        let Some(pictures) = self.pictures.as_ref() else {
+            return;
+        };
+        self.direct = direct::DirectMemory::new(core);
+        if let Some(direct) = self.direct.clone() {
+            pictures.publish(Box::new(move |size| direct.allocate(size)));
+        }
+    }
+
     pub fn set_view_transform(&mut self, transform: ViewTransform) {
         if transform != self.transform {
             self.invalidate_slots();
@@ -910,6 +1051,7 @@ impl VulkanPresenter {
     pub fn set_scaler_mode(&mut self, mode: ScalerMode) {
         if mode != self.scaler_mode {
             self.invalidate_slots();
+            self.neural_failed = false;
         }
         self.scaler_mode = mode;
     }
@@ -965,6 +1107,7 @@ impl VulkanPresenter {
             let surface = match self.core.as_ref() {
                 None => {
                     let (core, surface) = Core::new(&window)?;
+                    self.share_memory(&core);
                     self.core = Some(core);
                     surface
                 }
@@ -1055,10 +1198,12 @@ impl VulkanPresenter {
     }
 
     unsafe fn release_retired(&mut self) {
+        self.in_flight.clear();
         let Some(core) = self.core.as_ref() else {
             return;
         };
         unsafe {
+            self.neural.release_retired(core);
             for imported in self.retired.drain(..) {
                 core.device.destroy_image_view(imported.view, None);
                 core.device.destroy_image(imported.image, None);
@@ -1203,12 +1348,14 @@ impl VulkanPresenter {
                 None,
             )?;
             let samplers = [sampler];
-            let bindings = [vk::DescriptorSetLayoutBinding::default()
-                .binding(0)
-                .descriptor_type(vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
-                .descriptor_count(1)
-                .stage_flags(vk::ShaderStageFlags::FRAGMENT)
-                .immutable_samplers(&samplers)];
+            let binding = |index: u32| {
+                vk::DescriptorSetLayoutBinding::default()
+                    .binding(index)
+                    .descriptor_type(vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
+                    .descriptor_count(1)
+                    .stage_flags(vk::ShaderStageFlags::FRAGMENT)
+            };
+            let bindings = [binding(0).immutable_samplers(&samplers), binding(1)];
             let set_layout =
                 core.device.create_descriptor_set_layout(&vk::DescriptorSetLayoutCreateInfo::default().bindings(&bindings), None)?;
             let set_layouts = [set_layout];
@@ -1238,7 +1385,7 @@ impl VulkanPresenter {
                     return Ok(*pipeline);
                 }
                 let pipeline = core
-                    .create_pipeline(smooth.render_pass, core.yuv_pipeline_layout, core.yuv_fragment, variant)
+                    .create_pipeline(smooth.render_pass, core.yuv_pipeline_layout, core.yuv_module(variant), variant)
                     .map_err(|e| format!("pipeline: {e}"))?;
                 smooth.yuv.insert(variant, pipeline);
                 return Ok(pipeline);
@@ -1248,7 +1395,7 @@ impl VulkanPresenter {
                 return Ok(*pipeline);
             }
             let pipeline = core
-                .create_pipeline(target.render_pass, core.yuv_pipeline_layout, core.yuv_fragment, variant)
+                .create_pipeline(target.render_pass, core.yuv_pipeline_layout, core.yuv_module(variant), variant)
                 .map_err(|e| format!("pipeline: {e}"))?;
             target.yuv_pipelines.insert(variant, pipeline);
             Ok(pipeline)
@@ -1265,7 +1412,7 @@ impl VulkanPresenter {
                     return Ok(*pipeline);
                 }
                 let pipeline = core
-                    .create_pipeline(smooth.render_pass, external.pipeline_layout, core.external_fragment, variant)
+                    .create_pipeline(smooth.render_pass, external.pipeline_layout, core.external_module(variant), variant)
                     .map_err(|e| format!("external pipeline: {e}"))?;
                 smooth.external.insert((key, variant), pipeline);
                 return Ok(pipeline);
@@ -1275,7 +1422,7 @@ impl VulkanPresenter {
                 return Ok(*pipeline);
             }
             let pipeline = core
-                .create_pipeline(target.render_pass, external.pipeline_layout, core.external_fragment, variant)
+                .create_pipeline(target.render_pass, external.pipeline_layout, core.external_module(variant), variant)
                 .map_err(|e| format!("external pipeline: {e}"))?;
             external.pipelines.insert(variant, pipeline);
             Ok(pipeline)
@@ -1408,6 +1555,25 @@ impl VulkanPresenter {
         }
     }
 
+    unsafe fn stage(&mut self, frame: &Frame, uploads: &mut [PlaneUpload], total: u64) -> Result<vk::Buffer, String> {
+        if let Some((memory, direct)) = self.direct.as_ref().and_then(|memory| Some((memory, memory.locate(frame)?))) {
+            memory.flush(&direct).map_err(|e| format!("flush: {e}"))?;
+            self.in_flight.push(frame.share().map_err(|e| e.to_string())?);
+            for upload in uploads {
+                upload.offset = (upload.data as usize - direct.base) as u64;
+            }
+            return Ok(direct.buffer);
+        }
+        unsafe {
+            let (buffer, mapped, base) = self.reserve_staging(total).map_err(|e| format!("staging: {e}"))?;
+            for upload in uploads {
+                upload.offset += base;
+                ptr::copy_nonoverlapping(upload.data, mapped.add(upload.offset as usize), upload.bytes as usize);
+            }
+            Ok(buffer)
+        }
+    }
+
     unsafe fn record_software(
         &mut self,
         video: &VideoFrame,
@@ -1419,15 +1585,15 @@ impl VulkanPresenter {
         unsafe {
             let norm16 = self.core.as_ref().expect("core").norm16;
             let mut format = source.pixel_format();
-            let mut plan = plan_for(format, norm16);
+            let mut plan = plan_for(format);
             let converted;
             let mut frame = source;
             if plan.is_none() || (0..3).any(|i| frame.plane(i).1 < 0) {
-                let target = conversion_target(format, norm16);
+                let target = conversion_target(format);
                 converted = self.scaler.convert(source, target).map_err(|e| e.to_string())?;
                 frame = &converted;
                 format = target;
-                plan = plan_for(format, norm16);
+                plan = plan_for(format);
             }
             let plan: Plan = plan.ok_or("unsupported pixel format")?;
             let planes = match plan.layout {
@@ -1446,9 +1612,11 @@ impl VulkanPresenter {
                 let (format, texel) = match (plan.layout, index, plan.wide) {
                     (Layout::Rgba, _, _) => (vk::Format::R8G8B8A8_UNORM, 4),
                     (Layout::SemiPlanar, 1, false) => (vk::Format::R8G8_UNORM, 2),
-                    (Layout::SemiPlanar, 1, true) => (vk::Format::R16G16_UNORM, 4),
+                    (Layout::SemiPlanar, 1, true) if norm16 => (vk::Format::R16G16_UNORM, 4),
+                    (Layout::SemiPlanar, 1, true) => (vk::Format::R8G8B8A8_UNORM, 4),
                     (_, _, false) => (vk::Format::R8_UNORM, 1),
-                    (_, _, true) => (vk::Format::R16_UNORM, 2),
+                    (_, _, true) if norm16 => (vk::Format::R16_UNORM, 2),
+                    (_, _, true) => (vk::Format::R8G8_UNORM, 2),
                 };
                 let (data, linesize) = frame.plane(index);
                 if data.is_null() || linesize <= 0 || linesize % texel != 0 || width <= 0 || height <= 0 {
@@ -1457,18 +1625,25 @@ impl VulkanPresenter {
                 let bytes = linesize as u64 * (height as u64 - 1) + width as u64 * texel as u64;
                 let offset = (total + 15) & !15;
                 total = offset + bytes;
-                uploads.push((index, width as u32, height as u32, format, linesize / texel, data, bytes, offset));
+                uploads.push(PlaneUpload {
+                    index,
+                    width: width as u32,
+                    height: height as u32,
+                    format,
+                    row_length: (linesize / texel) as u32,
+                    data,
+                    bytes,
+                    offset,
+                });
             }
-            let (staging_buffer, staging_mapped, staging_base) = self.reserve_staging(total).map_err(|e| format!("staging: {e}"))?;
-            for &(index, width, height, format, ..) in &uploads {
-                self.ensure_plane(lane, index, width, height, format).map_err(|e| format!("plane image: {e}"))?;
+            let source_buffer = self.stage(frame, &mut uploads, total)?;
+            for upload in &uploads {
+                self.ensure_plane(lane, upload.index, upload.width, upload.height, upload.format).map_err(|e| format!("plane image: {e}"))?;
             }
             let core = self.core.as_ref().expect("core");
             let command = core.command_buffer;
-            for &(index, width, height, _, row_length, data, bytes, offset) in &uploads {
-                let offset = staging_base + offset;
-                ptr::copy_nonoverlapping(data, staging_mapped.add(offset as usize), bytes as usize);
-                let plane = self.planes[lane][index].as_mut().expect("plane");
+            for upload in &uploads {
+                let plane = self.planes[lane][upload.index].as_mut().expect("plane");
                 let to_transfer = vk::ImageMemoryBarrier::default()
                     .src_access_mask(if plane.initialized { vk::AccessFlags::SHADER_READ } else { vk::AccessFlags::empty() })
                     .dst_access_mask(vk::AccessFlags::TRANSFER_WRITE)
@@ -1488,9 +1663,9 @@ impl VulkanPresenter {
                     &[to_transfer],
                 );
                 let region = vk::BufferImageCopy::default()
-                    .buffer_offset(offset)
-                    .buffer_row_length(row_length as u32)
-                    .buffer_image_height(height)
+                    .buffer_offset(upload.offset)
+                    .buffer_row_length(upload.row_length)
+                    .buffer_image_height(upload.height)
                     .image_subresource(
                         vk::ImageSubresourceLayers::default()
                             .aspect_mask(vk::ImageAspectFlags::COLOR)
@@ -1498,10 +1673,10 @@ impl VulkanPresenter {
                             .base_array_layer(0)
                             .layer_count(1),
                     )
-                    .image_extent(vk::Extent3D { width, height, depth: 1 });
+                    .image_extent(vk::Extent3D { width: upload.width, height: upload.height, depth: 1 });
                 core.device.cmd_copy_buffer_to_image(
                     command,
-                    staging_buffer,
+                    source_buffer,
                     plane.image,
                     vk::ImageLayout::TRANSFER_DST_OPTIMAL,
                     &[region],
@@ -1562,7 +1737,12 @@ impl VulkanPresenter {
             params.matrix1 = [m[3], m[4], m[5], 0.0];
             params.matrix2 = [m[6], m[7], m[8], 0.0];
             params.offset = [transform.offset[0], transform.offset[1], transform.offset[2], sample_scale];
-            params.flags = (plan.swap_uv as i32) | ((plan.layout as i32) << 10) | ((transfer as i32) << 12) | ((is_bt2020(&color) as i32) << 14);
+            let split_samples = plan.wide && !norm16;
+            params.flags = (plan.swap_uv as i32)
+                | ((plan.layout as i32) << 10)
+                | ((transfer as i32) << 12)
+                | ((is_bt2020(&color) as i32) << 14)
+                | ((split_samples as i32) << 24);
             params.peak = content_peak(Some(frame), &color, hlg_nits) / SDR_WHITE_NITS;
             params.crop = [0.0, 0.0, 1.0, 1.0];
             Ok(())
@@ -1669,6 +1849,7 @@ impl VulkanPresenter {
             }
             self.completed = self.submitted;
             self.staging_cursor = 0;
+            self.neural.discard_unsubmitted(self.submitted);
             self.release_retired();
             if let (Some(core), Some(smooth)) = (self.core.as_ref(), self.smooth.as_ref()) {
                 core.device
@@ -1733,17 +1914,15 @@ impl VulkanPresenter {
             let hlg_nits = tone.hlg_nits(output_kind);
             let placement = GlesPresenter::geometry(video, logical_width, logical_height, &transform);
             let mut params = Params { scale: placement.scale, translate: placement.translate, tone: tone.packed(), ..Default::default() };
-            let scaling = GlesPresenter::scaling(self.scaler_mode, self.downscaler_mode, self.quality_cap, video, &placement, logical_width, logical_height);
-            self.active_scaling = scaling.summary();
-            params.ratio = scaling.ratio;
+            let (upscaler, downscaler, cap) = (self.scaler_mode, self.downscaler_mode, self.quality_cap);
+            let scale_with = |failed| GlesPresenter::scaling(upscaler, failed, downscaler, cap, video, &placement, logical_width, logical_height);
+            let mut scaling = scale_with(self.neural_failed);
             params.antiring_gain = pack_halves(self.antiring, shader_gain(&self.options, output_kind, &video.color));
-            let variant = scaling.kernel * 2 + scaling.downscale as i32;
-            let (pipeline, layout, set, external_key) = match &video.data {
+            let (layout, set, external_key, source_size) = match &video.data {
                 FrameData::Software(frame) => {
                     self.record_software(video, frame, lane, &mut params, hlg_nits)?;
-                    let pipeline = self.yuv_variant(variant, offscreen)?;
                     let core = self.core.as_ref().expect("core");
-                    (pipeline, core.yuv_pipeline_layout, core.yuv_sets[lane], None)
+                    (core.yuv_pipeline_layout, core.yuv_sets[lane], None, (frame.width(), frame.height()))
                 }
                 FrameData::Hardware(frame) => {
                     let (key, imported_view, barrier) = self.import(frame.as_ref(), &video.color)?;
@@ -1781,9 +1960,37 @@ impl VulkanPresenter {
                     params.flags = ((transfer as i32) << 12) | ((is_bt2020(&color) as i32) << 14);
                     params.peak = content_peak(None, &color, hlg_nits) / SDR_WHITE_NITS;
                     params.source_size = [buffer_width.max(1) as f32, buffer_height.max(1) as f32];
-                    let (layout, set) = (external.pipeline_layout, external.sets[lane]);
-                    (self.external_variant(key, variant, offscreen)?, layout, set, Some(key))
+                    let size = ((params.crop[2] * params.source_size[0]).round() as i32, (params.crop[3] * params.source_size[1]).round() as i32);
+                    (external.pipeline_layout, external.sets[lane], Some(key), size)
                 }
+            };
+            let rgba = (params.flags >> 10) & 3 == 2;
+            if let Some(model) = Model::from_kernel(scaling.kernel) {
+                let request = detail::Request {
+                    model,
+                    frame: (video.serial, video.pts_us),
+                    size: source_size,
+                    gain: if rgba || external_key.is_some() { 1.0 } else { 1.0 / params.matrix0[0] },
+                    params: &params,
+                    layout,
+                    set,
+                    key: external_key,
+                };
+                let core = self.core.as_ref().ok_or("no device")?;
+                if let Err(error) = self.neural.render(core, self.submitted, &request) {
+                    log::warn!("machine learning upscaling unavailable: {error}");
+                    self.neural_failed = true;
+                    scaling = scale_with(true);
+                }
+            } else if !neural::is_neural(upscaler.code()) {
+                self.neural.release();
+            }
+            self.active_scaling = scaling.summary();
+            params.ratio = scaling.ratio;
+            let variant = scaling.kernel * 2 + scaling.downscale as i32;
+            let pipeline = match external_key {
+                Some(key) => self.external_variant(key, variant, offscreen)?,
+                None => self.yuv_variant(variant, offscreen)?,
             };
             if transfer_of(video.color.transfer) == Transfer::Sdr {
                 params.peak = sdr_peak(&self.options, output_kind);
@@ -1800,7 +2007,6 @@ impl VulkanPresenter {
                 | ((placement.turns & 3) << 17)
                 | ((rotation & 3) << 19)
                 | ((self.options.tone_style.min(5) as i32) << 21);
-            let rgba = (params.flags >> 10) & 3 == 2;
             if view.is_none() && !rgba && self.options.adaptive && tone.should_measure(output_kind, &video.color) {
                 if let Some(nits) = self.measure_scene(video.serial, &params, layout, set, external_key) {
                     params.peak = nits / SDR_WHITE_NITS;
@@ -1900,13 +2106,21 @@ impl VulkanPresenter {
 
     fn draw(&mut self, video: &VideoFrame) -> Result<bool, String> {
         unsafe {
+            self.times.begin();
             self.refresh_target(video)?;
-            let Some(index) = self.acquire_frame()? else {
+            self.times.end(Stage::Gpu);
+            let acquired = self.acquire_frame()?;
+            self.times.end(Stage::Acquire);
+            let Some(index) = acquired else {
                 return Ok(false);
             };
             let prepared = self.prepare_source(video, 0, false, None)?;
             self.record_swapchain(index, &prepared)?;
-            self.submit_frame(index)
+            self.times.end(Stage::Upload);
+            let submitted = self.submit_frame(index)?;
+            self.times.end(Stage::Submit);
+            self.times.finish_frame();
+            Ok(submitted)
         }
     }
 
@@ -1929,6 +2143,10 @@ impl VulkanPresenter {
         let Some(mut core) = self.core.take() else {
             return;
         };
+        if let Some(pictures) = &self.pictures {
+            pictures.withdraw();
+        }
+        self.direct = None;
         unsafe {
             let _ = core.device.device_wait_idle();
             self.retired.clear();
@@ -1945,6 +2163,7 @@ impl VulkanPresenter {
             if let Some(mut meter) = self.meter.take() {
                 meter.destroy(&core);
             }
+            self.neural.destroy(&core);
             for (_, mut pipeline) in self.external.drain() {
                 for (_, variant) in pipeline.pipelines.drain() {
                     core.device.destroy_pipeline(variant, None);

@@ -26,6 +26,7 @@ pub trait AudioOutput: Send + 'static {
     fn pause(&mut self);
     fn flush(&mut self) -> bool;
     fn close(&mut self);
+    fn set_stretch(&mut self, _stretch: f32) {}
     fn max_channels(&mut self) -> u32 {
         2
     }
@@ -90,7 +91,7 @@ fn passthrough_codec(shared: &Shared, output: &mut dyn AudioOutput, stream: &Str
     if enabled & codec.bit() == 0 || limits.blocked_codecs & codec.bit() != 0 {
         return None;
     }
-    if (shared.clock.rate() - 1.0).abs() > 1e-6 {
+    if (shared.clock.speed() - 1.0).abs() > 1e-6 {
         return None;
     }
     if shared.audio_effects.lock().unwrap_or_else(|e| e.into_inner()).shapes_sound() {
@@ -167,9 +168,10 @@ struct AudioLoop {
     effects_version: u64,
     plan_version: u64,
     restart_requested: bool,
+    stretch: Option<f64>,
 }
 
-pub const START_GATE: Duration = Duration::from_millis(1500);
+pub const START_GATE: Duration = Duration::from_secs(4);
 pub const ALIGN_MIN_US: i64 = 40_000;
 pub const ALIGN_MAX_US: i64 = 10_000_000;
 
@@ -277,7 +279,7 @@ impl AudioLoop {
         };
         self.aligned = true;
         let video_start = self.shared.video_start_us.load(Ordering::Acquire);
-        let gap = base - video_start;
+        let gap = base.saturating_sub(video_start);
         if gap.abs() < ALIGN_MIN_US || gap.abs() > ALIGN_MAX_US {
             return true;
         }
@@ -445,6 +447,14 @@ impl AudioLoop {
         }
     }
 
+    fn sync_stretch(&mut self) {
+        let stretch = self.shared.clock.stretch();
+        if self.stretch != Some(stretch) {
+            self.stretch = Some(stretch);
+            self.output.set_stretch(stretch as f32);
+        }
+    }
+
     fn run(mut self) -> Box<dyn AudioOutput> {
         while !self.shared.aborted() && !self.stop.load(Ordering::Acquire) {
             let version = self.shared.effects_version.load(Ordering::Acquire);
@@ -458,6 +468,7 @@ impl AudioLoop {
                 self.plan_version = plan_version;
                 self.reconsider();
             }
+            self.sync_stretch();
             let serial = self.shared.current_serial();
             if serial != self.serial {
                 self.serial = serial;
@@ -561,6 +572,7 @@ pub fn run_audio(
         effects_version,
         plan_version,
         restart_requested: false,
+        stretch: None,
     }
     .run()
 }

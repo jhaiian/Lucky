@@ -65,6 +65,7 @@ Built and maintained by **[@jhaiian](https://github.com/jhaiian)**, a solo devel
 Lucky draws every frame itself, so you decide how your videos look.
 
 - **Over 20 scaling filters** for upscaling and downscaling, from Bilinear and Bicubic to Spline, Lanczos, Ginseng, and EWA Lanczos. Each one tells you how sharp it is and how much GPU power it needs, and anti-ringing cleans up halos around edges.
+- **AI upscaling** with RAVU Lite for movies and shows and Anime4K S for anime. Both run on your phone's GPU, with OpenGL ES or Vulkan.
 - **Automatic quality** switches to a lighter filter when your GPU can't keep up, then goes back when it can. Lucky remembers what your phone can handle.
 - **Real HDR** for HDR10, HLG, and Dolby Vision on screens that support it. On other screens, Lucky tone maps HDR scene by scene so highlights and dark scenes keep their detail.
 - **Wide color** with your screen's full Display P3 range, and an optional brightness boost while HDR plays.

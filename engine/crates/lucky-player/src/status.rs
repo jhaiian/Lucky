@@ -63,6 +63,7 @@ pub struct Status {
     pub learned_motion: u8,
     pub active_kernel: i32,
     pub scaling_direction: u8,
+    pub upscaler_limit: u8,
     pub decoder_catch_up: u8,
     pub deinterlaced: bool,
     pub renderer: Option<String>,

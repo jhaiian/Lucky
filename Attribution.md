@@ -77,6 +77,18 @@ Lucky's engine is written in Rust and bundles these native libraries.
 - **URL:** https://gitlab.gnome.org/GNOME/libxml2
 - Reads DASH (.mpd) manifests.
 
+### RAVU Lite (mpv-prescalers)
+- **Author:** bjin and contributors
+- **License:** [GNU Lesser General Public License v3 or later](engine/crates/lucky-render/models/ravu-lite/LICENSE)
+- **URL:** https://github.com/bjin/mpv-prescalers
+- Provides the trained filters behind the RAVU Lite upscaler. Lucky's shader is adapted from `ravu-lite-r3.hook`.
+
+### Anime4K
+- **Author:** bloc97
+- **License:** [MIT License](engine/crates/lucky-render/models/anime4k/LICENSE)
+- **URL:** https://github.com/bloc97/Anime4K
+- Provides the neural network behind the Anime4K S upscaler. Lucky's shader is adapted from `Anime4K_Upscale_CNN_x2_S.glsl`.
+
 ### zlib
 - **Author:** Jean-loup Gailly and Mark Adler
 - **License:** [zlib License](https://zlib.net/zlib_license.html)

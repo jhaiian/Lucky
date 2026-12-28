@@ -254,6 +254,7 @@ val SubtitleSizes = listOf(75, 100, 125, 150, 200)
 val SubtitleEdgeStrengths = listOf(50, 100, 150, 200)
 val SubtitleBoxOpacities = listOf(40, 60, 80, 100)
 val SubtitleLineSpacings = listOf(0, 10, 20, 30)
+val SubtitleDimStrengths = listOf(25, 40, 55)
 val HoldSpeeds = listOf(0f, 1.5f, 2f, 3f)
 val ControlsTimeouts = listOf(2, 3, 4, 6, 10, 0)
 val SpeedPresets = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f, 4f)
@@ -327,7 +328,9 @@ data class SubtitleLook(
     val edgeStrength: Int = 100,
     val boxColor: SubtitleBoxColor = SubtitleBoxColor.BLACK,
     val boxOpacity: Int = 60,
-    val lineSpacing: Int = 0
+    val lineSpacing: Int = 0,
+    val darkDim: Boolean = true,
+    val darkDimStrength: Int = 40
 )
 
 data class PlayerConfig(
@@ -473,7 +476,9 @@ data class PlayerConfig(
                 edgeStrength = prefs.getInt(LuckyPrefs.SUBTITLE_EDGE_STRENGTH, 100).coerceIn(SubtitleEdgeStrengths.first(), SubtitleEdgeStrengths.last()),
                 boxColor = SubtitleBoxColor.parse(prefs.getString(LuckyPrefs.SUBTITLE_BOX_COLOR, null)),
                 boxOpacity = prefs.getInt(LuckyPrefs.SUBTITLE_BOX_OPACITY, 60).coerceIn(SubtitleBoxOpacities.first(), SubtitleBoxOpacities.last()),
-                lineSpacing = prefs.getInt(LuckyPrefs.SUBTITLE_LINE_SPACING, 0).coerceIn(SubtitleLineSpacings.first(), SubtitleLineSpacings.last())
+                lineSpacing = prefs.getInt(LuckyPrefs.SUBTITLE_LINE_SPACING, 0).coerceIn(SubtitleLineSpacings.first(), SubtitleLineSpacings.last()),
+                darkDim = prefs.getBoolean(LuckyPrefs.SUBTITLE_DARK_DIM, true),
+                darkDimStrength = prefs.getInt(LuckyPrefs.SUBTITLE_DARK_DIM_STRENGTH, 40).coerceIn(SubtitleDimStrengths.first(), SubtitleDimStrengths.last())
             ),
             textSubtitlesLibass = prefs.getBoolean(LuckyPrefs.SUBTITLE_LIBASS, true),
             look = PlayerLook.from(prefs)

@@ -1,0 +1,728 @@
+--- a/libavcodec/aarch64/Makefile
++++ b/libavcodec/aarch64/Makefile
+@@ -82,10 +82,12 @@
+                                            aarch64/vp9lpf_neon.o               \
+                                            aarch64/vp9mc_16bpp_neon.o          \
+                                            aarch64/vp9mc_neon.o
+-NEON-OBJS-$(CONFIG_HEVC_DECODER)        += aarch64/hevcdsp_deblock_neon.o      \
++NEON-OBJS-$(CONFIG_HEVC_DECODER)        += aarch64/hevcdsp_10_neon.o           \
++                                           aarch64/hevcdsp_deblock_neon.o      \
+                                            aarch64/hevcdsp_dequant_neon.o      \
+                                            aarch64/hevcdsp_idct_neon.o         \
+                                            aarch64/hevcdsp_init_aarch64.o      \
++                                           aarch64/hevcpred_10_neon.o          \
+                                            aarch64/hevcpred_neon.o             \
+                                            aarch64/hevcpred_init_aarch64.o     \
+                                            aarch64/h26x/epel_neon.o            \
+--- a/libavcodec/aarch64/hevc_10_neon.h
++++ b/libavcodec/aarch64/hevc_10_neon.h
+@@ -0,0 +1,50 @@
++#ifndef AVCODEC_AARCH64_HEVC_10_NEON_H
++#define AVCODEC_AARCH64_HEVC_10_NEON_H
++
++#include <arm_neon.h>
++#include <stdint.h>
++
++#include "libavutil/attributes.h"
++#include "libavutil/intreadwrite.h"
++
++#define BIT_DEPTH 10
++#define PIXEL_MAX ((1 << BIT_DEPTH) - 1)
++
++static av_always_inline int16x8_t load(const int16_t *src, int count)
++{
++    if (count == 8)
++        return vld1q_s16(src);
++    return vreinterpretq_s16_s64(vdupq_lane_s64(vreinterpret_s64_s16(vld1_s16(src)), 0));
++}
++
++static av_always_inline void store(int16_t *dst, int16x8_t value, int count)
++{
++    if (count == 8)
++        vst1q_s16(dst, value);
++    else if (count == 4)
++        vst1_s16(dst, vget_low_s16(value));
++    else
++        AV_WN32(dst, vgetq_lane_u32(vreinterpretq_u32_s16(value), 0));
++}
++
++static av_always_inline int16x8_t clip_pixels(int16x8_t value)
++{
++    return vminq_s16(vmaxq_s16(value, vdupq_n_s16(0)), vdupq_n_s16(PIXEL_MAX));
++}
++
++static av_always_inline int16x4x4_t transpose_4x4(int16x4x4_t rows)
++{
++    const int32x2_t even_low  = vreinterpret_s32_s16(vtrn1_s16(rows.val[0], rows.val[1]));
++    const int32x2_t odd_low   = vreinterpret_s32_s16(vtrn2_s16(rows.val[0], rows.val[1]));
++    const int32x2_t even_high = vreinterpret_s32_s16(vtrn1_s16(rows.val[2], rows.val[3]));
++    const int32x2_t odd_high  = vreinterpret_s32_s16(vtrn2_s16(rows.val[2], rows.val[3]));
++
++    return (int16x4x4_t) { {
++        vreinterpret_s16_s32(vtrn1_s32(even_low, even_high)),
++        vreinterpret_s16_s32(vtrn1_s32(odd_low, odd_high)),
++        vreinterpret_s16_s32(vtrn2_s32(even_low, even_high)),
++        vreinterpret_s16_s32(vtrn2_s32(odd_low, odd_high)),
++    } };
++}
++
++#endif
+--- a/libavcodec/aarch64/hevcdsp_10_neon.c
++++ b/libavcodec/aarch64/hevcdsp_10_neon.c
+@@ -0,0 +1,341 @@
++#include <stddef.h>
++
++#include "libavcodec/hevc/dsp.h"
++#include "hevc_10_neon.h"
++
++#define PIXEL_SHIFT     (14 - BIT_DEPTH)
++#define MAX_TAPS        8
++#define FROM_PIXELS     (BIT_DEPTH - 8)
++#define FROM_ROWS       6
++#define BANDS           32
++#define BAND_SHIFT      (BIT_DEPTH - 5)
++
++enum Output {
++    OUTPUT_PUT,
++    OUTPUT_UNI,
++    OUTPUT_BI,
++    OUTPUT_UNI_W,
++    OUTPUT_BI_W,
++};
++
++typedef struct Weights {
++    int16_t src;
++    int16_t src2;
++    int32x4_t offset;
++    int32x4_t shift;
++} Weights;
++
++static av_always_inline int16x8_t load_filter(const int8_t *filter, int taps)
++{
++    if (taps == 8)
++        return vmovl_s8(vld1_s8(filter));
++    return vmovl_s8(vreinterpret_s8_u32(vdup_n_u32(AV_RN32(filter))));
++}
++
++#define ADD_TAP(tap)                                                     \
++    do {                                                                 \
++        const int16x8_t row = load(src + (tap) * step, count);           \
++        low = vmlal_laneq_s16(low, vget_low_s16(row), filter, tap);      \
++        if (count == 8)                                                  \
++            high = vmlal_high_laneq_s16(high, row, filter, tap);         \
++    } while (0)
++
++static av_always_inline int16x8_t apply_filter(const int16_t *src, ptrdiff_t step, int16x8_t filter,
++                                               int taps, int shift, int count)
++{
++    int32x4_t low  = vdupq_n_s32(0);
++    int32x4_t high = vdupq_n_s32(0);
++
++    src -= (taps / 2 - 1) * step;
++    ADD_TAP(0);
++    ADD_TAP(1);
++    ADD_TAP(2);
++    ADD_TAP(3);
++    if (taps == 8) {
++        ADD_TAP(4);
++        ADD_TAP(5);
++        ADD_TAP(6);
++        ADD_TAP(7);
++    }
++    if (shift == FROM_ROWS)
++        return vqshrn_high_n_s32(vqshrn_n_s32(low, FROM_ROWS), high, FROM_ROWS);
++    return vqshrn_high_n_s32(vqshrn_n_s32(low, FROM_PIXELS), high, FROM_PIXELS);
++}
++
++static av_always_inline int16x8_t weigh(int16x8_t value, const Weights *weights, int count)
++{
++    int32x4_t low  = vmull_n_s16(vget_low_s16(value), weights->src);
++    int32x4_t high = count == 8 ? vmull_high_n_s16(value, weights->src) : vdupq_n_s32(0);
++
++    low  = vaddq_s32(vrshlq_s32(low, weights->shift), weights->offset);
++    high = vaddq_s32(vrshlq_s32(high, weights->shift), weights->offset);
++    return vqmovn_high_s32(vqmovn_s32(low), high);
++}
++
++static av_always_inline int16x8_t weigh_both(int16x8_t value, int16x8_t value2, const Weights *weights, int count)
++{
++    int32x4_t low  = vmull_n_s16(vget_low_s16(value), weights->src);
++    int32x4_t high = vdupq_n_s32(0);
++
++    low = vmlal_n_s16(low, vget_low_s16(value2), weights->src2);
++    if (count == 8)
++        high = vmlal_high_n_s16(vmull_high_n_s16(value, weights->src), value2, weights->src2);
++    low  = vshlq_s32(vaddq_s32(low, weights->offset), weights->shift);
++    high = vshlq_s32(vaddq_s32(high, weights->offset), weights->shift);
++    return vqmovn_high_s32(vqmovn_s32(low), high);
++}
++
++static av_always_inline int16x8_t finish(int16x8_t value, const int16_t *src2, enum Output output,
++                                         const Weights *weights, int count)
++{
++    switch (output) {
++    case OUTPUT_UNI:
++        return clip_pixels(vrshrq_n_s16(value, PIXEL_SHIFT));
++    case OUTPUT_BI:
++        return clip_pixels(vrshrq_n_s16(vqaddq_s16(value, load(src2, count)), PIXEL_SHIFT + 1));
++    case OUTPUT_UNI_W:
++        return clip_pixels(weigh(value, weights, count));
++    case OUTPUT_BI_W:
++        return clip_pixels(weigh_both(value, load(src2, count), weights, count));
++    default:
++        return value;
++    }
++}
++
++#define PREDICT(count)                                                                      \
++    do {                                                                                    \
++        const int16x8_t value = taps ? apply_filter(src + x, step, filter, taps, shift, count) \
++                                     : vshlq_n_s16(load(src + x, count), PIXEL_SHIFT);      \
++        store(dst + x, finish(value, src2 + x, output, weights, count), count);             \
++    } while (0)
++
++static av_always_inline void predict_rows(int16_t *dst, ptrdiff_t dst_stride,
++                                          const int16_t *src, ptrdiff_t src_stride,
++                                          const int16_t *src2, int height, int width,
++                                          int16x8_t filter, int taps, ptrdiff_t step, int shift,
++                                          enum Output output, const Weights *weights)
++{
++    for (int y = 0; y < height; y++) {
++        int x = 0;
++
++        for (; x + 8 <= width; x += 8)
++            PREDICT(8);
++        if (width & 4) {
++            PREDICT(4);
++            x += 4;
++        }
++        if (width & 2)
++            PREDICT(2);
++        dst  += dst_stride;
++        src  += src_stride;
++        src2 += MAX_PB_SIZE;
++    }
++}
++
++static av_always_inline void predict(uint8_t *_dst, ptrdiff_t dst_stride,
++                                     const uint8_t *_src, ptrdiff_t src_stride,
++                                     const int16_t *src2, int height, int width,
++                                     const int8_t *mx_filter, const int8_t *my_filter,
++                                     int taps, int horizontal, int vertical,
++                                     enum Output output, const Weights *weights)
++{
++    int16_t *dst       = (int16_t *)_dst;
++    const int16_t *src = (const int16_t *)_src;
++
++    dst_stride /= (ptrdiff_t)sizeof(*dst);
++    src_stride /= (ptrdiff_t)sizeof(*src);
++
++    if (horizontal && vertical) {
++        int16_t rows[(MAX_PB_SIZE + MAX_TAPS - 1) * MAX_PB_SIZE];
++        const int before = taps / 2 - 1;
++
++        predict_rows(rows, MAX_PB_SIZE, src - before * src_stride, src_stride, src2,
++                     height + taps - 1, width, load_filter(mx_filter, taps), taps, 1, FROM_PIXELS,
++                     OUTPUT_PUT, weights);
++        predict_rows(dst, dst_stride, rows + before * MAX_PB_SIZE, MAX_PB_SIZE, src2,
++                     height, width, load_filter(my_filter, taps), taps, MAX_PB_SIZE, FROM_ROWS,
++                     output, weights);
++    } else if (horizontal) {
++        predict_rows(dst, dst_stride, src, src_stride, src2, height, width,
++                     load_filter(mx_filter, taps), taps, 1, FROM_PIXELS, output, weights);
++    } else if (vertical) {
++        predict_rows(dst, dst_stride, src, src_stride, src2, height, width,
++                     load_filter(my_filter, taps), taps, src_stride, FROM_PIXELS, output, weights);
++    } else {
++        predict_rows(dst, dst_stride, src, src_stride, src2, height, width,
++                     vdupq_n_s16(0), 0, 0, 0, output, weights);
++    }
++}
++
++#define DEFINE_PREDICTION(name, type, taps, horizontal, vertical)                                          \
++static void put_##name(int16_t *dst, const uint8_t *src, ptrdiff_t src_stride,                             \
++                       int height, intptr_t mx, intptr_t my, int width)                                    \
++{                                                                                                          \
++    predict((uint8_t *)dst, MAX_PB_SIZE * sizeof(*dst), src, src_stride, dst, height, width,               \
++            ff_hevc_##type##_filters[mx], ff_hevc_##type##_filters[my],                                    \
++            taps, horizontal, vertical, OUTPUT_PUT, NULL);                                                 \
++}                                                                                                          \
++                                                                                                           \
++static void put_bi_##name(uint8_t *dst, ptrdiff_t dst_stride, const uint8_t *src, ptrdiff_t src_stride,    \
++                          const int16_t *src2, int height, intptr_t mx, intptr_t my, int width)            \
++{                                                                                                          \
++    predict(dst, dst_stride, src, src_stride, src2, height, width,                                         \
++            ff_hevc_##type##_filters[mx], ff_hevc_##type##_filters[my],                                    \
++            taps, horizontal, vertical, OUTPUT_BI, NULL);                                                  \
++}                                                                                                          \
++                                                                                                           \
++static void put_uni_w_##name(uint8_t *dst, ptrdiff_t dst_stride, const uint8_t *src, ptrdiff_t src_stride, \
++                             int height, int denom, int wx, int ox, intptr_t mx, intptr_t my, int width)   \
++{                                                                                                          \
++    const Weights weights = {                                                                              \
++        .src    = wx,                                                                                      \
++        .offset = vdupq_n_s32(ox * (1 << (BIT_DEPTH - 8))),                                                \
++        .shift  = vdupq_n_s32(-(denom + PIXEL_SHIFT)),                                                     \
++    };                                                                                                     \
++                                                                                                           \
++    predict(dst, dst_stride, src, src_stride, (const int16_t *)src, height, width,                         \
++            ff_hevc_##type##_filters[mx], ff_hevc_##type##_filters[my],                                    \
++            taps, horizontal, vertical, OUTPUT_UNI_W, &weights);                                           \
++}                                                                                                          \
++                                                                                                           \
++static void put_bi_w_##name(uint8_t *dst, ptrdiff_t dst_stride, const uint8_t *src, ptrdiff_t src_stride,  \
++                            const int16_t *src2, int height, int denom, int wx0, int wx1, int ox,          \
++                            intptr_t mx, intptr_t my, int width)                                           \
++{                                                                                                          \
++    const int log2_wd     = denom + PIXEL_SHIFT;                                                           \
++    const Weights weights = {                                                                              \
++        .src    = wx1,                                                                                     \
++        .src2   = wx0,                                                                                     \
++        .offset = vdupq_n_s32((ox * (1 << (BIT_DEPTH - 8)) + 1) * (1 << log2_wd)),                         \
++        .shift  = vdupq_n_s32(-(log2_wd + 1)),                                                             \
++    };                                                                                                     \
++                                                                                                           \
++    predict(dst, dst_stride, src, src_stride, src2, height, width,                                         \
++            ff_hevc_##type##_filters[mx], ff_hevc_##type##_filters[my],                                    \
++            taps, horizontal, vertical, OUTPUT_BI_W, &weights);                                            \
++}
++
++#define DEFINE_FILTERED(name, type, taps, horizontal, vertical)                                            \
++DEFINE_PREDICTION(name, type, taps, horizontal, vertical)                                                  \
++                                                                                                           \
++static void put_uni_##name(uint8_t *dst, ptrdiff_t dst_stride, const uint8_t *src, ptrdiff_t src_stride,   \
++                           int height, intptr_t mx, intptr_t my, int width)                                \
++{                                                                                                          \
++    predict(dst, dst_stride, src, src_stride, (const int16_t *)src, height, width,                         \
++            ff_hevc_##type##_filters[mx], ff_hevc_##type##_filters[my],                                    \
++            taps, horizontal, vertical, OUTPUT_UNI, NULL);                                                 \
++}
++
++DEFINE_PREDICTION(pixels, qpel, 0, 0, 0)
++DEFINE_FILTERED(qpel_h,  qpel, 8, 1, 0)
++DEFINE_FILTERED(qpel_v,  qpel, 8, 0, 1)
++DEFINE_FILTERED(qpel_hv, qpel, 8, 1, 1)
++DEFINE_FILTERED(epel_h,  epel, 4, 1, 0)
++DEFINE_FILTERED(epel_v,  epel, 4, 0, 1)
++DEFINE_FILTERED(epel_hv, epel, 4, 1, 1)
++
++static av_always_inline void add_band_offsets(int16_t *dst, const int16_t *src, int8x16x2_t offsets, int count)
++{
++    const int16x8_t value = load(src, count);
++    const uint8x8_t band  = vshrn_n_u16(vreinterpretq_u16_s16(value), BAND_SHIFT);
++
++    store(dst, clip_pixels(vaddw_s8(value, vqtbl2_s8(offsets, band))), count);
++}
++
++static void sao_band_filter(uint8_t *_dst, const uint8_t *_src, ptrdiff_t dst_stride, ptrdiff_t src_stride,
++                            const int16_t *sao_offset_val, int sao_left_class, int width, int height)
++{
++    int16_t *dst       = (int16_t *)_dst;
++    const int16_t *src = (const int16_t *)_src;
++    int8_t offset_table[BANDS] = { 0 };
++    int8x16x2_t offsets;
++
++    dst_stride /= (ptrdiff_t)sizeof(*dst);
++    src_stride /= (ptrdiff_t)sizeof(*src);
++    for (int k = 0; k < 4; k++)
++        offset_table[(k + sao_left_class) & (BANDS - 1)] = sao_offset_val[k + 1];
++    offsets.val[0] = vld1q_s8(offset_table);
++    offsets.val[1] = vld1q_s8(offset_table + 16);
++
++    for (int y = 0; y < height; y++) {
++        int x = 0;
++
++        for (; x + 8 <= width; x += 8)
++            add_band_offsets(dst + x, src + x, offsets, 8);
++        if (width & 4) {
++            add_band_offsets(dst + x, src + x, offsets, 4);
++            x += 4;
++        }
++        if (width & 2)
++            add_band_offsets(dst + x, src + x, offsets, 2);
++        dst += dst_stride;
++        src += src_stride;
++    }
++}
++
++static av_always_inline int16x4x4_t inverse_dst(int16x4x4_t in, int shift)
++{
++    static const int16_t factors[4] = { 29, 55, 74, 84 };
++    const int16x4_t factor   = vld1_s16(factors);
++    const int32x4_t rounding = vdupq_n_s32(-shift);
++    const int32x4_t middle   = vmull_lane_s16(in.val[1], factor, 2);
++    int32x4_t out0 = vmlal_lane_s16(middle, in.val[0], factor, 0);
++    int32x4_t out1 = vmlal_lane_s16(middle, in.val[0], factor, 1);
++    int32x4_t out2 = vmull_lane_s16(in.val[0], factor, 2);
++    int32x4_t out3 = vmlsl_lane_s16(vmull_lane_s16(in.val[0], factor, 3), in.val[1], factor, 2);
++
++    out0 = vmlal_lane_s16(vmlal_lane_s16(out0, in.val[2], factor, 3), in.val[3], factor, 1);
++    out1 = vmlsl_lane_s16(vmlsl_lane_s16(out1, in.val[2], factor, 0), in.val[3], factor, 3);
++    out2 = vmlal_lane_s16(vmlsl_lane_s16(out2, in.val[2], factor, 2), in.val[3], factor, 2);
++    out3 = vmlsl_lane_s16(vmlal_lane_s16(out3, in.val[2], factor, 1), in.val[3], factor, 0);
++
++    return (int16x4x4_t) { {
++        vqmovn_s32(vrshlq_s32(out0, rounding)),
++        vqmovn_s32(vrshlq_s32(out1, rounding)),
++        vqmovn_s32(vrshlq_s32(out2, rounding)),
++        vqmovn_s32(vrshlq_s32(out3, rounding)),
++    } };
++}
++
++static void transform_4x4_luma(int16_t *coeffs)
++{
++    int16x4x4_t block = { {
++        vld1_s16(coeffs), vld1_s16(coeffs + 4), vld1_s16(coeffs + 8), vld1_s16(coeffs + 12),
++    } };
++
++    block = inverse_dst(block, 7);
++    block = inverse_dst(transpose_4x4(block), 20 - BIT_DEPTH);
++    vst4_s16(coeffs, block);
++}
++
++#define ASSIGN_PREDICTION(type, vertical, horizontal, name)                       \
++    do {                                                                          \
++        c->put_hevc_##type[i][vertical][horizontal]         = put_##name;         \
++        c->put_hevc_##type##_bi[i][vertical][horizontal]    = put_bi_##name;      \
++        c->put_hevc_##type##_uni_w[i][vertical][horizontal] = put_uni_w_##name;   \
++        c->put_hevc_##type##_bi_w[i][vertical][horizontal]  = put_bi_w_##name;    \
++    } while (0)
++
++#define ASSIGN_FILTERED(type, vertical, horizontal, name)                         \
++    do {                                                                          \
++        ASSIGN_PREDICTION(type, vertical, horizontal, name);                      \
++        c->put_hevc_##type##_uni[i][vertical][horizontal] = put_uni_##name;       \
++    } while (0)
++
++av_cold void ff_hevc_dsp_init_10_neon(HEVCDSPContext *c)
++{
++    c->transform_4x4_luma = transform_4x4_luma;
++    for (int i = 0; i < 5; i++)
++        c->sao_band_filter[i] = sao_band_filter;
++
++    for (int i = 0; i < 10; i++) {
++        ASSIGN_PREDICTION(qpel, 0, 0, pixels);
++        ASSIGN_FILTERED(qpel, 0, 1, qpel_h);
++        ASSIGN_FILTERED(qpel, 1, 0, qpel_v);
++        ASSIGN_FILTERED(qpel, 1, 1, qpel_hv);
++        ASSIGN_PREDICTION(epel, 0, 0, pixels);
++        ASSIGN_FILTERED(epel, 0, 1, epel_h);
++        ASSIGN_FILTERED(epel, 1, 0, epel_v);
++        ASSIGN_FILTERED(epel, 1, 1, epel_hv);
++    }
++}
+--- a/libavcodec/aarch64/hevcdsp_init_aarch64.c
++++ b/libavcodec/aarch64/hevcdsp_init_aarch64.c
+@@ -343,6 +343,8 @@
+         c->sao_edge_filter[2]          =
+         c->sao_edge_filter[3]          =
+         c->sao_edge_filter[4]          = ff_hevc_sao_edge_filter_16x16_10_neon;
++
++        ff_hevc_dsp_init_10_neon(c);
+     }
+     if (bit_depth == 12) {
+         c->hevc_h_loop_filter_luma     = ff_hevc_h_loop_filter_luma_12_neon;
+--- a/libavcodec/aarch64/hevcpred_10_neon.c
++++ b/libavcodec/aarch64/hevcpred_10_neon.c
+@@ -0,0 +1,272 @@
++#include <stddef.h>
++#include <string.h>
++
++#include "libavutil/common.h"
++#include "libavcodec/hevc/pred.h"
++#include "hevc_10_neon.h"
++
++#define MAX_SIZE            32
++#define FIRST_VERTICAL_MODE 18
++
++static const int8_t angles[33] = {
++     32,  26,  21,  17,  13,   9,  5,  2, 0, -2, -5, -9, -13, -17, -21, -26, -32,
++    -26, -21, -17, -13,  -9,  -5, -2,  0, 2,  5,  9, 13,  17,  21,  26,  32,
++};
++
++static const int16_t inverse_angles[15] = {
++    -4096, -1638, -910, -630, -482, -390, -315, -256, -315, -390, -482, -630, -910, -1638, -4096,
++};
++
++static const int16_t first_weights[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
++
++static av_always_inline void smooth_edge(int16_t *dst, const int16_t *src, int length)
++{
++    for (int i = 0; i < length; i += 8) {
++        const int16x8_t neighbours = vaddq_s16(vld1q_s16(src + i - 1), vld1q_s16(src + i + 1));
++
++        vst1q_s16(dst + i, vrshrq_n_s16(vaddq_s16(neighbours, vshlq_n_s16(vld1q_s16(src + i), 1)), 2));
++    }
++    dst[length - 1] = src[length - 1];
++}
++
++static void ref_filter_3tap(uint8_t *_filtered_left, uint8_t *_filtered_top,
++                            const uint8_t *_left, const uint8_t *_top, int size)
++{
++    int16_t *filtered_left = (int16_t *)_filtered_left;
++    int16_t *filtered_top  = (int16_t *)_filtered_top;
++    const int16_t *left    = (const int16_t *)_left;
++    const int16_t *top     = (const int16_t *)_top;
++
++    smooth_edge(filtered_left, left, 2 * size);
++    smooth_edge(filtered_top, top, 2 * size);
++    filtered_left[-1] = filtered_top[-1] = (left[0] + 2 * left[-1] + top[0] + 2) >> 2;
++}
++
++static av_always_inline void blend_edge(uint16_t *dst, int first, int last)
++{
++    uint16x8_t weights = vreinterpretq_u16_s16(vld1q_s16(first_weights));
++
++    for (int i = 0; i < 2 * MAX_SIZE; i += 8) {
++        vst1q_u16(dst + i, vshrq_n_u16(vmlaq_n_u16(vdupq_n_u16(64 * first + 32), weights, last - first), 6));
++        weights = vaddq_u16(weights, vdupq_n_u16(8));
++    }
++}
++
++static void ref_filter_strong(uint8_t *_filtered_top, uint8_t *_left, const uint8_t *_top)
++{
++    uint16_t *filtered_top = (uint16_t *)_filtered_top;
++    uint16_t *left         = (uint16_t *)_left;
++    const uint16_t *top    = (const uint16_t *)_top;
++
++    filtered_top[-1] = top[-1];
++    blend_edge(filtered_top, top[-1], top[2 * MAX_SIZE - 1]);
++    blend_edge(left, left[-1], left[2 * MAX_SIZE - 1]);
++}
++
++static av_always_inline void pred_planar(uint8_t *_dst, const uint8_t *_top, const uint8_t *_left,
++                                         ptrdiff_t stride, int log2_size)
++{
++    int16_t *dst          = (int16_t *)_dst;
++    const int16_t *top    = (const int16_t *)_top;
++    const int16_t *left   = (const int16_t *)_left;
++    const int size        = 1 << log2_size;
++    const int count       = FFMIN(size, 8);
++    const int right       = top[size];
++    const int bottom      = left[size];
++    const int16x8_t shift = vdupq_n_s16(-(log2_size + 1));
++    int16x8_t weights     = vld1q_s16(first_weights);
++
++    for (int x = 0; x < size; x += count) {
++        const int16x8_t above        = load(top + x, count);
++        const int16x8_t left_weights = vsubq_s16(vdupq_n_s16(size), weights);
++        const int16x8_t step         = vsubq_s16(vdupq_n_s16(bottom), above);
++        int16x8_t sum = vmlaq_n_s16(vdupq_n_s16(bottom + size), above, size - 1);
++
++        sum = vmlaq_n_s16(sum, weights, right);
++        for (int y = 0; y < size; y++) {
++            const uint16x8_t value = vreinterpretq_u16_s16(vmlaq_n_s16(sum, left_weights, left[y]));
++
++            store(dst + y * stride + x, vreinterpretq_s16_u16(vshlq_u16(value, shift)), count);
++            sum = vaddq_s16(sum, step);
++        }
++        weights = vaddq_s16(weights, vdupq_n_s16(8));
++    }
++}
++
++static av_always_inline void fill_dc(uint8_t *_dst, const uint8_t *_top, const uint8_t *_left,
++                                     ptrdiff_t stride, int log2_size, int c_idx)
++{
++    int16_t *dst        = (int16_t *)_dst;
++    const int16_t *top  = (const int16_t *)_top;
++    const int16_t *left = (const int16_t *)_left;
++    const int size      = 1 << log2_size;
++    const int count     = FFMIN(size, 8);
++    int dc              = size;
++
++    for (int i = 0; i < size; i++)
++        dc += left[i] + top[i];
++    dc >>= log2_size + 1;
++
++    for (int y = 0; y < size; y++)
++        for (int x = 0; x < size; x += count)
++            store(dst + y * stride + x, vdupq_n_s16(dc), count);
++
++    if (c_idx == 0 && size < 32) {
++        for (int x = 0; x < size; x += count)
++            store(dst + x, vshrq_n_s16(vaddq_s16(load(top + x, count), vdupq_n_s16(3 * dc + 2)), 2), count);
++        for (int y = 1; y < size; y++)
++            dst[y * stride] = (left[y] + 3 * dc + 2) >> 2;
++        dst[0] = (left[0] + 2 * dc + top[0] + 2) >> 2;
++    }
++}
++
++static void pred_dc(uint8_t *dst, const uint8_t *top, const uint8_t *left,
++                    ptrdiff_t stride, int log2_size, int c_idx)
++{
++    switch (log2_size) {
++    case 2:
++        fill_dc(dst, top, left, stride, 2, c_idx);
++        break;
++    case 3:
++        fill_dc(dst, top, left, stride, 3, c_idx);
++        break;
++    case 4:
++        fill_dc(dst, top, left, stride, 4, c_idx);
++        break;
++    default:
++        fill_dc(dst, top, left, stride, 5, c_idx);
++        break;
++    }
++}
++
++static av_always_inline void predict_along(int16_t *dst, ptrdiff_t stride, const int16_t *edge,
++                                           const int16_t *side, int c_idx, int mode, int size)
++{
++    int16_t extended[2 * MAX_SIZE + 1];
++    const int16_t *ref = edge - 1;
++    const int angle    = angles[mode - 2];
++    const int last     = (size * angle) >> 5;
++    const int count    = FFMIN(size, 8);
++
++    if (last < -1) {
++        int16_t *start = extended + size;
++
++        memcpy(start, ref, (size + 1) * sizeof(*start));
++        for (int i = last; i < 0; i++)
++            start[i] = side[-1 + ((i * inverse_angles[mode - 11] + 128) >> 8)];
++        ref = start;
++    }
++
++    for (int y = 0; y < size; y++) {
++        const int position = (y + 1) * angle;
++        const int fraction = position & 31;
++        const int16_t *src = ref + (position >> 5) + 1;
++
++        for (int x = 0; x < size; x += count) {
++            int16x8_t value = load(src + x, count);
++
++            if (fraction) {
++                value = vmulq_n_s16(value, 32 - fraction);
++                value = vrshrq_n_s16(vmlaq_n_s16(value, load(src + x + 1, count), fraction), 5);
++            }
++            store(dst + y * stride + x, value, count);
++        }
++    }
++
++    if (angle == 0 && c_idx == 0 && size < 32)
++        for (int y = 0; y < size; y++)
++            dst[y * stride] = av_clip_uintp2(edge[0] + ((side[y] - side[-1]) >> 1), BIT_DEPTH);
++}
++
++static av_always_inline void copy_transposed_8x8(int16_t *dst, ptrdiff_t dst_stride,
++                                                 const int16_t *src, ptrdiff_t src_stride)
++{
++    int32x4_t pairs[8];
++    int64x2_t quads[8];
++
++    for (int i = 0; i < 8; i += 2) {
++        const int16x8_t row  = vld1q_s16(src + i * src_stride);
++        const int16x8_t next = vld1q_s16(src + (i + 1) * src_stride);
++
++        pairs[i]     = vreinterpretq_s32_s16(vtrn1q_s16(row, next));
++        pairs[i + 1] = vreinterpretq_s32_s16(vtrn2q_s16(row, next));
++    }
++    for (int i = 0; i < 8; i += 4) {
++        for (int j = i; j < i + 2; j++) {
++            quads[j]     = vreinterpretq_s64_s32(vtrn1q_s32(pairs[j], pairs[j + 2]));
++            quads[j + 2] = vreinterpretq_s64_s32(vtrn2q_s32(pairs[j], pairs[j + 2]));
++        }
++    }
++    for (int i = 0; i < 4; i++) {
++        vst1q_s16(dst + i * dst_stride, vreinterpretq_s16_s64(vtrn1q_s64(quads[i], quads[i + 4])));
++        vst1q_s16(dst + (i + 4) * dst_stride, vreinterpretq_s16_s64(vtrn2q_s64(quads[i], quads[i + 4])));
++    }
++}
++
++static av_always_inline void copy_transposed(int16_t *dst, ptrdiff_t stride, const int16_t *src, int size)
++{
++    if (size == 4) {
++        const int16x4x4_t rows = transpose_4x4((int16x4x4_t) { {
++            vld1_s16(src), vld1_s16(src + 4), vld1_s16(src + 8), vld1_s16(src + 12),
++        } });
++
++        for (int y = 0; y < 4; y++)
++            vst1_s16(dst + y * stride, rows.val[y]);
++        return;
++    }
++    for (int y = 0; y < size; y += 8)
++        for (int x = 0; x < size; x += 8)
++            copy_transposed_8x8(dst + y * stride + x, stride, src + x * size + y, size);
++}
++
++static av_always_inline void pred_angular(uint8_t *_dst, const uint8_t *_top, const uint8_t *_left,
++                                          ptrdiff_t stride, int c_idx, int mode, int size)
++{
++    int16_t *dst        = (int16_t *)_dst;
++    const int16_t *top  = (const int16_t *)_top;
++    const int16_t *left = (const int16_t *)_left;
++
++    if (mode >= FIRST_VERTICAL_MODE) {
++        predict_along(dst, stride, top, left, c_idx, mode, size);
++    } else {
++        int16_t block[MAX_SIZE * MAX_SIZE];
++
++        predict_along(block, size, left, top, c_idx, mode, size);
++        copy_transposed(dst, stride, block, size);
++    }
++}
++
++#define DEFINE_PREDICTION(log2_size)                                                               \
++static void pred_planar_##log2_size(uint8_t *dst, const uint8_t *top, const uint8_t *left,         \
++                                    ptrdiff_t stride)                                              \
++{                                                                                                  \
++    pred_planar(dst, top, left, stride, log2_size);                                                \
++}                                                                                                  \
++                                                                                                   \
++static void pred_angular_##log2_size(uint8_t *dst, const uint8_t *top, const uint8_t *left,        \
++                                     ptrdiff_t stride, int c_idx, int mode)                        \
++{                                                                                                  \
++    pred_angular(dst, top, left, stride, c_idx, mode, 1 << log2_size);                             \
++}
++
++DEFINE_PREDICTION(2)
++DEFINE_PREDICTION(3)
++DEFINE_PREDICTION(4)
++DEFINE_PREDICTION(5)
++
++av_cold void ff_hevc_pred_init_10_neon(HEVCPredContext *hpc)
++{
++    hpc->pred_dc            = pred_dc;
++    hpc->pred_planar[0]     = pred_planar_2;
++    hpc->pred_planar[1]     = pred_planar_3;
++    hpc->pred_planar[2]     = pred_planar_4;
++    hpc->pred_planar[3]     = pred_planar_5;
++    hpc->pred_angular[0]    = pred_angular_2;
++    hpc->pred_angular[1]    = pred_angular_3;
++    hpc->pred_angular[2]    = pred_angular_4;
++    hpc->pred_angular[3]    = pred_angular_5;
++    hpc->ref_filter_3tap[0] = ref_filter_3tap;
++    hpc->ref_filter_3tap[1] = ref_filter_3tap;
++    hpc->ref_filter_3tap[2] = ref_filter_3tap;
++    hpc->ref_filter_strong  = ref_filter_strong;
++}
+--- a/libavcodec/aarch64/hevcpred_init_aarch64.c
++++ b/libavcodec/aarch64/hevcpred_init_aarch64.c
+@@ -143,4 +143,6 @@
+         hpc->pred_angular[2] = pred_angular_2_neon;
+         hpc->pred_angular[3] = pred_angular_3_neon;
+     }
++    if (bit_depth == 10)
++        ff_hevc_pred_init_10_neon(hpc);
+ }
+--- a/libavcodec/hevc/dsp.h
++++ b/libavcodec/hevc/dsp.h
+@@ -131,6 +131,7 @@
+ extern const int8_t ff_hevc_qpel_filters[4][16];
+ 
+ void ff_hevc_dsp_init_aarch64(HEVCDSPContext *c, const int bit_depth);
++void ff_hevc_dsp_init_10_neon(HEVCDSPContext *c);
+ void ff_hevc_dsp_init_arm(HEVCDSPContext *c, const int bit_depth);
+ void ff_hevc_dsp_init_ppc(HEVCDSPContext *c, const int bit_depth);
+ void ff_hevc_dsp_init_riscv(HEVCDSPContext *c, const int bit_depth);
+--- a/libavcodec/hevc/pred.h
++++ b/libavcodec/hevc/pred.h
+@@ -51,6 +51,7 @@
+ void ff_hevc_pred_init(HEVCPredContext *hpc, int bit_depth);
+ void ff_hevc_pred_init_mips(HEVCPredContext *hpc, int bit_depth);
+ void ff_hevc_pred_init_aarch64(HEVCPredContext *hpc, int bit_depth);
++void ff_hevc_pred_init_10_neon(HEVCPredContext *hpc);
+ void ff_hevc_pred_init_x86(HEVCPredContext *hpc, int bit_depth);
+ 
+ /* C angular prediction fallbacks (non-static for arch-specific partial override) */

@@ -18,7 +18,7 @@ use crate::queue::PacketItem;
 use crate::shared::{Shared, TrackRequest};
 use crate::status::{ChapterEntry, PlayerState, TrackEntry};
 use crate::subtitles::SubMode;
-use crate::video::{VideoParams, report_backend, run_video_decoder};
+use crate::video::{VideoParams, adopt_backend, run_video_decoder};
 
 pub(crate) fn stream_rotation(stream: &sys::AVStream) -> i32 {
     unsafe {
@@ -41,10 +41,6 @@ pub(crate) fn stream_rotation(stream: &sys::AVStream) -> i32 {
 
 fn stream_kind_is(stream: &sys::AVStream, kind: sys::AVMediaType) -> bool {
     !stream.codecpar.is_null() && unsafe { (*stream.codecpar).codec_type } == kind
-}
-
-fn decoder_threads() -> i32 {
-    thread::available_parallelism().map(|n| n.get().min(16) as i32).unwrap_or(4)
 }
 
 fn dict_value(dict: *const sys::AVDictionary, key: &std::ffi::CStr) -> Option<String> {
@@ -433,7 +429,6 @@ pub fn run_demuxer(
             };
         }
         let stream_info = VideoStreamInfo { params: params_copy, time_base: stream.time_base, frame_rate };
-        let threads = decoder_threads();
         let hardware_backend = if dovi_reshape {
             log::info!("Dolby Vision profile {} needs reshaping, decoding in software", dovi.map(|c| c.profile).unwrap_or(0));
             None
@@ -445,7 +440,7 @@ pub fn run_demuxer(
         };
         let backend: Box<dyn VideoBackend> = match hardware_backend {
             Some(backend) => backend,
-            None => match SoftwareBackend::open(&stream_info, threads) {
+            None => match SoftwareBackend::open(&stream_info, shared.pictures.clone()) {
                 Ok(backend) => Box::new(backend),
                 Err(error) => {
                     shared.fail(error);
@@ -453,7 +448,7 @@ pub fn run_demuxer(
                 }
             },
         };
-        report_backend(&shared, backend.as_ref());
+        adopt_backend(&shared, backend.as_ref());
         let params = VideoParams {
             start_us: input.start_time_us(),
             frame_duration_us: frame_rate.map(|fps| (1_000_000.0 / fps) as i64).unwrap_or(40_000),
@@ -461,7 +456,6 @@ pub fn run_demuxer(
             sample_aspect: sar,
             color: if dovi_reshape { ColorInfo::from_params(par).with_dovi_reshape() } else { ColorInfo::from_params(par) },
             stream: stream_info,
-            threads,
             field_order: par.field_order,
             hardware: if dovi_reshape { None } else { hardware },
         };

@@ -463,6 +463,8 @@
     <string name="settings_about_app_clint_browser_summary">Лёгкий браузер с ADM, блокировкой рекламы, захватом медиа и поддержкой нескольких профилей.</string>
     <string name="settings_about_lib_ffmpeg_usage">Открывает и декодирует почти любые форматы видео и аудио.</string>
     <string name="settings_about_lib_dav1d_usage">Быстрое декодирование видео AV1.</string>
+    <string name="settings_about_lib_ravu_usage">Увеличивает видео с помощью обученных фильтров.</string>
+    <string name="settings_about_lib_anime4k_usage">Увеличивает аниме с помощью небольшой нейросети.</string>
     <string name="settings_about_lib_jni_usage">Связывает движок Lucky на Rust с Android.</string>
     <string name="settings_about_lib_ash_usage">Отрисовка видео через Vulkan.</string>
     <string name="settings_about_lib_glow_usage">Отрисовка видео через OpenGL ES.</string>
@@ -664,6 +666,12 @@
     <string name="settings_player_subtitle_box_color">Цвет подложки</string>
     <string name="settings_player_subtitle_box_opacity">Непрозрачность подложки</string>
     <string name="settings_player_subtitle_line_spacing">Межстрочный интервал</string>
+    <string name="settings_player_subtitle_dark_dim">Приглушать в тёмных сценах</string>
+    <string name="settings_player_subtitle_dark_dim_summary">Снижает яркость субтитров, когда картинка темнеет, чтобы они не слепили</string>
+    <string name="settings_player_subtitle_dark_dim_strength">Сила приглушения</string>
+    <string name="settings_player_subtitle_dark_dim_gentle">Слабо</string>
+    <string name="settings_player_subtitle_dark_dim_balanced">Средне</string>
+    <string name="settings_player_subtitle_dark_dim_strong">Сильно</string>
     <string name="settings_player_subtitle_color">Цвет текста</string>
     <string name="settings_player_subtitle_edge">Стиль текста</string>
     <string name="settings_player_subtitle_libass">Отображать текстовые субтитры через libass</string>
@@ -861,6 +869,8 @@
     <string name="scaler_ewa_lanczos_sharp_detail">Более чёткий EWA Ланцош, любимый выбор для HD на больших экранах. Ресурсоёмкий</string>
     <string name="scaler_ewa_lanczos4">EWA Ланцош 4 Sharpest</string>
     <string name="scaler_ewa_lanczos4_detail">Максимум деталей, сильнее всего нагружает GPU</string>
+    <string name="scaler_ravu_lite_detail">Восстанавливает тонкие контуры в фильмах и сериалах</string>
+    <string name="scaler_anime4k_detail">Делает линии в аниме и мультфильмах чёткими и чистыми</string>
     <string name="scaler_recommended">%1$s. Рекомендуется</string>
     <string name="settings_antiring">Подавление ореолов</string>
     <string name="settings_antiring_note">Убирает светлые и тёмные ореолы, которые чёткие фильтры оставляют по краям. Чем выше, тем чище, но немного мягче.</string>
@@ -869,7 +879,7 @@
     <string name="settings_auto_quality">Автоматическое качество</string>
     <string name="settings_auto_quality_summary">Переключается на более лёгкий фильтр, когда GPU не справляется, и возвращается, когда может</string>
     <string name="settings_fast_decode">Быстрое декодирование при отставании</string>
-    <string name="settings_fast_decode_summary">Если программное декодирование отстаёт, пропускает деблокирующий фильтр, пока воспроизведение не догонит</string>
+    <string name="settings_fast_decode_summary">Если программное декодирование отстаёт, снижает качество изображения и немного замедляет воспроизведение, пока не догонит</string>
     <string name="stats_fast_decode_active">Включено, догоняет</string>
     <string name="settings_deinterlace">Деинтерлейсинг</string>
     <string name="settings_deinterlace_note">На DVD, записях с ТВ и трансляциях в 1080i вокруг движущихся объектов могут появляться зубчатые «гребёнки». Деинтерлейсинг их сглаживает, когда видео декодируется программно. Аппаратные декодеры обычно справляются с этим сами.</string>
@@ -885,10 +895,15 @@
     <string name="scaling_now_down">%1$s · уменьшение</string>
     <string name="scaling_now_none">Нет, видео совпадает с экраном</string>
     <string name="stats_quality_lowered">Снижено с %1$s для плавного воспроизведения</string>
+    <string name="stats_upscaler_large_video">Не применяется к видео выше 1440p</string>
+    <string name="stats_upscaler_unsupported">Не удалось запустить на этом GPU</string>
     <string name="scaler_tier_light">Лёгкие</string>
     <string name="scaler_tier_medium">Средние</string>
     <string name="scaler_tier_heavy">Тяжёлые</string>
     <string name="scaler_tier_very_heavy">Очень тяжёлые</string>
+    <string name="scaler_tier_learned">ИИ</string>
+    <string name="scaler_tier_learned_note">Сильно нагружают GPU. Работают с видео до 1440p. Для видео крупнее Lucky использует бикубическое масштабирование.</string>
+    <string name="scaler_learned">Использует машинное обучение</string>
     <string name="scaler_detail">%1$s · %2$s</string>
     <string name="settings_reset_learned">Сбросить изученные пределы</string>
     <string name="settings_reset_learned_summary">Автоматическое качество запоминает, какую фильтрацию выдерживает ваш GPU. Сбросьте после обновления системы или если воспроизведение кажется слишком осторожным.</string>
@@ -1335,7 +1350,7 @@
         <item>строка состояния, панель навигации, полный экран, иммерсивный, скрыть, панели</item>
         <item>декодер, декодирование, аппаратное, программное, mediacodec, кодек, запасной, gpu</item>
         <item>рендерер, рендеринг, opengl, vulkan, графика, gpu</item>
-        <item>масштабирование, масштаб, увеличение, уменьшение, резкость, разрешение, фильтр, lanczos, bilinear</item>
+        <item>масштабирование, масштаб, увеличение, уменьшение, резкость, разрешение, фильтр, lanczos, bilinear, ии, искусственный интеллект, машинное обучение, нейросеть, сверхразрешение, ravu, anime4k, аниме</item>
         <item>плавность, плавное, движение, интерполяция, fps, частота кадров, обновление, герцы</item>
         <item>hdr, hdr10, dolby vision, тональная компрессия, тон-маппинг, sdr, яркость, гамма, широкий охват</item>
         <item>калибровка, калибровать, гамма, уровень чёрного, уровень белого, экран, дисплей</item>
@@ -1345,7 +1360,7 @@
         <item>passthrough, битстрим, bitstream, dts, atmos, hdmi, ресивер, spdif, объёмный звук</item>
         <item>каналы, стерео, моно, баланс, даунмикс, объёмный</item>
         <item>нормализация, нормализовать, громкость, replaygain, уровень</item>
-        <item>субтитры, титры, cc, srt, ass, libass, шрифт, текст, фон, подложка, контур, тень, интервал, гарнитура</item>
+        <item>субтитры, титры, cc, srt, ass, libass, шрифт, текст, фон, подложка, контур, тень, интервал, гарнитура, приглушить, тёмная сцена, слепит, яркость</item>
         <item>жесты, свайп, касание, двойное касание, щипок, масштаб, удержание, перемотка, клавиатура, горячие клавиши, клавиши, кнопки громкости, два пальца</item>
         <item>управление, кнопки, таймаут, оверлей, часы, осталось, быстрые</item>
         <item>ориентация, поворот, повернуть, альбомная, книжная, автоповорот</item>

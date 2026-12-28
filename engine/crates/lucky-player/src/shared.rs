@@ -2,7 +2,7 @@ use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU8, AtomicU32, AtomicU64, O
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use lucky_ass::SubtitleStyle;
-use lucky_ffmpeg::{Attachment, MediaInfo};
+use lucky_ffmpeg::{Attachment, MediaInfo, PictureSource};
 
 use crate::ass::AssSlot;
 use crate::clock::Clock;
@@ -36,7 +36,7 @@ const PRELOAD_VIDEO_ITEMS: usize = 180;
 const PRELOAD_AUDIO_BYTES: usize = 1024 * 1024;
 const PRELOAD_AUDIO_ITEMS: usize = 600;
 const MAX_QUEUED_STEPS: u32 = 8;
-const NO_PTS: i64 = i64::MIN;
+pub(crate) const NO_PTS: i64 = i64::MIN;
 const NO_LOOP: i64 = -1;
 
 #[derive(Default)]
@@ -64,6 +64,7 @@ pub struct Shared {
     pub video_packets: PacketQueue,
     pub audio_packets: PacketQueue,
     pub video_frames: FrameQueue,
+    pub pictures: Arc<PictureSource>,
     pub audio_master: AtomicBool,
     audio_finished_serial: AtomicU64,
     audio_input_finished_serial: AtomicU64,
@@ -80,6 +81,7 @@ pub struct Shared {
     shown_duration_us: AtomicI64,
     shown_previous_us: AtomicI64,
     pub has_video: AtomicBool,
+    pub visible: AtomicBool,
     pub auto_quality: AtomicBool,
     pub fast_decode: AtomicBool,
     pub software_fallback: AtomicBool,
@@ -119,6 +121,7 @@ impl Shared {
             video_packets: PacketQueue::new(VIDEO_PACKET_BYTES, VIDEO_PACKET_ITEMS),
             audio_packets: PacketQueue::new(AUDIO_PACKET_BYTES, AUDIO_PACKET_ITEMS),
             video_frames: FrameQueue::new(4),
+            pictures: Arc::new(PictureSource::default()),
             audio_master: AtomicBool::new(false),
             audio_finished_serial: AtomicU64::new(u64::MAX),
             audio_input_finished_serial: AtomicU64::new(u64::MAX),
@@ -135,6 +138,7 @@ impl Shared {
             shown_duration_us: AtomicI64::new(0),
             shown_previous_us: AtomicI64::new(NO_PTS),
             has_video: AtomicBool::new(true),
+            visible: AtomicBool::new(false),
             auto_quality: AtomicBool::new(true),
             fast_decode: AtomicBool::new(true),
             software_fallback: AtomicBool::new(true),

@@ -445,6 +445,8 @@
     <string name="settings_about_app_clint_browser_summary">Magaang browser na may ADM, ad blocking, media capture, at suporta sa maraming profile.</string>
     <string name="settings_about_lib_ffmpeg_usage">Nagbubukas at nagde-decode ng halos lahat ng format ng video at audio.</string>
     <string name="settings_about_lib_dav1d_usage">Mabilis na pag-decode ng AV1 na video.</string>
+    <string name="settings_about_lib_ravu_usage">Nag-a-upscale ng video gamit ang mga sinanay na filter.</string>
+    <string name="settings_about_lib_anime4k_usage">Nag-a-upscale ng anime gamit ang maliit na neural network.</string>
     <string name="settings_about_lib_jni_usage">Ikinokonekta ang Rust engine ng Lucky sa Android.</string>
     <string name="settings_about_lib_ash_usage">Nagpapakita ng video gamit ang Vulkan.</string>
     <string name="settings_about_lib_glow_usage">Nagpapakita ng video gamit ang OpenGL ES.</string>
@@ -646,6 +648,12 @@
     <string name="settings_player_subtitle_box_color">Kulay ng kahon</string>
     <string name="settings_player_subtitle_box_opacity">Opacity ng kahon</string>
     <string name="settings_player_subtitle_line_spacing">Espasyo ng linya</string>
+    <string name="settings_player_subtitle_dark_dim">I-dim sa madidilim na eksena</string>
+    <string name="settings_player_subtitle_dark_dim_summary">Hinihinaan ang liwanag ng subtitle kapag dumilim ang eksena para hindi ito nakakasilaw</string>
+    <string name="settings_player_subtitle_dark_dim_strength">Lakas ng pag-dim</string>
+    <string name="settings_player_subtitle_dark_dim_gentle">Banayad</string>
+    <string name="settings_player_subtitle_dark_dim_balanced">Katamtaman</string>
+    <string name="settings_player_subtitle_dark_dim_strong">Malakas</string>
     <string name="settings_player_subtitle_color">Kulay ng text</string>
     <string name="settings_player_subtitle_edge">Estilo ng text</string>
     <string name="settings_player_subtitle_libass">I-render ang text subtitles gamit ang libass</string>
@@ -839,6 +847,8 @@
     <string name="scaler_ewa_lanczos_sharp_detail">Mas matalas na EWA Lanczos, paborito para sa HD sa malalaking screen. Mabigat</string>
     <string name="scaler_ewa_lanczos4">EWA Lanczos 4 Sharpest</string>
     <string name="scaler_ewa_lanczos4_detail">Pinakamaraming detalye, pinakamaraming GPU ang gamit</string>
+    <string name="scaler_ravu_lite_detail">Binubuo ulit ang mga pinong gilid sa mga pelikula at palabas</string>
+    <string name="scaler_anime4k_detail">Ginagawang malinis at matalas ang mga linya sa anime at cartoon</string>
     <string name="scaler_recommended">%1$s. Inirerekomenda</string>
     <string name="settings_antiring">Anti-ringing</string>
     <string name="settings_antiring_note">Inaalis ang maliwanag at madilim na halo na puwedeng iwan ng matatalas na filter sa mga gilid. Mas mataas, mas malinis pero medyo mas malambot.</string>
@@ -847,7 +857,7 @@
     <string name="settings_auto_quality">Awtomatikong kalidad</string>
     <string name="settings_auto_quality_summary">Lumilipat sa mas magaang filter kapag hindi kaya ng GPU, at bumabalik kapag kaya na</string>
     <string name="settings_fast_decode">Mabilis na decoding kapag nahuhuli</string>
-    <string name="settings_fast_decode_summary">Kapag nahuhuli ang software decoding, nilalaktawan ang deblocking filter hanggang makahabol ang playback</string>
+    <string name="settings_fast_decode_summary">Kapag nahuhuli ang software decoding, binababaan ang kalidad ng larawan at bahagyang binabagalan ang playback hanggang makahabol</string>
     <string name="stats_fast_decode_active">Naka-on, humahabol</string>
     <string name="settings_deinterlace">Deinterlacing</string>
     <string name="settings_deinterlace_note">Sa mga DVD, TV recording, at 1080i broadcast, puwedeng lumitaw ang mga linyang parang suklay sa paligid ng mga gumagalaw na bagay. Pinapakinis ito ng deinterlacing kapag software ang nagde-decode ng video. Kadalasan, kusa na itong inaasikaso ng mga hardware decoder.</string>
@@ -863,10 +873,15 @@
     <string name="scaling_now_down">%1$s · pinapaliit</string>
     <string name="scaling_now_none">Wala, sakto ang video sa screen mo</string>
     <string name="stats_quality_lowered">Ibinaba mula sa %1$s para manatiling smooth ang playback</string>
+    <string name="stats_upscaler_large_video">Hindi ginagamit kapag lampas 1440p</string>
+    <string name="stats_upscaler_unsupported">Hindi gumana sa GPU na ito</string>
     <string name="scaler_tier_light">Magaan</string>
     <string name="scaler_tier_medium">Katamtaman</string>
     <string name="scaler_tier_heavy">Mabigat</string>
     <string name="scaler_tier_very_heavy">Napakabigat</string>
+    <string name="scaler_tier_learned">AI</string>
+    <string name="scaler_tier_learned_note">Mabigat sa GPU. Gumagana sa mga video na hanggang 1440p. Sa mas malalaki, Bicubic ang gagamitin ng Lucky.</string>
+    <string name="scaler_learned">Gumagamit ng machine learning</string>
     <string name="scaler_detail">%1$s · %2$s</string>
     <string name="settings_reset_learned">I-reset ang natutunang limit</string>
     <string name="settings_reset_learned_summary">Tinatandaan ng awtomatikong kalidad kung gaano karaming filtering ang kaya ng GPU mo. I-reset ito pagkatapos ng system update o kung parang sobrang ingat ang playback.</string>
@@ -1295,7 +1310,7 @@
         <item>status bar, navigation bar, fullscreen, immersive, itago, bar</item>
         <item>decoder, decoding, hardware, software, mediacodec, codec, fallback, gpu</item>
         <item>renderer, rendering, opengl, vulkan, graphics, gpu</item>
-        <item>scaling, upscale, downscale, sharpen, resolution, filter, lanczos, bilinear, linaw, laki</item>
+        <item>scaling, upscale, downscale, sharpen, resolution, filter, lanczos, bilinear, linaw, laki, ai, machine learning, neural, super resolution, ravu, anime4k, anime</item>
         <item>smooth, makinis, galaw, motion, interpolation, fps, frame rate, refresh, hertz</item>
         <item>hdr, hdr10, dolby vision, tone mapping, sdr, liwanag, brightness, gamut, wide color</item>
         <item>calibration, calibrate, gamma, black level, white level, display, screen, ayos ng screen</item>
@@ -1305,7 +1320,7 @@
         <item>passthrough, bitstream, dts, atmos, hdmi, receiver, spdif, surround</item>
         <item>channels, stereo, mono, balance, downmix, surround</item>
         <item>normalize, normalization, loudness, replaygain, level</item>
-        <item>subtitle, subtitles, caption, cc, srt, ass, libass, font, teksto, background, kahon, outline, anino, espasyo ng linya</item>
+        <item>subtitle, subtitles, caption, cc, srt, ass, libass, font, teksto, background, kahon, outline, anino, espasyo ng linya, dim, madilim na eksena, silaw, liwanag</item>
         <item>gestures, swipe, tap, double tap, pinch, zoom, pindutin nang matagal, seek, laktaw, keyboard, shortcut, key, volume button, dalawang daliri</item>
         <item>controls, buttons, button, timeout, overlay, orasan, natitira, quick</item>
         <item>orientation, ikot, rotate, rotation, landscape, portrait, auto rotate</item>

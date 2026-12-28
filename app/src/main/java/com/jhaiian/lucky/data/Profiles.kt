@@ -54,6 +54,8 @@ enum class ProfileField(val key: String, @StringRes val labelRes: Int, val keys:
             ProfileKey(LuckyPrefs.SUBTITLE_BOX_COLOR, ProfileValueType.TEXT, "black"),
             ProfileKey(LuckyPrefs.SUBTITLE_BOX_OPACITY, ProfileValueType.WHOLE, 60),
             ProfileKey(LuckyPrefs.SUBTITLE_LINE_SPACING, ProfileValueType.WHOLE, 0),
+            ProfileKey(LuckyPrefs.SUBTITLE_DARK_DIM, ProfileValueType.FLAG, true),
+            ProfileKey(LuckyPrefs.SUBTITLE_DARK_DIM_STRENGTH, ProfileValueType.WHOLE, 40),
             ProfileKey(LuckyPrefs.SUBTITLE_SYSTEM_STYLE, ProfileValueType.FLAG, false)
         )
     ),

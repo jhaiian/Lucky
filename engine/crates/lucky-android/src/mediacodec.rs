@@ -1,6 +1,7 @@
 use std::collections::VecDeque;
-use std::ffi::{CString, c_void};
+use std::ffi::{CStr, CString, c_void};
 use std::ptr;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
@@ -13,6 +14,7 @@ use crate::ffi::*;
 
 const MAX_IMAGES: i32 = 10;
 const MAX_QUEUED_INPUTS: usize = 6;
+const REDUCED_LONG_SIDE: i32 = 1920;
 
 struct Signal {
     available: Mutex<u32>,
@@ -197,9 +199,115 @@ struct Input {
     pts_us: i64,
 }
 
-pub struct MediaCodecBackend {
+struct DecoderConfig {
+    mime: &'static str,
+    width: i32,
+    height: i32,
+    max_input: i32,
+    frame_rate: Option<i32>,
+    codec_data: Vec<(&'static CStr, Vec<u8>)>,
+}
+
+#[derive(Clone, Copy)]
+struct Attempt {
+    size: (i32, i32),
+    max_size: Option<(i32, i32)>,
+}
+
+fn attempts(width: i32, height: i32) -> Vec<Attempt> {
+    let size = (width, height);
+    let mut attempts = vec![Attempt { size, max_size: None }];
+    let long_side = width.max(height);
+    if long_side <= REDUCED_LONG_SIDE {
+        return attempts;
+    }
+    let reduce = |side: i32| ((side as i64 * REDUCED_LONG_SIDE as i64 / long_side as i64) as i32 & !1).max(16);
+    attempts.push(Attempt { size: (reduce(width), reduce(height)), max_size: Some(size) });
+    attempts
+}
+
+struct Session {
     codec: *mut AMediaCodec,
     reader: Arc<Reader>,
+    name: String,
+}
+
+impl Session {
+    fn start(config: &DecoderConfig, attempt: &Attempt) -> Result<Self, String> {
+        let reader = Arc::new(Reader::new(config.width, config.height)?);
+        let mime = CString::new(config.mime).expect("mime");
+        let (width, height) = attempt.size;
+        unsafe {
+            let codec = AMediaCodec_createDecoderByType(mime.as_ptr());
+            if codec.is_null() {
+                return Err(format!("no decoder for {}", config.mime));
+            }
+            let name = codec_name(codec).unwrap_or_else(|| config.mime.to_string());
+            let session = Self { codec, reader, name };
+            let name = &session.name;
+            if is_software_codec(name) {
+                return Err(format!("{name} is a software decoder"));
+            }
+            let format = AMediaFormat_new();
+            AMediaFormat_setString(format, c"mime".as_ptr(), mime.as_ptr());
+            AMediaFormat_setInt32(format, c"width".as_ptr(), width);
+            AMediaFormat_setInt32(format, c"height".as_ptr(), height);
+            if let Some((max_width, max_height)) = attempt.max_size {
+                AMediaFormat_setInt32(format, c"max-width".as_ptr(), max_width);
+                AMediaFormat_setInt32(format, c"max-height".as_ptr(), max_height);
+            }
+            AMediaFormat_setInt32(format, c"max-input-size".as_ptr(), config.max_input);
+            if let Some(frame_rate) = config.frame_rate {
+                AMediaFormat_setInt32(format, c"frame-rate".as_ptr(), frame_rate);
+            }
+            for (key, data) in &config.codec_data {
+                AMediaFormat_setBuffer(format, key.as_ptr(), data.as_ptr() as *const c_void, data.len());
+            }
+            let status = AMediaCodec_configure(codec, format, session.reader.window, ptr::null_mut(), 0);
+            AMediaFormat_delete(format);
+            if status != AMEDIA_OK {
+                return Err(format!("{name} configure failed at {width}x{height}: {status}"));
+            }
+            let status = AMediaCodec_start(codec);
+            if status != AMEDIA_OK {
+                return Err(format!("{name} start failed at {width}x{height}: {status}"));
+            }
+            log::info!("hardware decoder {name} started for {} at {width}x{height}", config.mime);
+            Ok(session)
+        }
+    }
+
+    fn flush(&self) -> bool {
+        if flush_breaks_output(&self.name) {
+            return false;
+        }
+        let status = unsafe { AMediaCodec_flush(self.codec) };
+        if status != AMEDIA_OK {
+            log::warn!("{} flush failed: {status}", self.name);
+            return false;
+        }
+        self.reader.discard_available();
+        true
+    }
+}
+
+impl Drop for Session {
+    fn drop(&mut self) {
+        unsafe {
+            AMediaCodec_stop(self.codec);
+            AMediaCodec_delete(self.codec);
+        }
+    }
+}
+
+pub struct MediaCodecBackend {
+    config: DecoderConfig,
+    attempt: Attempt,
+    attempt_index: usize,
+    next_attempt: Arc<AtomicUsize>,
+    produced: bool,
+    session: Option<Session>,
+    fed: bool,
     filter: Option<BitstreamFilter>,
     filtered: Packet,
     inputs: VecDeque<Input>,
@@ -256,6 +364,24 @@ fn is_software_codec(name: &str) -> bool {
     lower.starts_with("omx.google.") || lower.starts_with("c2.android.") || lower.starts_with("omx.ffmpeg") || lower.contains(".sw.")
 }
 
+fn flush_breaks_output(name: &str) -> bool {
+    name.to_ascii_lowercase().starts_with("c2.mtk.")
+}
+
+fn codec_data(codec_id: sys::AVCodecID, annexb: &[u8]) -> Vec<(&'static CStr, Vec<u8>)> {
+    let entries = match codec_id {
+        sys::AVCodecID::AV_CODEC_ID_H264 => {
+            let units = start_code_split(annexb);
+            let of_type = |kind: u8| -> Vec<&[u8]> { units.iter().copied().filter(|unit| unit[0] & 0x1f == kind).collect() };
+            vec![(c"csd-0", with_start_code(&of_type(7))), (c"csd-1", with_start_code(&of_type(8)))]
+        }
+        sys::AVCodecID::AV_CODEC_ID_HEVC => vec![(c"csd-0", with_start_code(&start_code_split(annexb)))],
+        sys::AVCodecID::AV_CODEC_ID_MPEG4 | sys::AVCodecID::AV_CODEC_ID_MPEG2VIDEO => vec![(c"csd-0", annexb.to_vec())],
+        _ => Vec::new(),
+    };
+    entries.into_iter().filter(|(_, data)| !data.is_empty()).collect()
+}
+
 struct Plan {
     mime: &'static str,
     filter: Option<&'static str>,
@@ -305,7 +431,7 @@ fn plan(stream: &VideoStreamInfo) -> Result<Plan, String> {
 }
 
 impl MediaCodecBackend {
-    pub fn open(stream: &VideoStreamInfo) -> Result<Self, String> {
+    fn open(stream: &VideoStreamInfo, next_attempt: &Arc<AtomicUsize>) -> Result<Self, String> {
         let plan = plan(stream)?;
         let par = stream.params.raw();
         if par.width <= 0 || par.height <= 0 {
@@ -319,75 +445,40 @@ impl MediaCodecBackend {
             Some(filter) => filter.output_extradata().to_vec(),
             None => stream.params.extradata().to_vec(),
         };
-        let reader = Arc::new(Reader::new(par.width, par.height)?);
-        let mime = CString::new(plan.mime).expect("mime");
-        unsafe {
-            let codec = AMediaCodec_createDecoderByType(mime.as_ptr());
-            if codec.is_null() {
-                return Err(format!("no decoder for {}", plan.mime));
-            }
-            let name = codec_name(codec).unwrap_or_else(|| plan.mime.to_string());
-            if is_software_codec(&name) {
-                AMediaCodec_delete(codec);
-                return Err(format!("{name} is a software decoder"));
-            }
-            let format = AMediaFormat_new();
-            AMediaFormat_setString(format, c"mime".as_ptr(), mime.as_ptr());
-            AMediaFormat_setInt32(format, c"width".as_ptr(), par.width);
-            AMediaFormat_setInt32(format, c"height".as_ptr(), par.height);
-            let max_input = (par.width as i64 * par.height as i64 * 3 / 2).clamp(1 << 20, 16 << 20) as i32;
-            AMediaFormat_setInt32(format, c"max-input-size".as_ptr(), max_input);
-            if let Some(fps) = stream.frame_rate {
-                AMediaFormat_setInt32(format, c"frame-rate".as_ptr(), fps.round().max(1.0) as i32);
-            }
-            if !annexb.is_empty() {
-                match par.codec_id {
-                    sys::AVCodecID::AV_CODEC_ID_H264 => {
-                        let units = start_code_split(&annexb);
-                        let sps: Vec<&[u8]> = units.iter().copied().filter(|u| !u.is_empty() && u[0] & 0x1f == 7).collect();
-                        let pps: Vec<&[u8]> = units.iter().copied().filter(|u| !u.is_empty() && u[0] & 0x1f == 8).collect();
-                        if !sps.is_empty() {
-                            let data = with_start_code(&sps);
-                            AMediaFormat_setBuffer(format, c"csd-0".as_ptr(), data.as_ptr() as *const c_void, data.len());
-                        }
-                        if !pps.is_empty() {
-                            let data = with_start_code(&pps);
-                            AMediaFormat_setBuffer(format, c"csd-1".as_ptr(), data.as_ptr() as *const c_void, data.len());
-                        }
-                    }
-                    sys::AVCodecID::AV_CODEC_ID_HEVC => {
-                        let units = start_code_split(&annexb);
-                        if !units.is_empty() {
-                            let data = with_start_code(&units);
-                            AMediaFormat_setBuffer(format, c"csd-0".as_ptr(), data.as_ptr() as *const c_void, data.len());
-                        }
-                    }
-                    sys::AVCodecID::AV_CODEC_ID_MPEG4 | sys::AVCodecID::AV_CODEC_ID_MPEG2VIDEO => {
-                        AMediaFormat_setBuffer(format, c"csd-0".as_ptr(), annexb.as_ptr() as *const c_void, annexb.len());
-                    }
-                    _ => {}
+        let config = DecoderConfig {
+            mime: plan.mime,
+            width: par.width,
+            height: par.height,
+            max_input: (par.width as i64 * par.height as i64 * 3 / 2).clamp(1 << 20, 16 << 20) as i32,
+            frame_rate: stream.frame_rate.map(|fps| fps.round().max(1.0) as i32),
+            codec_data: codec_data(par.codec_id, &annexb),
+        };
+        let filtered = Packet::new().map_err(|e| e.to_string())?;
+        let mut refusal = format!("no setup left to try for {}", plan.mime);
+        let attempts = attempts(par.width, par.height);
+        for (attempt_index, attempt) in attempts.into_iter().enumerate().skip(next_attempt.load(Ordering::Relaxed)) {
+            let session = match Session::start(&config, &attempt) {
+                Ok(session) => session,
+                Err(error) => {
+                    log::info!("{error}");
+                    refusal = error;
+                    continue;
                 }
-            }
-            let status = AMediaCodec_configure(codec, format, reader.window, ptr::null_mut(), 0);
-            AMediaFormat_delete(format);
-            if status != AMEDIA_OK {
-                AMediaCodec_delete(codec);
-                return Err(format!("{name} configure failed: {status}"));
-            }
-            let status = AMediaCodec_start(codec);
-            if status != AMEDIA_OK {
-                AMediaCodec_delete(codec);
-                return Err(format!("{name} start failed: {status}"));
-            }
-            log::info!("hardware decoder {name} started for {}", plan.mime);
-            Ok(Self {
-                codec,
-                reader,
+            };
+            next_attempt.store(attempt_index, Ordering::Relaxed);
+            return Ok(Self {
+                name: session.name.clone(),
+                config,
+                attempt,
+                attempt_index,
+                next_attempt: next_attempt.clone(),
+                produced: false,
+                session: Some(session),
+                fed: false,
                 filter,
-                filtered: Packet::new().map_err(|e| e.to_string())?,
+                filtered,
                 inputs: VecDeque::new(),
                 time_base: stream.time_base,
-                name,
                 end_requested: false,
                 end_queued: false,
                 end_received: false,
@@ -395,8 +486,16 @@ impl MediaCodecBackend {
                 hevc: par.codec_id == sys::AVCodecID::AV_CODEC_ID_HEVC,
                 scenes: VecDeque::new(),
                 scene_nits: 0.0,
-            })
+            });
         }
+        Err(refusal)
+    }
+
+    fn ensure_session(&mut self) -> Result<(), String> {
+        if self.session.is_none() {
+            self.session = Some(Session::start(&self.config, &self.attempt)?);
+        }
+        Ok(())
     }
 
     fn rescale(&self, value: i64) -> i64 {
@@ -457,32 +556,37 @@ impl MediaCodecBackend {
     }
 
     fn feed(&mut self) -> Result<(), String> {
+        let Some(codec) = self.session.as_ref().map(|session| session.codec) else {
+            return Ok(());
+        };
         unsafe {
             while let Some(input) = self.inputs.front() {
-                let index = AMediaCodec_dequeueInputBuffer(self.codec, 0);
+                let index = AMediaCodec_dequeueInputBuffer(codec, 0);
                 if index < 0 {
                     return Ok(());
                 }
+                self.fed = true;
                 let mut capacity = 0usize;
-                let buffer = AMediaCodec_getInputBuffer(self.codec, index as usize, &mut capacity);
+                let buffer = AMediaCodec_getInputBuffer(codec, index as usize, &mut capacity);
                 if buffer.is_null() || capacity < input.data.len() {
                     let needed = input.data.len();
                     let pts = input.pts_us;
-                    AMediaCodec_queueInputBuffer(self.codec, index as usize, 0, 0, pts as u64, 0);
+                    AMediaCodec_queueInputBuffer(codec, index as usize, 0, 0, pts as u64, 0);
                     self.inputs.pop_front();
                     return Err(format!("input buffer too small ({capacity} < {needed})"));
                 }
                 ptr::copy_nonoverlapping(input.data.as_ptr(), buffer, input.data.len());
-                let status = AMediaCodec_queueInputBuffer(self.codec, index as usize, 0, input.data.len(), input.pts_us as u64, 0);
+                let status = AMediaCodec_queueInputBuffer(codec, index as usize, 0, input.data.len(), input.pts_us as u64, 0);
                 self.inputs.pop_front();
                 if status != AMEDIA_OK {
                     return Err(format!("queueInputBuffer failed: {status}"));
                 }
             }
             if self.end_requested && !self.end_queued {
-                let index = AMediaCodec_dequeueInputBuffer(self.codec, 0);
+                let index = AMediaCodec_dequeueInputBuffer(codec, 0);
                 if index >= 0 {
-                    AMediaCodec_queueInputBuffer(self.codec, index as usize, 0, 0, 0, AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM);
+                    self.fed = true;
+                    AMediaCodec_queueInputBuffer(codec, index as usize, 0, 0, 0, AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM);
                     self.end_queued = true;
                 }
             }
@@ -491,11 +595,12 @@ impl MediaCodecBackend {
     }
 
     fn take_image(&mut self, expected_us: i64) -> Option<CodecImage> {
+        let reader = self.session.as_ref()?.reader.clone();
         let deadline = Instant::now() + Duration::from_millis(250);
         let mut mismatches = 0;
         let mut stale = 0;
         while Instant::now() < deadline {
-            let image = self.reader.wait_for_image(deadline.saturating_duration_since(Instant::now()))?;
+            let image = reader.wait_for_image(deadline.saturating_duration_since(Instant::now()))?;
             let mut timestamp_ns = 0i64;
             unsafe { AImage_getTimestamp(image, &mut timestamp_ns) };
             let offset_us = timestamp_ns / 1000 - expected_us;
@@ -515,7 +620,7 @@ impl MediaCodecBackend {
                     continue;
                 }
             }
-            return CodecImage::new(image, self.reader.clone());
+            return CodecImage::new(image, reader);
         }
         None
     }
@@ -531,6 +636,9 @@ impl VideoBackend for MediaCodecBackend {
     }
 
     fn send(&mut self, packet: Option<&Packet>) -> Result<bool, String> {
+        if packet.is_some() {
+            self.ensure_session()?;
+        }
         self.feed()?;
         if self.inputs.len() >= MAX_QUEUED_INPUTS {
             return Ok(false);
@@ -548,13 +656,16 @@ impl VideoBackend for MediaCodecBackend {
         if self.end_received {
             return Ok(BackendOutput::Finished);
         }
+        let Some(codec) = self.session.as_ref().map(|session| session.codec) else {
+            return Ok(if self.end_requested { BackendOutput::Finished } else { BackendOutput::NeedsInput });
+        };
         let mut info = AMediaCodecBufferInfo::default();
         let timeout = if wait { 10_000 } else { 0 };
-        let index = unsafe { AMediaCodec_dequeueOutputBuffer(self.codec, &mut info, timeout) };
+        let index = unsafe { AMediaCodec_dequeueOutputBuffer(codec, &mut info, timeout) };
         if index >= 0 {
             let end = info.flags & AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM != 0;
             let render = info.size > 0 || !end;
-            unsafe { AMediaCodec_releaseOutputBuffer(self.codec, index as usize, render) };
+            unsafe { AMediaCodec_releaseOutputBuffer(codec, index as usize, render) };
             if end {
                 self.end_received = true;
             }
@@ -564,6 +675,7 @@ impl VideoBackend for MediaCodecBackend {
             let expected = info.presentationTimeUs;
             return match self.take_image(expected) {
                 Some(mut image) => {
+                    self.produced = true;
                     image.scene_nits = self.scene_for(expected);
                     Ok(BackendOutput::Frame {
                         data: FrameData::Hardware(Box::new(image)),
@@ -587,7 +699,10 @@ impl VideoBackend for MediaCodecBackend {
     }
 
     fn flush(&mut self) {
-        unsafe { AMediaCodec_flush(self.codec) };
+        if self.fed {
+            self.session = self.session.take().filter(Session::flush);
+            self.fed = false;
+        }
         if let Some(filter) = self.filter.as_mut() {
             filter.flush();
         }
@@ -598,24 +713,25 @@ impl VideoBackend for MediaCodecBackend {
         self.untrusted_timestamps = false;
         self.scenes.clear();
         self.scene_nits = 0.0;
-        self.reader.discard_available();
     }
 }
 
 impl Drop for MediaCodecBackend {
     fn drop(&mut self) {
-        unsafe {
-            AMediaCodec_stop(self.codec);
-            AMediaCodec_delete(self.codec);
+        if !self.produced && self.attempt_index > 0 {
+            self.next_attempt.store(self.attempt_index + 1, Ordering::Relaxed);
         }
     }
 }
 
-pub struct MediaCodecFactory;
+#[derive(Default)]
+pub struct MediaCodecFactory {
+    next_attempt: Arc<AtomicUsize>,
+}
 
 impl HardwareDecoderFactory for MediaCodecFactory {
     fn create(&self, stream: &VideoStreamInfo) -> Option<Box<dyn VideoBackend>> {
-        match MediaCodecBackend::open(stream) {
+        match MediaCodecBackend::open(stream, &self.next_attempt) {
             Ok(backend) => Some(Box::new(backend)),
             Err(reason) => {
                 log::info!("using software decoding: {reason}");

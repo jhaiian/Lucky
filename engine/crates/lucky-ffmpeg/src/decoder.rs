@@ -1,10 +1,13 @@
+use std::ffi::c_void;
 use std::ptr;
+use std::sync::Arc;
 
 use lucky_ffmpeg_sys as sys;
 
 use crate::error::{Error, Result};
 use crate::frame::Frame;
 use crate::packet::Packet;
+use crate::picture::{PictureSource, get_picture};
 use crate::probe::preferred_decoder;
 use crate::util::c_str;
 
@@ -19,6 +22,7 @@ pub struct Decoder {
     scratch: Frame,
     name: String,
     time_base: sys::AVRational,
+    pictures: Option<Arc<PictureSource>>,
 }
 
 unsafe impl Send for Decoder {}
@@ -32,13 +36,22 @@ impl Decoder {
     }
 
     pub fn open_params(par: *const sys::AVCodecParameters, time_base: sys::AVRational, threads: i32) -> Result<Self> {
-        Self::open_configured(par, time_base, threads, true)
+        Self::open_configured(par, time_base, threads, true, None)
+    }
+
+    pub fn open_with_pictures(
+        par: *const sys::AVCodecParameters,
+        time_base: sys::AVRational,
+        threads: i32,
+        pictures: Arc<PictureSource>,
+    ) -> Result<Self> {
+        Self::open_configured(par, time_base, threads, true, Some(pictures))
     }
 
     pub fn open_still(stream: *const sys::AVStream, threads: i32) -> Result<Self> {
         unsafe {
             let stream = &*stream;
-            Self::open_configured(stream.codecpar, stream.time_base, threads, false)
+            Self::open_configured(stream.codecpar, stream.time_base, threads, false, None)
         }
     }
 
@@ -47,6 +60,7 @@ impl Decoder {
         time_base: sys::AVRational,
         threads: i32,
         frame_threads: bool,
+        pictures: Option<Arc<PictureSource>>,
     ) -> Result<Self> {
         unsafe {
             if par.is_null() {
@@ -65,6 +79,7 @@ impl Decoder {
                 scratch: Frame::new()?,
                 name: c_str((*codec).name).unwrap_or_default(),
                 time_base,
+                pictures,
             };
             let code = sys::avcodec_parameters_to_context(context, par);
             if code < 0 {
@@ -77,6 +92,12 @@ impl Decoder {
             } else {
                 (*context).thread_type = sys::FF_THREAD_SLICE as i32;
                 (*context).flags |= sys::AV_CODEC_FLAG_LOW_DELAY as i32;
+            }
+            if let Some(pictures) = &decoder.pictures {
+                if (*codec).capabilities as u32 & sys::AV_CODEC_CAP_DR1 as u32 != 0 {
+                    (*context).opaque = Arc::as_ptr(pictures) as *mut c_void;
+                    (*context).get_buffer2 = Some(get_picture);
+                }
             }
             let code = sys::avcodec_open2(context, codec, ptr::null_mut());
             if code < 0 {

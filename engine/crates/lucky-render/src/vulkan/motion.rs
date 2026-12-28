@@ -1,7 +1,7 @@
 use ash::vk;
 
 use super::smooth::{Ctx, Draw, Rt, bytes_of, fullscreen_pipeline, offscreen_pass, record_draw};
-use super::{Core, color_range, find_memory, spirv};
+use super::{Core, HostBuffer, color_range, create_host_buffer, spirv};
 use crate::memc::{MemcParams, PYRAMIDS, Quality, READBACKS, blocks, grid, level_count, level_for, level_size, quality, search_range};
 
 const DOWN_FRAG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/memc_down.frag.spv"));
@@ -257,44 +257,15 @@ pub(super) unsafe fn destroy_readback(core: &Core, readback: &Readback) {
 }
 
 pub(super) unsafe fn create_readback(core: &Core, size: u64) -> Result<Readback, String> {
+    let coherent = vk::MemoryPropertyFlags::HOST_VISIBLE | vk::MemoryPropertyFlags::HOST_COHERENT;
     unsafe {
-        let device = &core.device;
-        let buffer = device
-            .create_buffer(
-                &vk::BufferCreateInfo::default().size(size).usage(vk::BufferUsageFlags::TRANSFER_DST).sharing_mode(vk::SharingMode::EXCLUSIVE),
-                None,
-            )
-            .map_err(|e| format!("readback buffer: {e}"))?;
-        let requirements = device.get_buffer_memory_requirements(buffer);
-        let coherent = vk::MemoryPropertyFlags::HOST_VISIBLE | vk::MemoryPropertyFlags::HOST_COHERENT;
-        let Some(type_index) = find_memory(&core.memory, requirements.memory_type_bits, coherent | vk::MemoryPropertyFlags::HOST_CACHED)
-            .or_else(|| find_memory(&core.memory, requirements.memory_type_bits, coherent))
-        else {
-            device.destroy_buffer(buffer, None);
-            return Err("no host memory type for a readback".into());
-        };
-        let memory = match device
-            .allocate_memory(&vk::MemoryAllocateInfo::default().allocation_size(requirements.size).memory_type_index(type_index), None)
-        {
-            Ok(memory) => memory,
-            Err(error) => {
-                device.destroy_buffer(buffer, None);
-                return Err(format!("readback memory: {error}"));
-            }
-        };
-        if let Err(error) = device.bind_buffer_memory(buffer, memory, 0) {
-            device.destroy_buffer(buffer, None);
-            device.free_memory(memory, None);
-            return Err(format!("readback bind: {error}"));
-        }
-        let mapped = match device.map_memory(memory, 0, vk::WHOLE_SIZE, vk::MemoryMapFlags::empty()) {
-            Ok(mapped) => mapped as *mut u8,
-            Err(error) => {
-                device.destroy_buffer(buffer, None);
-                device.free_memory(memory, None);
-                return Err(format!("readback map: {error}"));
-            }
-        };
+        let HostBuffer { buffer, memory, mapped, .. } = create_host_buffer(
+            &core.device,
+            &core.memory,
+            size,
+            vk::BufferUsageFlags::TRANSFER_DST,
+            &[coherent | vk::MemoryPropertyFlags::HOST_CACHED, coherent],
+        )?;
         std::ptr::write_bytes(mapped, 0, size.min(4) as usize);
         Ok(Readback { buffer, memory, mapped, pending: None })
     }

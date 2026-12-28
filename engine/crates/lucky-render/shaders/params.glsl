@@ -71,6 +71,10 @@ int param_style() {
     return (params.flags >> 21) & 7;
 }
 
+bool param_split_samples() {
+    return ((params.flags >> 24) & 1) == 1;
+}
+
 vec2 param_tone() {
     return unpackHalf2x16(params.tone);
 }

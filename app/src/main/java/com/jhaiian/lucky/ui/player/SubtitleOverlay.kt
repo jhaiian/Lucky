@@ -308,9 +308,10 @@ private fun AssLayer(
     text: Boolean,
     raised: Boolean,
     raiseBy: Dp,
-    render: (Long, Int, Int, Float, Float, Boolean) -> SubtitleFrame
+    render: (Long, Int, Int, Float, Float, Boolean) -> SubtitleFrame,
+    modifier: Modifier = Modifier
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val container = with(density) { IntSize(maxWidth.roundToPx(), maxHeight.roundToPx()) }
         val full = videoBox(container, placement)
@@ -375,10 +376,11 @@ fun SubtitleOverlay(
     textAss: Boolean,
     renderAss: (Long, Int, Int, Float, Float, Boolean) -> SubtitleFrame,
     loadBitmap: suspend (Long, Int) -> Bitmap?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    dim: () -> Float = { 0f }
 ) {
     if (assActive) {
-        AssLayer(position, placement, style.sizePercent / 100f * scale, textAss, raised, raiseBy, renderAss)
+        AssLayer(position, placement, style.sizePercent / 100f * scale, textAss, raised, raiseBy, renderAss, Modifier.sceneDim(dim))
         return
     }
     val look = rememberCaptionLook(style, scale)
@@ -394,7 +396,7 @@ fun SubtitleOverlay(
         }
     }
     if (active.isEmpty()) return
-    BoxWithConstraints(modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxSize().sceneDim(dim)) {
         val density = LocalDensity.current
         val container = with(density) { IntSize(maxWidth.roundToPx(), maxHeight.roundToPx()) }
         val box = videoBox(container, placement)

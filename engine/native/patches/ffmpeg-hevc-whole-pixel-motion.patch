@@ -1,0 +1,113 @@
+--- a/libavcodec/hevc/hevcdec.c
++++ b/libavcodec/hevc/hevcdec.c
+@@ -2119,6 +2119,17 @@
+     }
+ }
+ 
++static av_always_inline int nearest_whole_pel(int mv, int fraction_bits)
++{
++    return (mv + (1 << (fraction_bits - 1)) - (mv >= 0)) & -(1 << fraction_bits);
++}
++
++static void round_to_whole_pel(Mv *mv, int hshift, int vshift)
++{
++    mv->x = nearest_whole_pel(mv->x, 2 + hshift);
++    mv->y = nearest_whole_pel(mv->y, 2 + vshift);
++}
++
+ static void hls_prediction_unit(HEVCLocalContext *lc,
+                                 const HEVCLayerContext *l,
+                                 const HEVCPPS *pps, const HEVCSPS *sps,
+@@ -2132,6 +2143,7 @@
+     const HEVCContext *const s = lc->parent;
+     int merge_idx = 0;
+     struct MvField current_mv = {{{ 0 }}};
++    Mv luma_mv[2];
+ 
+     int min_pu_width = sps->min_pu_width;
+ 
+@@ -2187,6 +2199,14 @@
+         hevc_await_progress(s, ref1, &current_mv.mv[1], y0, nPbH);
+     }
+ 
++    for (i = 0; i < 2; i++) {
++        luma_mv[i] = current_mv.mv[i];
++        if (s->whole_pel_motion) {
++            round_to_whole_pel(&luma_mv[i], 0, 0);
++            round_to_whole_pel(&current_mv.mv[i], sps->hshift[1], sps->vshift[1]);
++        }
++    }
++
+     if (current_mv.pred_flag == PF_L0) {
+         int x0_c = x0 >> sps->hshift[1];
+         int y0_c = y0 >> sps->vshift[1];
+@@ -2194,7 +2214,7 @@
+         int nPbH_c = nPbH >> sps->vshift[1];
+ 
+         luma_mc_uni(lc, pps, sps, dst0, linesize[0], ref0->f,
+-                    &current_mv.mv[0], x0, y0, nPbW, nPbH,
++                    &luma_mv[0], x0, y0, nPbW, nPbH,
+                     s->sh.luma_weight_l0[current_mv.ref_idx[0]],
+                     s->sh.luma_offset_l0[current_mv.ref_idx[0]]);
+ 
+@@ -2213,7 +2233,7 @@
+         int nPbH_c = nPbH >> sps->vshift[1];
+ 
+         luma_mc_uni(lc, pps, sps, dst0, linesize[0], ref1->f,
+-                    &current_mv.mv[1], x0, y0, nPbW, nPbH,
++                    &luma_mv[1], x0, y0, nPbW, nPbH,
+                     s->sh.luma_weight_l1[current_mv.ref_idx[1]],
+                     s->sh.luma_offset_l1[current_mv.ref_idx[1]]);
+ 
+@@ -2233,8 +2253,8 @@
+         int nPbH_c = nPbH >> sps->vshift[1];
+ 
+         luma_mc_bi(lc, pps, sps, dst0, linesize[0], ref0->f,
+-                   &current_mv.mv[0], x0, y0, nPbW, nPbH,
+-                   ref1->f, &current_mv.mv[1], &current_mv);
++                   &luma_mv[0], x0, y0, nPbW, nPbH,
++                   ref1->f, &luma_mv[1], &current_mv);
+ 
+         if (sps->chroma_format_idc) {
+             chroma_mc_bi(lc, pps, sps, dst1, linesize[1], ref0->f, ref1->f,
+@@ -3191,6 +3211,20 @@
+     return sps->ctb_size;
+ }
+ 
++static int predicts_from_later_frames(const HEVCContext *s)
++{
++    const RefPicList *refs = &s->cur_frame->refPicList[L1];
++
++    if (s->sh.slice_type != HEVC_SLICE_B)
++        return 0;
++
++    for (int i = 0; i < refs->nb_refs; i++)
++        if (refs->list[i] > s->poc)
++            return 1;
++
++    return 0;
++}
++
+ static int decode_slice_data(HEVCContext *s, const HEVCLayerContext *l,
+                              const H2645NAL *nal, GetBitContext *gb)
+ {
+@@ -3207,6 +3241,8 @@
+                    "Error constructing the reference lists for the current slice.\n");
+             return ret;
+         }
++        s->whole_pel_motion = (s->avctx->flags2 & AV_CODEC_FLAG2_FAST) &&
++                              predicts_from_later_frames(s);
+     }
+ 
+     s->slice_initialized = 1;
+--- a/libavcodec/hevc/hevcdec.h
++++ b/libavcodec/hevc/hevcdec.h
+@@ -508,6 +508,8 @@
+     /** 1 if the independent slice segment header was successfully parsed */
+     uint8_t slice_initialized;
+ 
++    uint8_t whole_pel_motion;
++
+     struct AVContainerFifo *output_fifo;
+ 
+     HEVCParamSets ps;

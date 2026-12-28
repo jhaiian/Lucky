@@ -96,6 +96,19 @@ impl Frame {
         (frame.data[index], frame.linesize[index])
     }
 
+    pub fn backing(&self) -> Option<*const u8> {
+        let buffer = self.raw().buf[0];
+        (!buffer.is_null()).then(|| unsafe { (*buffer).data as *const u8 })
+    }
+
+    pub fn share(&self) -> Result<Frame> {
+        let ptr = unsafe { sys::av_frame_clone(self.ptr) };
+        if ptr.is_null() {
+            return Err(Error::OutOfMemory("sharing a frame"));
+        }
+        Ok(Self { ptr })
+    }
+
     pub fn side_data(&self, kind: sys::AVFrameSideDataType) -> Option<&[u8]> {
         unsafe {
             let entry = sys::av_frame_get_side_data(self.ptr, kind);

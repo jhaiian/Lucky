@@ -35,8 +35,7 @@ fn main() {
     for key in ["GLSLC", "ANDROID_NDK_HOME", "ANDROID_NDK_ROOT"] {
         println!("cargo:rerun-if-env-changed={key}");
     }
-    let glslc = find_glslc();
-    let shaders = [
+    let plain = [
         "quad.vert",
         "yuv.frag",
         "external.frag",
@@ -53,21 +52,33 @@ fn main() {
         "memc_mask.frag",
         "memc_soften.frag",
         "memc_render.frag",
+        "ravu_lite.frag",
     ];
-    for shader in shaders {
-        let output = out_dir.join(format!("{shader}.spv"));
+    let variants = [
+        ("yuv.frag", "yuv_neural.frag", "-DSCALE_NEURAL"),
+        ("external.frag", "external_neural.frag", "-DSCALE_NEURAL"),
+        ("anime4k.frag", "anime4k_0.frag", "-DNEURAL_PASS=0"),
+        ("anime4k.frag", "anime4k_1.frag", "-DNEURAL_PASS=1"),
+        ("anime4k.frag", "anime4k_2.frag", "-DNEURAL_PASS=2"),
+        ("anime4k.frag", "anime4k_3.frag", "-DNEURAL_PASS=3"),
+    ];
+    let glslc = find_glslc();
+    let shaders = plain.map(|shader| (shader, shader, None)).into_iter().chain(variants.map(|(shader, name, define)| (shader, name, Some(define))));
+    for (shader, name, define) in shaders {
+        let output = out_dir.join(format!("{name}.spv"));
         let status = Command::new(&glslc)
             .arg("--target-env=vulkan1.1")
             .arg("-O")
             .arg("-I")
             .arg(&shader_dir)
+            .args(define)
             .arg(shader_dir.join(shader))
             .arg("-o")
             .arg(&output)
             .status()
             .unwrap_or_else(|error| panic!("cannot run glslc ({}): {error}", glslc.display()));
         if !status.success() {
-            panic!("glslc failed for {shader}");
+            panic!("glslc failed for {name}");
         }
     }
 }

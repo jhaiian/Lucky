@@ -1,0 +1,84 @@
+--- a/libavcodec/hevc/hevcdec.c
++++ b/libavcodec/hevc/hevcdec.c
+@@ -2795,6 +2795,9 @@
+     while (more_data && ctb_addr_ts < sps->ctb_size) {
+         int ctb_addr_rs = pps->ctb_addr_ts_to_rs[ctb_addr_ts];
+ 
++        if (ff_thread_abandoned(s->avctx))
++            return AVERROR_EXIT;
++
+         x_ctb = (ctb_addr_rs % ((sps->width + ctb_size - 1) >> sps->log2_ctb_size)) << sps->log2_ctb_size;
+         y_ctb = (ctb_addr_rs / ((sps->width + ctb_size - 1) >> sps->log2_ctb_size)) << sps->log2_ctb_size;
+         hls_decode_neighbour(lc, l, pps, sps, x_ctb, y_ctb, ctb_addr_ts);
+@@ -4037,6 +4040,8 @@
+             continue;
+ 
+         ret = decode_nal_unit(s, i);
++        if (ret == AVERROR_EXIT)
++            goto fail;
+         if (ret < 0) {
+             av_log(s->avctx, AV_LOG_WARNING,
+                    "Error parsing NAL unit #%d.\n", i);
+--- a/libavcodec/pthread_frame.c
++++ b/libavcodec/pthread_frame.c
+@@ -143,6 +143,8 @@
+     int next_decoding;             ///< The next context to submit a packet to.
+     int next_finished;             ///< The next context to return output from.
+ 
++    atomic_int abandoned;
++
+     /* hwaccel state for thread-unsafe hwaccels is temporarily stored here in
+      * order to transfer its ownership to the next decoding thread without the
+      * need for extra synchronization */
+@@ -717,11 +719,23 @@
+     pthread_mutex_unlock(&p->progress_mutex);
+ }
+ 
++int ff_thread_abandoned(const AVCodecContext *avctx)
++{
++    const PerThreadContext *p;
++
++    if (!(avctx->active_thread_type & FF_THREAD_FRAME))
++        return 0;
++
++    p = avctx->internal->thread_ctx;
++    return atomic_load_explicit(&p->parent->abandoned, memory_order_relaxed);
++}
++
+ /// Waits for all threads to finish.
+ static av_cold void park_frame_worker_threads(FrameThreadContext *fctx, int thread_count)
+ {
+     int i;
+ 
++    atomic_store(&fctx->abandoned, 1);
+     async_unlock(fctx);
+ 
+     for (i = 0; i < thread_count; i++) {
+@@ -735,6 +749,7 @@
+         }
+     }
+ 
++    atomic_store(&fctx->abandoned, 0);
+     async_lock(fctx);
+ }
+ 
+@@ -951,6 +966,8 @@
+     if (!fctx)
+         return AVERROR(ENOMEM);
+ 
++    atomic_init(&fctx->abandoned, 0);
++
+     err = ff_pthread_init(fctx, thread_ctx_offsets);
+     if (err < 0) {
+         ff_pthread_free(fctx, thread_ctx_offsets);
+--- a/libavcodec/thread.h
++++ b/libavcodec/thread.h
+@@ -43,6 +43,8 @@
+  */
+ void ff_thread_finish_setup(AVCodecContext *avctx);
+ 
++int ff_thread_abandoned(const AVCodecContext *avctx);
++
+ /**
+  * Wrapper around get_buffer() for frame-multithreaded codecs.
+  * Call this function instead of ff_get_buffer(f).

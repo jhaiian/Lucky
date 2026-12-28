@@ -325,7 +325,7 @@ impl EncodedLoop {
         };
         self.aligned = true;
         let video_start = self.shared.video_start_us.load(Ordering::Acquire);
-        let gap = base - video_start;
+        let gap = base.saturating_sub(video_start);
         if gap.abs() < ALIGN_MIN_US || gap.abs() > ALIGN_MAX_US {
             return true;
         }

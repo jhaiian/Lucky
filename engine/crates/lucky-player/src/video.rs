@@ -1,3 +1,4 @@
+use std::ops::RangeInclusive;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::thread;
@@ -5,10 +6,13 @@ use std::time::{Duration, Instant};
 
 use lucky_ffmpeg::{Deinterlacer, Frame, Packet, sys};
 
-use crate::backend::{BackendOutput, HardwareDecoderFactory, SoftwareBackend, VideoBackend, VideoStreamInfo};
+use crate::backend::{BackendOutput, HardwareDecoderFactory, SoftwareBackend, VideoBackend, VideoStreamInfo, cores};
 use crate::frame::{ColorInfo, FrameData, VideoFrame};
+use crate::ladder::Ladder;
 use crate::queue::{FrameItem, PacketItem};
 use crate::shared::Shared;
+use crate::stretch::{SLOWEST, next_stretch};
+use crate::workers::Workers;
 
 pub struct VideoParams {
     pub start_us: i64,
@@ -17,7 +21,6 @@ pub struct VideoParams {
     pub sample_aspect: (i32, i32),
     pub color: ColorInfo,
     pub stream: VideoStreamInfo,
-    pub threads: i32,
     pub field_order: sys::AVFieldOrder,
     pub hardware: Option<Box<dyn HardwareDecoderFactory>>,
 }
@@ -30,6 +33,11 @@ const DEINTERLACE_OFF: u8 = 0;
 const DEINTERLACE_AUTO: u8 = 1;
 const DEINTERLACE_QUIET_FRAMES: u32 = 48;
 const DEINTERLACE_FRAME_ONLY_LEVEL: u8 = 2;
+const CATCH_UP_LEVELS: u8 = 4;
+const SLOW_DOWN_LEVEL: u8 = 3;
+const RESYNC_LAG_US: i64 = 1_500_000;
+const RESYNC_LEAD_US: RangeInclusive<i64> = 700_000..=2_500_000;
+const RESYNC_PAUSE: Duration = Duration::from_secs(6);
 
 fn field_layout(order: sys::AVFieldOrder) -> (bool, Option<bool>) {
     match order {
@@ -72,11 +80,19 @@ struct VideoDecodeLoop {
     packets_without_output: u32,
     last_output: Instant,
     outputs: u64,
-    catch_up: u8,
+    catch_up: Ladder,
     catch_up_window: Instant,
     window_frames: u32,
     window_late: u32,
-    calm_windows: u32,
+    window_lag_us: i64,
+    shown_seen: u64,
+    dropped_seen: u64,
+    lagging: bool,
+    lag_us: i64,
+    resynced: Instant,
+    blocked: Duration,
+    window_blocked: Duration,
+    workers: Option<Workers>,
     resets: Vec<Instant>,
     deinterlacer: Deinterlacer,
     interlaced_stream: bool,
@@ -88,7 +104,8 @@ struct VideoDecodeLoop {
     deinterlaced: bool,
 }
 
-pub fn report_backend(shared: &Shared, backend: &dyn VideoBackend) {
+pub fn adopt_backend(shared: &Shared, backend: &dyn VideoBackend) {
+    shared.video_frames.set_capacity(backend.ready_frames());
     let mut status = shared.status();
     status.video_decoder = Some(backend.name());
     status.decoder_kind = Some(if backend.hardware() { "hardware" } else { "software" }.into());
@@ -119,12 +136,7 @@ impl VideoDecodeLoop {
             match fresh {
                 Some(backend) => {
                     log::info!("preloaded stream switched to the hardware decoder {}", backend.name());
-                    self.backend = backend;
-                    self.catch_up = 0;
-                    self.errors = 0;
-                    self.packets_without_output = 0;
-                    self.last_output = Instant::now();
-                    report_backend(&self.shared, self.backend.as_ref());
+                    self.install(backend);
                 }
                 None => log::warn!("hardware decoder unavailable after preloading, staying with software decoding"),
             }
@@ -132,6 +144,17 @@ impl VideoDecodeLoop {
             self.shared.request_seek(position_ms, true);
         }
         self.shared.finish_hardware_swap();
+    }
+
+    fn install(&mut self, backend: Box<dyn VideoBackend>) {
+        self.workers = None;
+        self.backend = backend;
+        self.start_catch_up();
+        self.shared.clock.set_stretch(1.0);
+        self.errors = 0;
+        self.packets_without_output = 0;
+        self.last_output = Instant::now();
+        adopt_backend(&self.shared, self.backend.as_ref());
     }
 
     fn resume_ms(&self) -> i64 {
@@ -154,11 +177,7 @@ impl VideoDecodeLoop {
                 if let Some(fresh) = factory.create(&self.params.stream) {
                     log::warn!("hardware decoder {name} stopped responding, restarting it");
                     self.resets.push(Instant::now());
-                    self.backend = fresh;
-                    self.errors = 0;
-                    self.packets_without_output = 0;
-                    self.last_output = Instant::now();
-                    report_backend(&self.shared, self.backend.as_ref());
+                    self.install(fresh);
                     let resume_ms = self.resume_ms();
                     self.shared.request_seek(resume_ms, true);
                     return;
@@ -172,15 +191,10 @@ impl VideoDecodeLoop {
         if !self.backend.hardware() {
             return;
         }
-        match SoftwareBackend::open(&self.params.stream, self.params.threads) {
+        match SoftwareBackend::open(&self.params.stream, self.shared.pictures.clone()) {
             Ok(software) => {
                 log::warn!("hardware decoder {} failed, switching to {}", self.backend.name(), software.name());
-                self.backend = Box::new(software);
-                self.catch_up = 0;
-                self.errors = 0;
-                self.packets_without_output = 0;
-                self.last_output = Instant::now();
-                report_backend(&self.shared, self.backend.as_ref());
+                self.install(Box::new(software));
                 let resume_ms = self.resume_ms();
                 self.shared.status().decoder_fallbacks += 1;
                 self.shared.request_seek(resume_ms, true);
@@ -231,14 +245,16 @@ impl VideoDecodeLoop {
         });
         let shared = self.shared.clone();
         let serial = self.serial;
+        let queued = Instant::now();
         let pushed =
             shared.video_frames.push(item, || shared.aborted() || shared.current_serial() != serial || shared.hardware_requested());
+        self.blocked += queued.elapsed();
         self.last_output = Instant::now();
         pushed
     }
 
     fn sync_deinterlace_rate(&mut self) {
-        self.deinterlacer.set_fields(self.catch_up < DEINTERLACE_FRAME_ONLY_LEVEL);
+        self.deinterlacer.set_fields(self.catch_up.level() < DEINTERLACE_FRAME_ONLY_LEVEL);
     }
 
     fn set_deinterlaced(&mut self, active: bool) {
@@ -334,42 +350,153 @@ impl VideoDecodeLoop {
         if self.backend.hardware() {
             return;
         }
+        let frame_interval = Duration::from_micros(self.params.frame_duration_us.max(1) as u64);
+        self.workers.get_or_insert_with(|| Workers::of(&self.backend.name(), frame_interval));
         let enabled = self.shared.fast_decode.load(Ordering::Relaxed);
-        if !self.shared.paused.load(Ordering::Relaxed) {
-            if let Some(now) = self.shared.clock.now_us() {
-                self.window_frames += 1;
-                if pts_us + duration_us < now {
-                    self.window_late += 1;
-                }
+        let now = self.shared.clock.now_us().filter(|_| !self.shared.paused.load(Ordering::Relaxed));
+        if let Some(now) = now {
+            self.window_frames += 1;
+            self.window_lag_us += now - pts_us;
+            if pts_us + duration_us < now {
+                self.window_late += 1;
             }
         }
         if self.catch_up_window.elapsed() < Duration::from_secs(1) {
             return;
         }
-        let previous = self.catch_up;
+        let lag_us = self.window_lag_us / i64::from(self.window_frames.max(1));
+        let previous_lag_us = std::mem::replace(&mut self.lag_us, lag_us);
+        let previous = self.catch_up.level();
         if !enabled {
-            self.catch_up = 0;
+            self.catch_up = Ladder::new(CATCH_UP_LEVELS);
         } else if self.window_frames > 0 {
-            if self.window_late * 10 > self.window_frames {
-                self.catch_up = (self.catch_up + 1).min(3);
-                self.calm_windows = 0;
-            } else if self.window_late == 0 {
-                self.calm_windows += 1;
-                if self.calm_windows >= 5 && self.catch_up > 0 {
-                    self.catch_up -= 1;
-                    self.calm_windows = 0;
-                }
+            self.adjust_catch_up(previous_lag_us);
+        }
+        let level = self.catch_up.level();
+        if level != previous {
+            log::info!("decoder catch-up level {previous} -> {level}");
+            self.apply_catch_up();
+        }
+        self.adjust_stretch();
+        self.lagging = self.catch_up.at_top()
+            && self.lag_us > RESYNC_LAG_US
+            && self.lag_us >= previous_lag_us
+            && self.resynced.elapsed() > RESYNC_PAUSE;
+        let shown = self.shared.counters.presented.load(Ordering::Relaxed);
+        let dropped = self.shared.counters.dropped.load(Ordering::Relaxed);
+        let shown_before = std::mem::replace(&mut self.shown_seen, shown);
+        let dropped_before = std::mem::replace(&mut self.dropped_seen, dropped);
+        if level > 0 {
+            let render_ms = self.shared.status().render_ms;
+            log::info!(
+                "software decoding: level {level}, {:.0}% speed, {} frames in {} ms, {} late, {} ms behind, {} ms waiting for the renderer, {} shown, {} dropped, {render_ms:.0} ms to draw",
+                self.shared.clock.stretch() * 100.0,
+                self.window_frames,
+                self.catch_up_window.elapsed().as_millis(),
+                self.window_late,
+                self.lag_us / 1000,
+                (self.blocked - self.window_blocked).as_millis(),
+                shown.saturating_sub(shown_before),
+                dropped.saturating_sub(dropped_before)
+            );
+            if let Some(workers) = &mut self.workers {
+                workers.log_load();
             }
         }
-        if self.catch_up != previous {
-            log::info!("decoder catch-up level {} -> {}", previous, self.catch_up);
-            self.backend.set_catch_up(self.catch_up);
-            self.sync_deinterlace_rate();
-            self.shared.status().decoder_catch_up = self.catch_up;
-        }
+        self.window_blocked = self.blocked;
         self.catch_up_window = Instant::now();
         self.window_frames = 0;
         self.window_late = 0;
+        self.window_lag_us = 0;
+    }
+
+    fn can_slow_down(&self) -> bool {
+        self.catch_up.level() >= SLOW_DOWN_LEVEL
+            && self.shared.visible.load(Ordering::Relaxed)
+            && self.shared.status().audio_passthrough.is_none()
+    }
+
+    fn lead_us(&self) -> i64 {
+        self.params.frame_duration_us * self.backend.ready_frames() as i64 * 3 / 5
+    }
+
+    fn has_spare_time(&self) -> bool {
+        (self.blocked - self.window_blocked) * 4 > self.catch_up_window.elapsed() * 3
+    }
+
+    fn is_losing_lead(&self, previous_lag_us: i64) -> bool {
+        self.lag_us > previous_lag_us && self.lag_us > -self.lead_us() * 3 / 2 && !self.has_spare_time()
+    }
+
+    fn start_catch_up(&mut self) {
+        self.catch_up = Ladder::new(CATCH_UP_LEVELS);
+        if self.shared.fast_decode.load(Ordering::Relaxed) {
+            self.catch_up.raise(self.backend.starting_catch_up());
+        }
+        self.apply_catch_up();
+    }
+
+    fn apply_catch_up(&mut self) {
+        let level = self.catch_up.level();
+        self.backend.set_catch_up(level);
+        self.sync_deinterlace_rate();
+        self.shared.status().decoder_catch_up = level;
+    }
+
+    fn adjust_catch_up(&mut self, previous_lag_us: i64) {
+        let stretch = self.shared.clock.stretch();
+        let level = self.catch_up.level();
+        if self.window_late * 10 > self.window_frames {
+            let recovering = stretch > SLOWEST || self.lag_us < previous_lag_us;
+            if self.can_slow_down() && recovering {
+                self.catch_up.hold();
+                return;
+            }
+            let severe = self.window_late * 2 > self.window_frames;
+            self.catch_up.raise(if severe && level + 1 < SLOW_DOWN_LEVEL { 2 } else { 1 });
+        } else if level < SLOW_DOWN_LEVEL && self.is_losing_lead(previous_lag_us) {
+            self.catch_up.raise(1);
+        } else if self.window_late == 0 && stretch == 1.0 && self.has_spare_time() {
+            self.catch_up.settle();
+        } else {
+            self.catch_up.hold();
+        }
+    }
+
+    fn adjust_stretch(&self) {
+        let stretch = self.shared.clock.stretch();
+        let next = if !self.can_slow_down() {
+            1.0
+        } else if self.window_frames > 0 {
+            next_stretch(stretch, self.lag_us, self.lead_us())
+        } else {
+            stretch
+        };
+        if next != stretch {
+            self.shared.clock.set_stretch(next);
+        }
+    }
+
+    fn resync(&mut self) {
+        if !std::mem::take(&mut self.lagging) {
+            return;
+        }
+        let time_base = self.params.stream.time_base;
+        let Some(now) = self.shared.clock.now_us().filter(|_| time_base.num > 0 && time_base.den > 0) else {
+            return;
+        };
+        let start_us = self.params.start_us;
+        let pts_after = |lead_us: i64| {
+            let target_us = now + lead_us + start_us;
+            (target_us as i128 * time_base.den as i128 / (time_base.num as i128 * 1_000_000)) as i64
+        };
+        if self.shared.video_packets.skip_to_keyframe(pts_after(*RESYNC_LEAD_US.start())..=pts_after(*RESYNC_LEAD_US.end())) {
+            self.resynced = Instant::now();
+            log::info!("the decoder fell too far behind, continuing from a later keyframe");
+            self.backend.flush();
+            self.deinterlacer.reset();
+            self.deinterlace_quiet = 0;
+        }
     }
 
     fn receive_all(&mut self, wait: bool) -> bool {
@@ -474,6 +601,7 @@ impl VideoDecodeLoop {
     }
 
     fn run(mut self) {
+        self.start_catch_up();
         while !self.shared.aborted() {
             if self.shared.hardware_requested() {
                 self.activate_hardware();
@@ -491,15 +619,24 @@ impl VideoDecodeLoop {
                     self.last_pts_us = None;
                     self.packets_without_output = 0;
                     self.last_output = Instant::now();
+                    self.lagging = false;
+                    self.lag_us = 0;
                 }
                 PacketItem::Packet { packet, serial } => {
                     if serial == self.serial {
+                        let started = Instant::now();
+                        let blocked = self.blocked;
                         self.decode(&packet);
+                        if let Some(workers) = &self.workers {
+                            workers.report(started.elapsed().saturating_sub(self.blocked - blocked));
+                        }
+                        self.resync();
                     }
                 }
                 PacketItem::End { serial } => {
                     if serial == self.serial {
                         self.drain();
+                        self.shared.clock.set_stretch(1.0);
                         self.backend.flush();
                         let shared = self.shared.clone();
                         shared
@@ -515,7 +652,7 @@ impl VideoDecodeLoop {
 pub fn run_video_decoder(shared: Arc<Shared>, backend: Box<dyn VideoBackend>, params: VideoParams) {
     let serial = shared.current_serial();
     let (interlaced_stream, top_field_first) = field_layout(params.field_order);
-    let deinterlacer = Deinterlacer::new(sys::AV_TIME_BASE_Q, params.threads);
+    let deinterlacer = Deinterlacer::new(sys::AV_TIME_BASE_Q, cores());
     VideoDecodeLoop {
         shared,
         backend,
@@ -527,11 +664,19 @@ pub fn run_video_decoder(shared: Arc<Shared>, backend: Box<dyn VideoBackend>, pa
         packets_without_output: 0,
         last_output: Instant::now(),
         outputs: 0,
-        catch_up: 0,
+        catch_up: Ladder::new(CATCH_UP_LEVELS),
         catch_up_window: Instant::now(),
         window_frames: 0,
         window_late: 0,
-        calm_windows: 0,
+        window_lag_us: 0,
+        shown_seen: 0,
+        dropped_seen: 0,
+        lagging: false,
+        lag_us: 0,
+        resynced: Instant::now(),
+        blocked: Duration::ZERO,
+        window_blocked: Duration::ZERO,
+        workers: None,
         resets: Vec::new(),
         deinterlacer,
         interlaced_stream,

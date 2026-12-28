@@ -1,11 +1,6 @@
 use glow::HasContext;
 
-const VERTEX: &str = r#"#version 300 es
-void main() {
-    vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
-    gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
-}
-"#;
+use crate::shaders::FULLSCREEN_VERTEX;
 
 const DOWN: &str = r#"#version 300 es
 precision highp float;
@@ -881,7 +876,7 @@ struct Program {
 impl Program {
     unsafe fn new(gl: &glow::Context, fragment: &str, samplers: &[&str], names: &[&str]) -> Result<Self, String> {
         unsafe {
-            let program = link(gl, VERTEX, fragment)?;
+            let program = link(gl, FULLSCREEN_VERTEX, fragment)?;
             gl.use_program(Some(program));
             for (unit, name) in samplers.iter().enumerate() {
                 let location = gl.get_uniform_location(program, name);

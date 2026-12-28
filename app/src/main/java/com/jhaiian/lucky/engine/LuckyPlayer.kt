@@ -155,6 +155,7 @@ data class PlayerStatus(
     val learnedMotion: Int = 0,
     val activeKernel: Int = 0,
     val scalingDirection: Int = 0,
+    val upscalerLimit: UpscalerLimit = UpscalerLimit.NONE,
     val decoderCatchUp: Int = 0,
     val deinterlaced: Boolean = false,
     val renderer: String? = null,
@@ -206,6 +207,7 @@ data class PlayerStatus(
             learnedMotion = json.optInt("learnedMotion", 0),
             activeKernel = json.optInt("activeKernel", 0),
             scalingDirection = json.optInt("scalingDirection", 0),
+            upscalerLimit = UpscalerLimit.fromCode(json.optInt("upscalerLimit", 0)),
             decoderCatchUp = json.optInt("decoderCatchUp", 0),
             deinterlaced = json.optBoolean("deinterlaced"),
             renderer = json.stringOrNull("renderer"),
@@ -328,14 +330,24 @@ enum class ScaleFilter(val kernel: Int) {
     EWA_ROBIDOUX(17),
     EWA_LANCZOS(18),
     EWA_LANCZOS_SHARP(19),
-    EWA_LANCZOS4(20);
+    EWA_LANCZOS4(20),
+    RAVU_LITE(21),
+    ANIME4K(22);
 
     companion object {
         fun fromKernel(kernel: Int) = entries.firstOrNull { it.kernel == kernel } ?: BILINEAR
     }
 }
 
-enum class ScaleTier { LIGHT, MEDIUM, HEAVY, VERY_HEAVY }
+enum class UpscalerLimit(val code: Int) {
+    NONE(0), LARGE_VIDEO(1), UNSUPPORTED(2);
+
+    companion object {
+        fun fromCode(code: Int) = entries.firstOrNull { it.code == code } ?: NONE
+    }
+}
+
+enum class ScaleTier { LIGHT, MEDIUM, HEAVY, VERY_HEAVY, LEARNED }
 
 enum class SmoothMotion(val code: Int) {
     OFF(0), SHARP(1), SMOOTH(2), INTERPOLATE(3);
@@ -481,7 +493,13 @@ enum class RefreshMatch {
     }
 }
 
-enum class Upscaler(val filter: ScaleFilter, val reads: Int, val cost: Int, val round: Boolean = false) {
+enum class Upscaler(
+    val filter: ScaleFilter,
+    val reads: Int,
+    val cost: Int,
+    val round: Boolean = false,
+    val learned: Boolean = false
+) {
     NEAREST(ScaleFilter.NEAREST, 1, 1),
     BILINEAR(ScaleFilter.BILINEAR, 1, 1),
     HERMITE(ScaleFilter.HERMITE, 4, 4),
@@ -500,12 +518,15 @@ enum class Upscaler(val filter: ScaleFilter, val reads: Int, val cost: Int, val 
     LANCZOS4(ScaleFilter.LANCZOS4, 64, 64),
     EWA_LANCZOS_SHARP(ScaleFilter.EWA_LANCZOS_SHARP, 32, 100, round = true),
     EWA_LANCZOS(ScaleFilter.EWA_LANCZOS, 33, 110, round = true),
-    EWA_LANCZOS4(ScaleFilter.EWA_LANCZOS4, 44, 128, round = true);
+    EWA_LANCZOS4(ScaleFilter.EWA_LANCZOS4, 44, 128, round = true),
+    RAVU_LITE(ScaleFilter.RAVU_LITE, 25, 50, learned = true),
+    ANIME4K(ScaleFilter.ANIME4K, 36, 80, learned = true);
 
     val code: Int get() = filter.kernel
 
     val tier: ScaleTier
         get() = when {
+            learned -> ScaleTier.LEARNED
             cost <= 4 -> ScaleTier.LIGHT
             cost <= 20 -> ScaleTier.MEDIUM
             cost <= 36 -> ScaleTier.HEAVY

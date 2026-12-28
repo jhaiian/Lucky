@@ -180,6 +180,8 @@ val SettingsIndex: List<SettingsEntry> = buildList {
         row(R.string.settings_player_subtitle_box_opacity)
         row(R.string.settings_player_subtitle_bold)
         row(R.string.settings_player_subtitle_line_spacing)
+        row(R.string.settings_player_subtitle_dark_dim, R.string.settings_player_subtitle_dark_dim_summary)
+        row(R.string.settings_player_subtitle_dark_dim_strength)
         row(R.string.settings_player_subtitle_position)
     }
     section(SettingsPage.PLAYER, "player_behavior", R.string.settings_player_behavior) {

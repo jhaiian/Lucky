@@ -437,6 +437,8 @@
     <string name="settings_about_app_clint_browser_summary">轻量级浏览器，支持 ADM、广告拦截、媒体嗅探抓取和多身份组。</string>
     <string name="settings_about_lib_ffmpeg_usage">打开并解码几乎所有视频和音频格式。</string>
     <string name="settings_about_lib_dav1d_usage">快速的 AV1 视频解码。</string>
+    <string name="settings_about_lib_ravu_usage">使用训练好的滤镜放大视频。</string>
+    <string name="settings_about_lib_anime4k_usage">使用小型神经网络放大动漫。</string>
     <string name="settings_about_lib_jni_usage">将 Lucky 的 Rust 引擎连接到 Android。</string>
     <string name="settings_about_lib_ash_usage">使用 Vulkan 绘制视频。</string>
     <string name="settings_about_lib_glow_usage">使用 OpenGL ES 绘制视频。</string>
@@ -638,6 +640,12 @@
     <string name="settings_player_subtitle_box_color">底框颜色</string>
     <string name="settings_player_subtitle_box_opacity">底框不透明度</string>
     <string name="settings_player_subtitle_line_spacing">行距</string>
+    <string name="settings_player_subtitle_dark_dim">暗场景时调暗</string>
+    <string name="settings_player_subtitle_dark_dim_summary">画面变暗时自动降低字幕亮度，避免刺眼</string>
+    <string name="settings_player_subtitle_dark_dim_strength">调暗强度</string>
+    <string name="settings_player_subtitle_dark_dim_gentle">轻柔</string>
+    <string name="settings_player_subtitle_dark_dim_balanced">适中</string>
+    <string name="settings_player_subtitle_dark_dim_strong">强烈</string>
     <string name="settings_player_subtitle_color">文字颜色</string>
     <string name="settings_player_subtitle_edge">文字样式</string>
     <string name="settings_player_subtitle_libass">使用 libass 渲染文本字幕</string>
@@ -829,6 +837,8 @@
     <string name="scaler_ewa_lanczos_sharp_detail">更锐利的 EWA Lanczos，大屏观看高清内容的首选。负载较重</string>
     <string name="scaler_ewa_lanczos4">EWA Lanczos 4 Sharpest</string>
     <string name="scaler_ewa_lanczos4_detail">细节表现最佳，占用的 GPU 性能也最多</string>
+    <string name="scaler_ravu_lite_detail">还原影视画面中的细微边缘</string>
+    <string name="scaler_anime4k_detail">让动漫和卡通的线条更锐利、更干净</string>
     <string name="scaler_recommended">%1$s（推荐）</string>
     <string name="settings_antiring">抗振铃</string>
     <string name="settings_antiring_note">消除锐利滤镜可能在边缘周围留下的明暗光晕。数值越高画面越干净，但会略微柔和。</string>
@@ -837,7 +847,7 @@
     <string name="settings_auto_quality">自动画质</string>
     <string name="settings_auto_quality_summary">GPU 吃力时切换到更轻量的滤镜，恢复后再切换回来</string>
     <string name="settings_fast_decode">落后时快速解码</string>
-    <string name="settings_fast_decode_summary">软件解码跟不上时，跳过去块滤波，直到播放追上进度</string>
+    <string name="settings_fast_decode_summary">软件解码跟不上时，降低画质并稍微放慢播放，直到追上进度</string>
     <string name="stats_fast_decode_active">已开启，正在追赶</string>
     <string name="settings_deinterlace">去隔行</string>
     <string name="settings_deinterlace_note">DVD、电视录像和 1080i 广播中，运动物体周围可能出现锯齿状梳齿纹。使用软件解码时，去隔行可将其消除。硬件解码器通常会自行处理。</string>
@@ -853,10 +863,15 @@
     <string name="scaling_now_down">%1$s · 缩小</string>
     <string name="scaling_now_none">无，视频与屏幕尺寸一致</string>
     <string name="stats_quality_lowered">已从 %1$s 降低，以保持播放流畅</string>
+    <string name="stats_upscaler_large_video">视频超过 1440p 时不使用</string>
+    <string name="stats_upscaler_unsupported">无法在此 GPU 上运行</string>
     <string name="scaler_tier_light">轻量</string>
     <string name="scaler_tier_medium">中等</string>
     <string name="scaler_tier_heavy">较重</string>
     <string name="scaler_tier_very_heavy">很重</string>
+    <string name="scaler_tier_learned">AI</string>
+    <string name="scaler_tier_learned_note">对 GPU 要求较高。适用于不超过 1440p 的视频，更大的视频 Lucky 会使用双三次。</string>
+    <string name="scaler_learned">使用机器学习</string>
     <string name="scaler_detail">%1$s · %2$s</string>
     <string name="settings_reset_learned">重置已学习的限制</string>
     <string name="settings_reset_learned_summary">自动画质会记住您的 GPU 能承受多少滤镜负载。系统更新后，或者觉得播放过于保守时，可以重置。</string>
@@ -1276,7 +1291,7 @@
         <item>状态栏, 导航栏, 全屏, 沉浸, 隐藏, 系统栏</item>
         <item>解码器, 解码, 硬件, 软件, mediacodec, 编解码器, 回退, gpu</item>
         <item>渲染器, 渲染, opengl, vulkan, 图形, gpu</item>
-        <item>缩放, 放大, 缩小, 锐化, 分辨率, 滤镜, lanczos, bilinear, 振铃</item>
+        <item>缩放, 放大, 缩小, 锐化, 分辨率, 滤镜, lanczos, bilinear, 振铃, ai, 人工智能, 机器学习, 神经网络, 超分辨率, 超分, ravu, anime4k, 动漫</item>
         <item>流畅, 运动, 补帧, 插帧, fps, 帧率, 刷新率, 赫兹</item>
         <item>hdr, hdr10, 杜比视界, 色调映射, sdr, 亮度, 色域, 广色域</item>
         <item>校准, 校正, 伽马, 黑电平, 白电平, 屏幕, 显示</item>
@@ -1286,7 +1301,7 @@
         <item>直通, 比特流, bitstream, dts, 杜比全景声, atmos, hdmi, 功放, spdif, 环绕声</item>
         <item>声道, 立体声, 单声道, 平衡, 下混, 环绕</item>
         <item>标准化, 归一化, 响度, replaygain, 电平</item>
-        <item>字幕, 副标题, cc, srt, ass, libass, 字体, 文字, 背景, 底框, 描边, 投影, 行距</item>
+        <item>字幕, 副标题, cc, srt, ass, libass, 字体, 文字, 背景, 底框, 描边, 投影, 行距, 调暗, 暗场景, 刺眼, 亮度</item>
         <item>手势, 滑动, 点按, 双击, 捏合, 缩放, 长按, 快进, 键盘, 快捷键, 按键, 音量键, 双指</item>
         <item>控件, 按钮, 超时, 浮层, 时钟, 剩余, 快捷</item>
         <item>方向, 旋转, 横屏, 竖屏, 自动旋转</item>

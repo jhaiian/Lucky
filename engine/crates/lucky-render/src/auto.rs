@@ -1,3 +1,6 @@
+use std::sync::Arc;
+
+use lucky_ffmpeg::PictureSource;
 use lucky_player::{ActiveScaling, Ahead, DisplayOptions, DownscalerMode, MotionConfig, Presenter, ScalerMode, VideoFrame, ViewTransform};
 
 use crate::egl::monotonic_ns;
@@ -279,6 +282,12 @@ impl Presenter for AutoPresenter {
             vulkan.set_display_options(options);
         }
         self.gles.set_display_options(options);
+    }
+
+    fn set_pictures(&mut self, pictures: Arc<PictureSource>) {
+        if let Some(vulkan) = self.vulkan.as_mut() {
+            vulkan.set_pictures(pictures);
+        }
     }
 
     fn output_mode(&self) -> i32 {
