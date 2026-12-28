@@ -310,7 +310,7 @@ fun PlayerScreen(
         if (!inPip) activity?.requestedOrientation = if (minimized) originalOrientation else requested
     }
 
-    val hdrBoost = config.hdrBoost && ui.hdrContent && ui.brightness < 0f && !inPip
+    val hdrBoost = config.hdrBoost && ui.hdrContent && ui.brightness.followsSystemBrightness && !inPip
     LaunchedEffect(ui.brightness, hdrBoost, minimized) {
         applyWindowBrightness(activity, if (minimized) -1f else if (hdrBoost) 1f else ui.brightness)
     }
@@ -1642,7 +1642,7 @@ private fun PlayerSession(
                     scratch.lastPreview = 0L
                 }
                 SwipeKind.BRIGHTNESS -> scratch.level = when {
-                    ui.brightness >= 0f -> ui.brightness
+                    !ui.brightness.followsSystemBrightness -> ui.brightness
                     config.hdrBoost && ui.hdrContent && !inPip -> 1f
                     else -> systemBrightness(context)
                 }
@@ -1671,7 +1671,7 @@ private fun PlayerSession(
                     }
                 }
                 SwipeKind.BRIGHTNESS -> {
-                    scratch.level = (scratch.level - delta / (extent * 0.7f)).coerceIn(0.01f, 1f)
+                    scratch.level = (scratch.level - delta / (extent * 0.7f)).coerceIn(BRIGHTNESS_DIM_LIMIT, 1f)
                     ui.brightness = scratch.level
                     brightnessIndicator = scratch.level
                     brightnessStamp++
@@ -2008,6 +2008,7 @@ private fun PlayerSession(
             Box(
                 Modifier
                     .fillMaxSize()
+                    .brightnessDim { ui.brightness }
                     .playerGestures(
                         GestureOptions(
                             locked = ui.locked,
