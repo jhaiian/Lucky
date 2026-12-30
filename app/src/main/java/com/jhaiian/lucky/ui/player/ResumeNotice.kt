@@ -36,6 +36,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jhaiian.lucky.R
+import com.jhaiian.lucky.ui.glass.GlassSurface
+import com.jhaiian.lucky.ui.glass.glassStyleFor
+import com.jhaiian.lucky.ui.glass.luckySurface
 import com.jhaiian.lucky.ui.home.formatDuration
 import com.jhaiian.lucky.ui.theme.LocalLuckyColors
 
@@ -57,11 +60,11 @@ internal fun ResumeNotice(
         exit = fadeOut(tween(180)) + slideOutVertically(tween(180)) { it / 2 }
     ) {
         val shape = RoundedCornerShape(50)
+        val glass = glassStyleFor(GlassSurface.PLAYER_CONTROLS)
         Row(
             Modifier
-                .shadow(6.dp, shape)
-                .clip(shape)
-                .background(colors.cardBackground.copy(alpha = 0.94f))
+                .then(if (glass == null) Modifier.shadow(6.dp, shape) else Modifier)
+                .luckySurface(GlassSurface.PLAYER_CONTROLS, shape, colors.cardBackground.copy(alpha = 0.94f))
                 .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

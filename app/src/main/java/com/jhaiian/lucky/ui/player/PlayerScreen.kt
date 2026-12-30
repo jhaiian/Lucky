@@ -141,6 +141,9 @@ import com.jhaiian.lucky.engine.SubtitleFrame
 import com.jhaiian.lucky.engine.TrackInfo
 import com.jhaiian.lucky.engine.Upscaler
 import com.jhaiian.lucky.ui.findActivity
+import com.jhaiian.lucky.ui.glass.LocalGlassBackdrops
+import com.jhaiian.lucky.ui.glass.LocalGlassStyle
+import com.jhaiian.lucky.ui.glass.rememberCopyGlass
 import com.jhaiian.lucky.ui.home.formatDuration
 import com.jhaiian.lucky.ui.home.languageDisplayName
 import com.jhaiian.lucky.ui.theme.LocalLuckyColors
@@ -364,6 +367,8 @@ fun PlayerScreen(
     }
     val scope = rememberCoroutineScope()
     val slot = remember { SurfaceSlot() }
+    val videoCopy = remember { VideoCopy() }
+    val videoGlass = rememberCopyGlass(LocalGlassStyle.current.takeIf { !minimized }, videoCopy)
     val preloader = remember { NextItemPreloader(context.applicationContext, scope) }
     DisposableEffect(preloader) {
         onDispose { preloader.cancel() }
@@ -372,6 +377,7 @@ fun PlayerScreen(
     Box(
         Modifier
             .fillMaxSize()
+            .onGloballyPositioned { videoCopy.place(it) }
             .then(
                 if (minimized) {
                     Modifier.layout { measurable, constraints ->
@@ -387,40 +393,44 @@ fun PlayerScreen(
         if (!minimized) AndroidExternalSurface(modifier = Modifier.fillMaxSize()) {
             onSurface { surface, _, _ ->
                 slot.surface = surface
+                videoCopy.attach(surface)
                 if (!ui.audioOnly) slot.player?.setSurface(surface)
                 surface.onChanged { _, _ -> slot.player?.redraw() }
                 surface.onDestroyed {
+                    videoCopy.attach(null)
                     slot.surface = null
                     slot.player?.setSurface(null)
                 }
             }
         }
-        key(uri) {
-            PlayerSession(
-                uri = uri,
-                title = title,
-                recordHistory = recordHistory,
-                startPositionMs = startPositionMs,
-                ui = ui,
-                config = config,
-                profiles = profiles,
-                onSelectProfile = selectProfile,
-                onUpdateProfile = updateProfile,
-                inPip = inPip,
-                pipAvailable = pipAvailable,
-                slot = slot,
-                preloader = preloader,
-                minimized = minimized,
-                onMinimize = onMinimize,
-                onClose = onClose,
-                onOpen = onOpen,
-                onEnterPip = enterPip,
-                onSourceHint = { sourceHint = it },
-                onPipSkipChange = { hasPrevious, hasNext ->
-                    pipHasPrevious = hasPrevious
-                    pipHasNext = hasNext
-                }
-            )
+        CompositionLocalProvider(LocalGlassBackdrops provides videoGlass) {
+            key(uri) {
+                PlayerSession(
+                    uri = uri,
+                    title = title,
+                    recordHistory = recordHistory,
+                    startPositionMs = startPositionMs,
+                    ui = ui,
+                    config = config,
+                    profiles = profiles,
+                    onSelectProfile = selectProfile,
+                    onUpdateProfile = updateProfile,
+                    inPip = inPip,
+                    pipAvailable = pipAvailable,
+                    slot = slot,
+                    preloader = preloader,
+                    minimized = minimized,
+                    onMinimize = onMinimize,
+                    onClose = onClose,
+                    onOpen = onOpen,
+                    onEnterPip = enterPip,
+                    onSourceHint = { sourceHint = it },
+                    onPipSkipChange = { hasPrevious, hasNext ->
+                        pipHasPrevious = hasPrevious
+                        pipHasNext = hasNext
+                    }
+                )
+            }
         }
     }
 }

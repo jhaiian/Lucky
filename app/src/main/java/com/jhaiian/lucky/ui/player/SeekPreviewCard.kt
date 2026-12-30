@@ -73,8 +73,7 @@ internal fun SeekPreviewCard(
     ) {
         Column(
             Modifier
-                .clip(outer)
-                .background(Color.Black.copy(alpha = 0.78f))
+                .overlaySurface(outer, alpha = 0.78f)
                 .border(1.dp, colors.primary.copy(alpha = 0.55f), outer)
                 .padding(6.dp),
             horizontalAlignment = Alignment.CenterHorizontally
