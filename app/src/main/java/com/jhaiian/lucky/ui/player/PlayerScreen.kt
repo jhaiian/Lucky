@@ -1582,7 +1582,7 @@ private fun PlayerSessionState.PlayerSession(
     fun stepFrame(forward: Boolean) {
         val active = currentPlayer ?: return
         if (!latestStatus.hasVideo) return
-        if (latestStatus.state == PlaybackState.PLAYING) active.pause()
+        active.pause()
         active.stepFrame(forward)
     }
 
@@ -2006,13 +2006,13 @@ private fun PlayerSessionState.PlayerSession(
                         val compact = maxWidth < 420.dp
                         val wide = maxWidth >= 600.dp
                         val chromeReady = errorMessage == null && player != null
-                        val stepsAvailable = chromeReady && status.hasVideo && status.state == PlaybackState.PAUSED
+                        val stepsAvailable = chromeReady && status.hasVideo
                         val stepBack: () -> Unit = {
-                            currentPlayer?.stepFrame(false)
+                            stepFrame(forward = false)
                             bump()
                         }
                         val stepForward: () -> Unit = {
-                            currentPlayer?.stepFrame(true)
+                            stepFrame(forward = true)
                             bump()
                         }
                         val onToggle: () -> Unit = {
