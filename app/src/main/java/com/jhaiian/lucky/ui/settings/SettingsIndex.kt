@@ -2,6 +2,10 @@ package com.jhaiian.lucky.ui.settings
 
 import androidx.annotation.StringRes
 import com.jhaiian.lucky.R
+import com.jhaiian.lucky.ui.glass.GlassLevel
+import com.jhaiian.lucky.ui.glass.GlassLook
+import com.jhaiian.lucky.ui.glass.GlassSupport
+import com.jhaiian.lucky.ui.glass.GlassSurface
 import com.jhaiian.lucky.ui.player.QuickButton
 import com.jhaiian.lucky.ui.player.TopButton
 
@@ -54,6 +58,7 @@ val SettingsIndex: List<SettingsEntry> = buildList {
     page(SettingsPage.GESTURES, R.string.settings_player_gestures_page_summary)
     page(SettingsPage.SCREEN_CALIBRATION)
     page(SettingsPage.CUSTOM_THEMES, R.string.custom_themes_row_summary)
+    page(SettingsPage.LIQUID_GLASS, R.string.glass_enable_summary)
     page(SettingsPage.SUPPORT, R.string.settings_support_summary)
 
     section(SettingsPage.LOOK_AND_FEEL, "look_theme", R.string.settings_section_theme)
@@ -276,4 +281,40 @@ val SettingsIndex: List<SettingsEntry> = buildList {
     }
     section(SettingsPage.ABOUT, "about_more_apps", R.string.settings_about_section_more_apps)
     section(SettingsPage.ABOUT, "about_libraries", R.string.settings_about_section_libraries)
+}
+
+internal fun liquidGlassIndex(look: GlassLook): List<SettingsEntry> = buildList {
+    section(SettingsPage.LIQUID_GLASS, "glass_main") {
+        row(R.string.glass_enable_title, R.string.glass_enable_summary)
+    }
+    if (!look.enabled) return@buildList
+    section(SettingsPage.LIQUID_GLASS, "glass_level", R.string.glass_section_level) {
+        GlassLevel.entries.filter { it.supported }.forEach { row(it.labelRes, it.summaryRes) }
+    }
+    section(SettingsPage.LIQUID_GLASS, "glass_finish", R.string.glass_section_finish, R.string.glass_finish_hint) {
+        if (GlassSupport.blur) row(R.string.glass_blur_title)
+        row(R.string.glass_tint_title)
+        row(R.string.glass_highlight_title)
+        row(R.string.glass_shadow_title)
+        if (look.isLiquid) {
+            row(R.string.glass_refraction_title)
+            row(R.string.glass_depth_title, R.string.glass_depth_summary)
+            row(R.string.glass_fringe_title, R.string.glass_fringe_summary)
+        }
+    }
+    section(SettingsPage.LIQUID_GLASS, "glass_surfaces", R.string.glass_section_surfaces) {
+        GlassSurface.entries.forEach { row(it.labelRes, it.summaryRes) }
+    }
+    section(SettingsPage.LIQUID_GLASS, "glass_background", R.string.glass_section_background, R.string.glass_ambient_hint) {
+        row(R.string.glass_ambient_title, R.string.glass_ambient_summary)
+        if (look.ambient) row(R.string.glass_ambient_strength_title)
+    }
+    if (GlassSupport.blur) {
+        section(SettingsPage.LIQUID_GLASS, "glass_power", R.string.glass_section_power, R.string.glass_saver_hint) {
+            row(R.string.glass_saver_title, R.string.glass_saver_summary)
+        }
+    }
+    section(SettingsPage.LIQUID_GLASS, "glass_reset") {
+        row(R.string.glass_reset, R.string.glass_reset_summary)
+    }
 }

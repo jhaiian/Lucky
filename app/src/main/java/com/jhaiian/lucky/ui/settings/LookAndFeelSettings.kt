@@ -35,6 +35,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Brush
+import androidx.compose.material.icons.rounded.BubbleChart
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Gradient
 import androidx.compose.material.icons.rounded.Language
@@ -81,6 +82,9 @@ import com.jhaiian.lucky.ui.components.SettingsSwitchRow
 import com.jhaiian.lucky.ui.components.SubPage
 import com.jhaiian.lucky.ui.components.rememberHaptics
 import com.jhaiian.lucky.ui.components.section
+import com.jhaiian.lucky.ui.glass.GlassSurface
+import com.jhaiian.lucky.ui.glass.luckySurface
+import com.jhaiian.lucky.ui.glass.rememberGlassLook
 import com.jhaiian.lucky.ui.theme.LocalLuckyColors
 import com.jhaiian.lucky.ui.theme.ThemeMode
 import com.jhaiian.lucky.ui.theme.resolveLuckyTheme
@@ -237,7 +241,12 @@ internal val materialYouSupported: Boolean
     get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 @Composable
-internal fun LookAndFeelSettings(onBack: () -> Unit, onOpenCustomThemes: () -> Unit, modifier: Modifier = Modifier) {
+internal fun LookAndFeelSettings(
+    onBack: () -> Unit,
+    onOpenCustomThemes: () -> Unit,
+    onOpenGlass: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val context = LocalContext.current
     val colors = LocalLuckyColors.current
     val activity = rememberLuckyActivity()
@@ -249,6 +258,7 @@ internal fun LookAndFeelSettings(onBack: () -> Unit, onOpenCustomThemes: () -> U
     val language = rememberStringPref(LocaleHelper.PREF_APP_LANGUAGE, LocaleHelper.LANGUAGE_SYSTEM)
     val hideStatusBar = rememberBooleanPref(LuckyPrefs.HIDE_STATUS_BAR, true)
     val hideNavigationBar = rememberBooleanPref(LuckyPrefs.HIDE_NAVIGATION_BAR, false)
+    val glass = rememberGlassLook()
     var openDialog by remember { mutableStateOf<LookDialog?>(null) }
     var launcherIcon by remember { mutableStateOf(LauncherIcons.current(context)) }
 
@@ -308,6 +318,14 @@ internal fun LookAndFeelSettings(onBack: () -> Unit, onOpenCustomThemes: () -> U
                     onAccent = { openDialog = LookDialog.ACCENT },
                     onSurface = { openDialog = LookDialog.SURFACE },
                     onCustomThemes = onOpenCustomThemes
+                )
+            }
+            section(key = "look_glass", title = null) {
+                SettingsRow(
+                    icon = Icons.Rounded.BubbleChart,
+                    title = stringResource(R.string.glass_title),
+                    subtitle = stringResource(if (glass.enabled) glass.level.shown.labelRes else R.string.glass_summary_off),
+                    onClick = onOpenGlass
                 )
             }
             section(key = "look_language", title = languageTitle) {
@@ -467,8 +485,7 @@ private fun LookPreviewCard() {
             .widthIn(max = 680.dp)
             .fillMaxWidth()
             .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 16.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(colors.cardBackground)
+            .luckySurface(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(24.dp), colors.cardBackground)
             .padding(16.dp)
     ) {
         Text(

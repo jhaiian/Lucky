@@ -33,12 +33,12 @@ import com.jhaiian.lucky.ui.components.section
 import com.jhaiian.lucky.update.UpdateChecker
 
 enum class SettingsPage {
-    LOOK_AND_FEEL, PLAYBACK, AUDIO, PLAYER, PROFILES, LIBRARY, WATCH_HISTORY, UPDATES, CRASH_LOGS, ABOUT, PLAYER_LOOK, GESTURES, SCREEN_CALIBRATION, CUSTOM_THEMES, SUPPORT;
+    LOOK_AND_FEEL, PLAYBACK, AUDIO, PLAYER, PROFILES, LIBRARY, WATCH_HISTORY, UPDATES, CRASH_LOGS, ABOUT, PLAYER_LOOK, GESTURES, SCREEN_CALIBRATION, CUSTOM_THEMES, LIQUID_GLASS, SUPPORT;
 
     val parent: SettingsPage?
         get() = when (this) {
             PLAYER_LOOK, GESTURES -> PLAYER
-            CUSTOM_THEMES -> LOOK_AND_FEEL
+            CUSTOM_THEMES, LIQUID_GLASS -> LOOK_AND_FEEL
             SCREEN_CALIBRATION -> PLAYBACK
             else -> null
         }
@@ -59,6 +59,7 @@ enum class SettingsPage {
             GESTURES -> R.string.settings_player_gestures_page
             SCREEN_CALIBRATION -> R.string.calibration_title
             CUSTOM_THEMES -> R.string.custom_themes_title
+            LIQUID_GLASS -> R.string.glass_title
             SUPPORT -> R.string.settings_support_title
         }
 }
@@ -213,9 +214,11 @@ private fun SettingsPageContent(
         SettingsPage.LOOK_AND_FEEL -> LookAndFeelSettings(
             onBack = onBack,
             onOpenCustomThemes = { onOpenPage(SettingsPage.CUSTOM_THEMES) },
+            onOpenGlass = { onOpenPage(SettingsPage.LIQUID_GLASS) },
             modifier = modifier
         )
         SettingsPage.CUSTOM_THEMES -> CustomThemesSettings(onBack = onBack, modifier = modifier)
+        SettingsPage.LIQUID_GLASS -> LiquidGlassSettings(onBack = onBack, modifier = modifier)
         SettingsPage.PLAYBACK -> PlaybackSettings(
             onBack = onBack,
             onOpenCalibration = { onOpenPage(SettingsPage.SCREEN_CALIBRATION) },
