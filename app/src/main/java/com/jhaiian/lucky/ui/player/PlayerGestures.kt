@@ -260,8 +260,7 @@ fun BoxScope.GestureHintOverlay(hint: GestureHint?) {
         val current = shown.last ?: return@AnimatedVisibility
         Row(
             Modifier
-                .clip(RoundedCornerShape(24.dp))
-                .background(Color.Black.copy(alpha = 0.62f))
+                .overlaySurface(RoundedCornerShape(24.dp))
                 .padding(horizontal = 18.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

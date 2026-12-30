@@ -74,6 +74,36 @@ object LuckyEngine {
 
     internal fun releaseThumbnailer(handle: Long) = nativeThumbnailerRelease(handle)
 
+    internal fun createFingerprinter(detachedFd: Int): Long {
+        if (!isAvailable) {
+            ParcelFileDescriptor.adoptFd(detachedFd).close()
+            return 0L
+        }
+        return nativeFingerprinterCreate(detachedFd)
+    }
+
+    internal fun fingerprinterSeek(handle: Long, positionMs: Long): Long = nativeFingerprinterSeek(handle, positionMs)
+
+    internal fun fingerprinterRead(handle: Long, durationMs: Long): IntArray? = nativeFingerprinterRead(handle, durationMs)
+
+    internal fun releaseFingerprinter(handle: Long) = nativeFingerprinterRelease(handle)
+
+    internal fun sharedRun(first: IntArray, second: IntArray): IntArray? = if (isAvailable) nativeSharedRun(first, second) else null
+
+    internal fun createSpeechListener(detachedFd: Int, audioTrack: Int): Long {
+        if (!isAvailable) {
+            ParcelFileDescriptor.adoptFd(detachedFd).close()
+            return 0L
+        }
+        return nativeSpeechListenerCreate(detachedFd, audioTrack)
+    }
+
+    internal fun speechListenerListen(handle: Long, positionMs: Long) = nativeSpeechListenerListen(handle, positionMs)
+
+    internal fun speechListenerAlign(handle: Long, lines: IntArray): IntArray? = nativeSpeechListenerAlign(handle, lines)
+
+    internal fun releaseSpeechListener(handle: Long) = nativeSpeechListenerRelease(handle)
+
     internal fun play(handle: Long) = nativePlayerPlay(handle)
 
     internal fun activate(handle: Long) = nativePlayerActivate(handle)
@@ -178,6 +208,8 @@ object LuckyEngine {
     )
 
     internal fun addSubtitle(handle: Long, fd: Int, name: String): Int = nativePlayerAddSubtitle(handle, fd, name)
+
+    internal fun subtitleLines(handle: Long, id: Int): IntArray? = nativePlayerSubtitleLines(handle, id)
 
     internal fun renderSubtitles(handle: Long, timeMs: Long, width: Int, height: Int, scale: Float, lift: Float, force: Boolean): IntArray? =
         nativePlayerRenderSubtitles(handle, timeMs, width, height, scale, lift, force)
@@ -358,6 +390,9 @@ object LuckyEngine {
     private external fun nativePlayerAddSubtitle(handle: Long, fd: Int, name: String): Int
 
     @JvmStatic
+    private external fun nativePlayerSubtitleLines(handle: Long, id: Int): IntArray?
+
+    @JvmStatic
     private external fun nativePlayerRenderSubtitles(
         handle: Long,
         timeMs: Long,
@@ -398,4 +433,31 @@ object LuckyEngine {
 
     @JvmStatic
     private external fun nativeThumbnailerRelease(handle: Long)
+
+    @JvmStatic
+    private external fun nativeFingerprinterCreate(fd: Int): Long
+
+    @JvmStatic
+    private external fun nativeFingerprinterSeek(handle: Long, positionMs: Long): Long
+
+    @JvmStatic
+    private external fun nativeFingerprinterRead(handle: Long, durationMs: Long): IntArray?
+
+    @JvmStatic
+    private external fun nativeFingerprinterRelease(handle: Long)
+
+    @JvmStatic
+    private external fun nativeSharedRun(first: IntArray, second: IntArray): IntArray?
+
+    @JvmStatic
+    private external fun nativeSpeechListenerCreate(fd: Int, audioTrack: Int): Long
+
+    @JvmStatic
+    private external fun nativeSpeechListenerListen(handle: Long, positionMs: Long)
+
+    @JvmStatic
+    private external fun nativeSpeechListenerAlign(handle: Long, lines: IntArray): IntArray?
+
+    @JvmStatic
+    private external fun nativeSpeechListenerRelease(handle: Long)
 }

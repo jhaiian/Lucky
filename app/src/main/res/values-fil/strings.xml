@@ -131,6 +131,7 @@
     <string name="player_skip_recap">I-skip ang recap</string>
     <string name="player_skip_credits">I-skip ang credits</string>
     <string name="player_skip_next_video">Susunod na video</string>
+    <string name="player_intro_skipped">Na-skip ang intro</string>
     <string name="player_resumed_from">Itinuloy mula %1$s</string>
     <string name="player_start_over">Ulitin mula simula</string>
     <string name="player_open_failed">Hindi ma-play ang video na ito.</string>
@@ -199,6 +200,9 @@
     <string name="sort_direction_ascending">Pataas</string>
     <string name="sort_direction_descending">Pababa</string>
     <string name="sort_options_title">Ayusin ayon sa</string>
+    <string name="sort_folder_default">Kapareho ng ayos ng “%1$s”. Sa folder na ito lang malalapat ang babaguhin mo rito.</string>
+    <string name="sort_folder_custom">May sariling ayos ang folder na ito.</string>
+    <string name="sort_folder_reset">Gamitin ang default na ayos</string>
     <string name="storage_internal">Internal storage</string>
     <string name="storage_external">SD card</string>
     <string name="view_mode_grid">Grid</string>
@@ -353,6 +357,61 @@
     <string name="surface_intensity_amoled_no_tint">AMOLED (walang tint)</string>
     <string name="surface_intensity_amoled_no_tint_dark_desc">Purong itim na surface, accent color lang sa mga buton at icon</string>
     <string name="surface_intensity_amoled_no_tint_light_desc">Purong puting surface, accent color lang sa mga buton at icon</string>
+    <string name="glass_title">Liquid glass</string>
+    <string name="glass_summary_off">Naka-off</string>
+    <string name="glass_enable_title">Gamitin ang liquid glass</string>
+    <string name="glass_enable_summary">Mga bar at card na parang malabong salamin</string>
+    <string name="glass_section_level">Level</string>
+    <string name="glass_level_frosted">Frosted</string>
+    <string name="glass_level_frosted_summary">Malambot na blur na may kulay na fill at manipis na gilid</string>
+    <string name="glass_level_glossy">Makintab</string>
+    <string name="glass_level_glossy_summary">May dagdag na gilid na sumasalo ng liwanag at mas matingkad na kulay mula sa likod</string>
+    <string name="glass_level_liquid">Liquid</string>
+    <string name="glass_level_liquid_summary">May dagdag na lens refraction na bumabaluktot sa nasa likod malapit sa gilid ng salamin</string>
+    <string name="glass_level_liquid_unsupported">Kailangan ng Android 13 o mas bago</string>
+    <string name="glass_section_finish">Finish</string>
+    <string name="glass_blur_title">Blur</string>
+    <string name="glass_tint_title">Tint</string>
+    <string name="glass_highlight_title">Kinang ng gilid</string>
+    <string name="glass_shadow_title">Anino</string>
+    <string name="glass_refraction_title">Refraction</string>
+    <string name="glass_depth_title">Lalim</string>
+    <string name="glass_depth_summary">Mas baluktot sa gilid kaysa sa gitna, parang makapal na lens</string>
+    <string name="glass_fringe_title">Kulay sa gilid</string>
+    <string name="glass_fringe_summary">Malabong bahaghari ng liwanag sa mga gilid</string>
+    <string name="glass_finish_hint">Tinutukoy ng tint kung gaano karaming kulay ng tema ang pumupuno sa salamin. Kapag mas mababa, mas kita ang background.</string>
+    <string name="glass_blur_unsupported">Kailangan ng Android 12 o mas bago para sa live blur, kaya frosted tint ang gamit ng salamin dito.</string>
+    <string name="glass_section_surfaces">Saan lalabas</string>
+    <string name="glass_surface_navigation">Tab bar</string>
+    <string name="glass_surface_navigation_summary">Ang bar sa ibaba, o ang side rail sa malalapad na screen</string>
+    <string name="glass_surface_top_bars">Status bar at search</string>
+    <string name="glass_surface_top_bars_summary">Ang itaas ng screen at ang mga search field</string>
+    <string name="glass_surface_mini_player">Mini player</string>
+    <string name="glass_surface_mini_player_summary">Ang bar ng pinapanood mo sa itaas ng navigation</string>
+    <string name="glass_surface_dialogs">Mga dialog at menu</string>
+    <string name="glass_surface_dialogs_summary">Mga pop-up, menu, sheet, at ang side panel sa player</string>
+    <string name="glass_surface_player_controls">Mga kontrol ng player</string>
+    <string name="glass_surface_player_controls_summary">Mga button, bar, at hint sa ibabaw ng video</string>
+    <string name="glass_surface_thumbnails">Mga thumbnail</string>
+    <string name="glass_surface_thumbnails_summary">Kinang ng salamin sa ibabaw ng mga larawan ng video</string>
+    <string name="glass_surface_list_cards">Mga card ng Library</string>
+    <string name="glass_surface_list_cards_summary">Ang mga card sa page ng Library</string>
+    <string name="glass_surface_settings_cards">Mga card ng setting</string>
+    <string name="glass_surface_settings_cards_summary">Ang mga card sa mga page ng setting tulad nito</string>
+    <string name="glass_section_background">Background</string>
+    <string name="glass_ambient_title">Ambient glow</string>
+    <string name="glass_ambient_summary">Malambot na glow ng accent mo sa likod ng lahat</string>
+    <string name="glass_ambient_strength_title">Lakas ng glow</string>
+    <string name="glass_ambient_hint">Dahil sa glow, may naipapakita ang salamin kahit sa mga page na walang larawan.</string>
+    <string name="glass_section_power">Baterya</string>
+    <string name="glass_saver_title">Magtipid ng baterya</string>
+    <string name="glass_saver_summary">Frosted tint sa halip na live blur kapag naka-battery saver</string>
+    <string name="glass_saver_hint">Ganito rin sa mga phone na kaunti ang memory o kapag naka-off ang mga animation ng system.</string>
+    <string name="glass_saver_active">Nagtitipid ng baterya ngayon, kaya frosted tint ang gamit ng salamin.</string>
+    <string name="glass_reset">I-reset ang liquid glass</string>
+    <string name="glass_reset_summary">Ibalik sa default ang mga setting ng salamin</string>
+    <string name="glass_reset_title">I-reset ang liquid glass?</string>
+    <string name="glass_reset_message">Babalik sa default ang level, finish, mga lugar, glow, at pagtitipid ng baterya.</string>
     <string name="settings_section_language">Wika</string>
     <string name="settings_language">Wika ng app</string>
     <string name="settings_language_system">Default ng sistema</string>
@@ -427,6 +486,7 @@
     <string name="settings_history_note">Nasa device mo lang ang history ng panonood mo at hindi ito kailanman ibinabahagi.</string>
     <string name="settings_action_cancel">Kanselahin</string>
     <string name="settings_action_clear">Burahin</string>
+    <string name="settings_action_reset">I-reset</string>
     <string name="settings_about_section_version">Bersyon at device</string>
     <string name="settings_about_version">Bersyon</string>
     <string name="settings_about_build">Build</string>
@@ -451,6 +511,7 @@
     <string name="settings_about_lib_ash_usage">Nagpapakita ng video gamit ang Vulkan.</string>
     <string name="settings_about_lib_glow_usage">Nagpapakita ng video gamit ang OpenGL ES.</string>
     <string name="settings_about_lib_compose_usage">Ang buong interface, mula sa library mo hanggang sa player.</string>
+    <string name="settings_about_lib_backdrop_usage">Gumagawa ng blur, kinang ng gilid, at refraction para sa itsurang Liquid glass.</string>
     <string name="settings_link_failed">Walang app na makapagbubukas ng link na ito</string>
     <string name="settings_support_title">Suportahan ang Lucky</string>
     <string name="settings_support_summary">Tulungang manatiling libre ang Lucky magpakailanman. Isaalang-alang ang pagbibigay ng donasyon sa developer ng Lucky.</string>
@@ -542,6 +603,13 @@
     <string name="player_sleep_remaining">Hihinto sa loob ng %1$s</string>
     <string name="player_sleep_stopped">Na-pause ng sleep timer ang playback</string>
     <string name="player_subtitle_delay">Delay</string>
+    <string name="player_subtitle_sync">Awtomatikong i-sync</string>
+    <string name="player_subtitle_sync_summary">Pinapakinggan ang audio para itapat ang subtitle sa mga nagsasalita</string>
+    <string name="player_subtitle_sync_listening">Pinapakinggan ang audio…</string>
+    <string name="player_subtitle_synced">Nakatapat na ang subtitle sa audio</string>
+    <string name="player_subtitle_sync_undo">I-undo</string>
+    <string name="player_subtitle_sync_failed">Hindi maitugma ang subtitle</string>
+    <string name="player_subtitle_sync_unclear">Hindi maitugma ang subtitle sa audio. Subukan ang ibang file o ikaw na ang mag-adjust ng delay.</string>
     <string name="player_subtitle_size">Laki</string>
     <string name="player_timeout_never">Laging ipakita</string>
     <string name="player_unlock">I-tap para i-unlock</string>
@@ -553,6 +621,11 @@
     <string name="settings_player_auto_pip_summary">Magpatuloy sa panonood sa maliit na window kapag pumunta ka sa home</string>
     <string name="settings_player_autoplay_next">I-play ang susunod na video</string>
     <string name="settings_player_autoplay_next_summary">Kapag natapos ang video, ipagpapatuloy sa susunod sa listahan</string>
+    <string name="settings_player_skip">Intro at credits</string>
+    <string name="settings_player_find_intros">Hanapin ang intro at credits</string>
+    <string name="settings_player_find_intros_summary">Pinaghahambing ang tunog ng mga episode ng iisang palabas para ma-skip mo ang mga bahaging umuulit. Sa device mo lang ito ginagawa.</string>
+    <string name="settings_player_auto_skip_intros">Awtomatikong i-skip ang intro</string>
+    <string name="settings_player_auto_skip_intros_summary">Nilalampasan ang intro pagkasimula nito</string>
     <string name="settings_player_behavior">Gawi</string>
     <string name="settings_player_controls">Mga kontrol</string>
     <string name="settings_player_controls_size">Laki ng button</string>
@@ -1339,5 +1412,7 @@
         <item>backup, i-restore, i-export, i-import, ilipat, lumipat ng device, i-save ang setting, settings file</item>
         <item>icon, icon ng app, logo, home screen, shortcut, launcher, hitsura</item>
         <item>suporta, suportahan, donasyon, mag-donate, kape, bilhan ng kape, tip, ambag, tumulong</item>
+        <item>salamin, glass, liquid, frosted, makintab, malabo, blur, transparent, aninag</item>
+        <item>intro, opening, credits, ending, outro, episode, palabas, serye</item>
     </string-array>
 </resources>

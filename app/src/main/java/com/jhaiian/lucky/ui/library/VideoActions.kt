@@ -12,7 +12,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -79,9 +78,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jhaiian.lucky.R
 import com.jhaiian.lucky.base.LuckyActivity
+import com.jhaiian.lucky.data.EpisodeSegments
 import com.jhaiian.lucky.data.FileChange
 import com.jhaiian.lucky.data.LibraryStore
 import com.jhaiian.lucky.data.LuckyPrefs
+import com.jhaiian.lucky.data.SubtitleTimings
 import com.jhaiian.lucky.data.VideoFiles
 import com.jhaiian.lucky.data.VideoItem
 import com.jhaiian.lucky.data.VideoViewMemory
@@ -94,8 +95,10 @@ import com.jhaiian.lucky.ui.components.DialogButtonRole
 import com.jhaiian.lucky.ui.components.DialogCard
 import com.jhaiian.lucky.ui.components.LuckyDialog
 import com.jhaiian.lucky.ui.components.LuckyTextButton
+import com.jhaiian.lucky.ui.components.dialogSurface
 import com.jhaiian.lucky.ui.components.rememberHaptics
 import com.jhaiian.lucky.ui.findActivity
+import com.jhaiian.lucky.ui.glass.insideGlass
 import com.jhaiian.lucky.ui.home.codecDisplayName
 import com.jhaiian.lucky.ui.home.formatBitRate
 import com.jhaiian.lucky.ui.home.formatDuration
@@ -169,6 +172,8 @@ private fun applyChange(context: Context, change: VideoChange, newUri: String) {
             LibraryStore.removeVideo(context, item.uri)
             WatchHistory.remove(context, item.uri)
             VideoViewMemory.remove(context, item.uri)
+            EpisodeSegments.remove(context, item.uri)
+            SubtitleTimings.remove(context, item.uri)
         }
         is VideoChange.Rename -> {
             val title = VideoFiles.baseNameOf(change.newName)
@@ -180,6 +185,8 @@ private fun applyChange(context: Context, change: VideoChange, newUri: String) {
             LibraryStore.replaceVideo(context, item.uri, item.copy(uri = newUri, documentId = documentId, name = change.newName, title = title))
             WatchHistory.rename(context, item.uri, newUri, title)
             VideoViewMemory.rename(context, item.uri, newUri)
+            EpisodeSegments.rename(context, item.uri, newUri)
+            SubtitleTimings.rename(context, item.uri, newUri)
         }
     }
 }
@@ -405,13 +412,10 @@ internal fun VideoActionMenuCard(
     content: @Composable () -> Unit
 ) {
     val colors = LocalLuckyColors.current
-    val shape = RoundedCornerShape(28.dp)
     Column(
         modifier
             .widthIn(max = 360.dp)
-            .clip(shape)
-            .background(colors.cardBackground)
-            .border(1.dp, colors.divider.copy(alpha = 0.6f), shape)
+            .dialogSurface(RoundedCornerShape(28.dp))
             .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { }
             .verticalScroll(rememberScrollState())
             .padding(vertical = 8.dp)
@@ -511,7 +515,7 @@ private fun RenameDialog(visible: Boolean, item: VideoItem?, onDismiss: () -> Un
                         .padding(start = 18.dp, end = 18.dp, top = 16.dp)
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(colors.surfaceVariant)
+                        .background(insideGlass(colors.surfaceVariant))
                         .padding(horizontal = 14.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {

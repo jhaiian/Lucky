@@ -4,6 +4,8 @@ import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -79,6 +81,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -90,6 +93,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.jhaiian.lucky.R
+import com.jhaiian.lucky.ui.glass.GlassContents
+import com.jhaiian.lucky.ui.glass.GlassDialogLayer
+import com.jhaiian.lucky.ui.glass.GlassSurface
+import com.jhaiian.lucky.ui.glass.glassStyleFor
+import com.jhaiian.lucky.ui.glass.insideGlass
+import com.jhaiian.lucky.ui.glass.luckySurface
+import com.jhaiian.lucky.ui.glass.pageFill
 import com.jhaiian.lucky.ui.theme.LocalLuckyColors
 import kotlinx.coroutines.flow.first
 
@@ -161,10 +171,10 @@ fun LuckyCard(modifier: Modifier = Modifier, horizontalPadding: Dp = 20.dp, cont
         modifier = modifier
             .padding(horizontal = horizontalPadding)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(colors.cardBackground),
-        content = content
-    )
+            .luckySurface(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(20.dp), colors.cardBackground)
+    ) {
+        GlassContents(GlassSurface.SETTINGS_CARDS) { content() }
+    }
 }
 
 @Composable
@@ -393,33 +403,47 @@ fun LuckyTextButton(label: String, onClick: () -> Unit, role: DialogButtonRole =
 @Composable
 fun LuckyDialog(visible: Boolean, onDismiss: () -> Unit, content: @Composable AnimatedVisibilityScope.() -> Unit) {
     BackHandler(enabled = visible, onBack = onDismiss)
-    AnimatedVisibility(visible = visible, enter = fadeIn(tween(220)), exit = fadeOut(tween(180))) {
-        Box(Modifier.fillMaxSize()) {
+    AnimatedVisibility(visible = visible, enter = EnterTransition.None, exit = ExitTransition.None) {
+        GlassDialogLayer {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.5f))
-                    .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { onDismiss() }
-            )
-            Box(
-                Modifier
-                    .align(Alignment.Center)
-                    .animateEnterExit(
-                        enter = scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow)) +
-                            slideInVertically(
-                                animationSpec = spring(
-                                    dampingRatio = 0.82f,
-                                    stiffness = Spring.StiffnessMediumLow,
-                                    visibilityThreshold = IntOffset(1, 1)
-                                )
-                            ) { it / 10 },
-                        exit = scaleOut(targetScale = 0.95f, animationSpec = tween(180)) + slideOutVertically(tween(180)) { it / 16 }
-                    )
+                    .animateEnterExit(enter = fadeIn(tween(220)), exit = fadeOut(tween(180)))
             ) {
-                content(this@AnimatedVisibility)
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.5f))
+                        .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { onDismiss() }
+                )
+                Box(
+                    Modifier
+                        .align(Alignment.Center)
+                        .animateEnterExit(
+                            enter = scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow)) +
+                                slideInVertically(
+                                    animationSpec = spring(
+                                        dampingRatio = 0.82f,
+                                        stiffness = Spring.StiffnessMediumLow,
+                                        visibilityThreshold = IntOffset(1, 1)
+                                    )
+                                ) { it / 10 },
+                            exit = scaleOut(targetScale = 0.95f, animationSpec = tween(180)) + slideOutVertically(tween(180)) { it / 16 }
+                        )
+                ) {
+                    content(this@AnimatedVisibility)
+                }
             }
         }
     }
+}
+
+@Composable
+fun Modifier.dialogSurface(shape: Shape): Modifier {
+    val colors = LocalLuckyColors.current
+    val surface = luckySurface(GlassSurface.DIALOGS, shape, colors.cardBackground)
+    if (glassStyleFor(GlassSurface.DIALOGS) != null) return surface
+    return surface.border(1.dp, colors.divider.copy(alpha = 0.6f), shape)
 }
 
 @Composable
@@ -435,9 +459,7 @@ fun DialogCard(
         modifier = modifier
             .padding(horizontal = 32.dp)
             .widthIn(max = 360.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(colors.cardBackground)
-            .border(1.dp, colors.divider.copy(alpha = 0.6f), RoundedCornerShape(28.dp))
+            .dialogSurface(RoundedCornerShape(28.dp))
             .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { }
             .padding(bottom = 10.dp)
     ) {
@@ -465,7 +487,7 @@ fun DialogCard(
                 .height(1.dp)
                 .background(colors.divider.copy(alpha = 0.6f))
         )
-        content()
+        GlassContents(GlassSurface.DIALOGS) { content() }
     }
 }
 
@@ -476,6 +498,7 @@ fun ChoiceRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     detail: String? = null,
+    enabled: Boolean = true,
     leading: (@Composable () -> Unit)? = null
 ) {
     val colors = LocalLuckyColors.current
@@ -492,9 +515,10 @@ fun ChoiceRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 3.dp)
+            .alpha(if (enabled) 1f else 0.5f)
             .clip(RoundedCornerShape(14.dp))
             .background(background)
-            .clickable(role = Role.RadioButton, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 13.dp)
     ) {
         Box(
@@ -539,7 +563,7 @@ fun SegmentedChoice(options: List<Pair<ImageVector?, String>>, selected: Int, on
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(colors.background)
+            .background(insideGlass(colors.background))
             .border(1.dp, colors.divider.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -580,7 +604,7 @@ fun Modifier.luckyChoice(selected: Boolean, chip: Boolean = false, unselected: C
     val colors = LocalLuckyColors.current
     val shape = RoundedCornerShape(if (chip) 12.dp else 16.dp)
     val clipped = this.clip(shape)
-    return if (selected) clipped.background(colors.primary.copy(alpha = 0.14f)) else clipped.background(unselected)
+    return if (selected) clipped.background(colors.primary.copy(alpha = 0.14f)) else clipped.background(insideGlass(unselected))
 }
 
 @Composable
@@ -743,7 +767,7 @@ fun SubPage(
         state = state,
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background),
+            .background(pageFill(colors.background)),
         horizontalAlignment = Alignment.CenterHorizontally,
         contentPadding = PaddingValues(top = top, bottom = LocalBottomContentPadding.current + 24.dp)
     ) {

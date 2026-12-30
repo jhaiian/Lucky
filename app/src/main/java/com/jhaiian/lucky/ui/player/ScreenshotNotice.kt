@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,6 +27,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jhaiian.lucky.R
 import com.jhaiian.lucky.data.ScreenshotStore
+import com.jhaiian.lucky.ui.glass.GlassPanel
+import com.jhaiian.lucky.ui.glass.GlassSurface
 import com.jhaiian.lucky.ui.theme.LocalLuckyColors
 
 class ScreenshotNotice(val uri: Uri, val preview: Bitmap)
@@ -47,12 +48,13 @@ internal fun ScreenshotNoticeCard(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalLuckyColors.current
-    Surface(
-        modifier = modifier,
+    GlassPanel(
+        surface = GlassSurface.PLAYER_CONTROLS,
         shape = RoundedCornerShape(18.dp),
         color = colors.cardBackground,
+        modifier = modifier,
         contentColor = colors.onSurface,
-        shadowElevation = 6.dp
+        elevation = 6.dp
     ) {
         Column(Modifier.padding(start = 12.dp, top = 12.dp, end = 4.dp, bottom = 4.dp)) {
             Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {

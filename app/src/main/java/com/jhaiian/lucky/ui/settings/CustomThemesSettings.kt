@@ -88,6 +88,7 @@ import com.jhaiian.lucky.ui.components.SettingsSection
 import com.jhaiian.lucky.ui.components.SubPage
 import com.jhaiian.lucky.ui.components.rememberHaptics
 import com.jhaiian.lucky.ui.components.section
+import com.jhaiian.lucky.ui.glass.insideGlass
 import com.jhaiian.lucky.ui.library.ActionRow
 import com.jhaiian.lucky.ui.theme.LocalLuckyColors
 
@@ -559,7 +560,7 @@ private fun ThemeTextField(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(if (invalid) colors.colorError.copy(alpha = 0.12f) else colors.surfaceVariant)
+                .background(if (invalid) colors.colorError.copy(alpha = 0.12f) else insideGlass(colors.surfaceVariant))
                 .padding(horizontal = 14.dp, vertical = 14.dp)
         )
         if (error != null) {

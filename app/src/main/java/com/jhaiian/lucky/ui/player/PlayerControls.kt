@@ -55,7 +55,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface as MaterialSurface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -97,6 +96,9 @@ import com.jhaiian.lucky.engine.StreamKind
 import com.jhaiian.lucky.engine.Upscaler
 import com.jhaiian.lucky.engine.UpscalerLimit
 import com.jhaiian.lucky.ui.findActivity
+import com.jhaiian.lucky.ui.glass.GlassPanel
+import com.jhaiian.lucky.ui.glass.GlassSurface
+import com.jhaiian.lucky.ui.glass.insideGlass
 import com.jhaiian.lucky.ui.home.formatBitRate
 import com.jhaiian.lucky.ui.home.formatDuration
 import com.jhaiian.lucky.ui.home.formatSampleRate
@@ -555,7 +557,7 @@ internal fun PlayerChip(label: String, selected: Boolean, onClick: () -> Unit) {
         onClick = onClick,
         label = { Text(label, style = MaterialTheme.typography.labelMedium) },
         colors = FilterChipDefaults.filterChipColors(
-            containerColor = colors.surfaceVariant,
+            containerColor = insideGlass(colors.surfaceVariant),
             labelColor = colors.popupText,
             selectedContainerColor = colors.primary,
             selectedLabelColor = colors.onPrimary
@@ -592,7 +594,8 @@ internal fun StatsPanel(
         "software" -> stringResource(R.string.decoder_software)
         else -> null
     }
-    MaterialSurface(
+    GlassPanel(
+        surface = GlassSurface.PLAYER_CONTROLS,
         shape = RoundedCornerShape(16.dp),
         color = colors.popupBackground.copy(alpha = 0.92f),
         modifier = modifier.widthIn(max = 360.dp)
@@ -774,7 +777,8 @@ internal fun StatsPanel(
 @Composable
 internal fun ErrorPanel(message: String, onClose: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalLuckyColors.current
-    MaterialSurface(
+    GlassPanel(
+        surface = GlassSurface.PLAYER_CONTROLS,
         shape = RoundedCornerShape(24.dp),
         color = colors.cardBackground,
         contentColor = colors.onSurface,

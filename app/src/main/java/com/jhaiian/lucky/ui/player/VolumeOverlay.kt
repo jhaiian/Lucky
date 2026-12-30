@@ -134,8 +134,7 @@ private fun BoxScope.SideLevelPanel(
         Column(
             Modifier
                 .widthIn(min = 60.dp)
-                .clip(RoundedCornerShape(30.dp))
-                .background(Color.Black.copy(alpha = 0.62f))
+                .overlaySurface(RoundedCornerShape(30.dp))
                 .padding(horizontal = 10.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

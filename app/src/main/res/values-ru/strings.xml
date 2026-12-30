@@ -131,6 +131,7 @@
     <string name="player_skip_recap">Пропустить пересказ</string>
     <string name="player_skip_credits">Пропустить титры</string>
     <string name="player_skip_next_video">Следующее видео</string>
+    <string name="player_intro_skipped">Заставка пропущена</string>
     <string name="player_resumed_from">Продолжено с %1$s</string>
     <string name="player_start_over">Смотреть сначала</string>
     <string name="player_open_failed">Не удалось воспроизвести это видео.</string>
@@ -201,6 +202,9 @@
     <string name="sort_direction_ascending">По возрастанию</string>
     <string name="sort_direction_descending">По убыванию</string>
     <string name="sort_options_title">Сортировать по</string>
+    <string name="sort_folder_default">Сортировка как в разделе «%1$s». Изменения здесь действуют только для этой папки.</string>
+    <string name="sort_folder_custom">У этой папки своя сортировка.</string>
+    <string name="sort_folder_reset">Сортировать по умолчанию</string>
     <string name="storage_internal">Внутренняя память</string>
     <string name="storage_external">SD-карта</string>
     <string name="view_mode_grid">Сетка</string>
@@ -367,6 +371,61 @@
     <string name="surface_intensity_amoled_no_tint">AMOLED (без оттенка)</string>
     <string name="surface_intensity_amoled_no_tint_dark_desc">Чисто чёрный фон, акцентный цвет только у кнопок и значков</string>
     <string name="surface_intensity_amoled_no_tint_light_desc">Чисто белый фон, акцентный цвет только у кнопок и значков</string>
+    <string name="glass_title">Жидкое стекло</string>
+    <string name="glass_summary_off">Выкл.</string>
+    <string name="glass_enable_title">Включить жидкое стекло</string>
+    <string name="glass_enable_summary">Полупрозрачные панели и карточки с размытием фона</string>
+    <string name="glass_section_level">Уровень</string>
+    <string name="glass_level_frosted">Матовое</string>
+    <string name="glass_level_frosted_summary">Мягкое размытие с тонированной заливкой и тонкой кромкой</string>
+    <string name="glass_level_glossy">Глянцевое</string>
+    <string name="glass_level_glossy_summary">Добавляет кромку, которая ловит свет, и более насыщенные цвета фона</string>
+    <string name="glass_level_liquid">Жидкое</string>
+    <string name="glass_level_liquid_summary">Добавляет линзовое преломление: у краёв стекло искривляет то, что под ним</string>
+    <string name="glass_level_liquid_unsupported">Нужен Android 13 или новее</string>
+    <string name="glass_section_finish">Отделка</string>
+    <string name="glass_blur_title">Размытие</string>
+    <string name="glass_tint_title">Тонировка</string>
+    <string name="glass_highlight_title">Блик на кромке</string>
+    <string name="glass_shadow_title">Тень</string>
+    <string name="glass_refraction_title">Преломление</string>
+    <string name="glass_depth_title">Глубина</string>
+    <string name="glass_depth_summary">Искривлять края сильнее центра, как у толстой линзы</string>
+    <string name="glass_fringe_title">Цветная кайма</string>
+    <string name="glass_fringe_summary">Раскладывать свет в лёгкую радугу по краям</string>
+    <string name="glass_finish_hint">Тонировка определяет, сколько цвета темы заполняет стекло. Чем ниже значение, тем лучше виден фон.</string>
+    <string name="glass_blur_unsupported">Размытие в реальном времени доступно на Android 12 и новее, поэтому здесь стекло использует матовую тонировку.</string>
+    <string name="glass_section_surfaces">Где показывать</string>
+    <string name="glass_surface_navigation">Панель вкладок</string>
+    <string name="glass_surface_navigation_summary">Нижняя панель или боковая панель на широких экранах</string>
+    <string name="glass_surface_top_bars">Строка состояния и поиск</string>
+    <string name="glass_surface_top_bars_summary">Полоса вверху экрана и поля поиска</string>
+    <string name="glass_surface_mini_player">Мини-плеер</string>
+    <string name="glass_surface_mini_player_summary">Панель над навигацией с текущим видео</string>
+    <string name="glass_surface_dialogs">Диалоги и меню</string>
+    <string name="glass_surface_dialogs_summary">Окна, меню и панели, в том числе в плеере</string>
+    <string name="glass_surface_player_controls">Управление плеером</string>
+    <string name="glass_surface_player_controls_summary">Кнопки, панели и подсказки поверх видео</string>
+    <string name="glass_surface_thumbnails">Миниатюры</string>
+    <string name="glass_surface_thumbnails_summary">Стеклянный блик поверх миниатюр видео</string>
+    <string name="glass_surface_list_cards">Карточки медиатеки</string>
+    <string name="glass_surface_list_cards_summary">Карточки на странице «Медиатека»</string>
+    <string name="glass_surface_settings_cards">Карточки настроек</string>
+    <string name="glass_surface_settings_cards_summary">Карточки на страницах настроек, например на этой</string>
+    <string name="glass_section_background">Фон</string>
+    <string name="glass_ambient_title">Фоновое свечение</string>
+    <string name="glass_ambient_summary">Мягкое свечение акцентного цвета на фоне</string>
+    <string name="glass_ambient_strength_title">Сила свечения</string>
+    <string name="glass_ambient_hint">Благодаря свечению стеклу есть что показать даже на однотонных страницах.</string>
+    <string name="glass_section_power">Энергопотребление</string>
+    <string name="glass_saver_title">Экономить энергию</string>
+    <string name="glass_saver_summary">Матовое стекло в режиме энергосбережения</string>
+    <string name="glass_saver_hint">То же самое происходит на телефонах с небольшим объёмом памяти или при выключенной системной анимации.</string>
+    <string name="glass_saver_active">Сейчас включено энергосбережение, поэтому стекло матовое.</string>
+    <string name="glass_reset">Сбросить настройки стекла</string>
+    <string name="glass_reset_summary">Вернуть стандартный вид жидкого стекла</string>
+    <string name="glass_reset_title">Сбросить настройки стекла?</string>
+    <string name="glass_reset_message">Уровень, отделка, места показа, свечение и энергосбережение вернутся к значениям по умолчанию.</string>
     <string name="settings_section_language">Язык</string>
     <string name="settings_language">Язык приложения</string>
     <string name="settings_language_system">Как в системе</string>
@@ -445,6 +504,7 @@
     <string name="settings_history_note">История просмотра хранится только на этом устройстве и никуда не передаётся.</string>
     <string name="settings_action_cancel">Отмена</string>
     <string name="settings_action_clear">Очистить</string>
+    <string name="settings_action_reset">Сбросить</string>
     <string name="settings_about_section_version">Версия и устройство</string>
     <string name="settings_about_version">Версия</string>
     <string name="settings_about_build">Сборка</string>
@@ -469,6 +529,7 @@
     <string name="settings_about_lib_ash_usage">Отрисовка видео через Vulkan.</string>
     <string name="settings_about_lib_glow_usage">Отрисовка видео через OpenGL ES.</string>
     <string name="settings_about_lib_compose_usage">Весь интерфейс — от медиатеки до плеера.</string>
+    <string name="settings_about_lib_backdrop_usage">Рисует размытие, блики на кромках и преломление для стиля «Жидкое стекло».</string>
     <string name="settings_link_failed">Не найдено приложение, чтобы открыть эту ссылку</string>
     <string name="settings_support_title">Поддержать Lucky</string>
     <string name="settings_support_summary">Помогите сохранить Lucky бесплатным навсегда. Подумайте о пожертвовании разработчику Lucky.</string>
@@ -560,6 +621,13 @@
     <string name="player_sleep_remaining">Остановится через %1$s</string>
     <string name="player_sleep_stopped">Таймер сна приостановил воспроизведение</string>
     <string name="player_subtitle_delay">Задержка</string>
+    <string name="player_subtitle_sync">Синхронизировать автоматически</string>
+    <string name="player_subtitle_sync_summary">Слушает звук и подгоняет субтитры под речь</string>
+    <string name="player_subtitle_sync_listening">Анализируем звук…</string>
+    <string name="player_subtitle_synced">Субтитры подогнаны под звук</string>
+    <string name="player_subtitle_sync_undo">Отменить</string>
+    <string name="player_subtitle_sync_failed">Не удалось подогнать субтитры</string>
+    <string name="player_subtitle_sync_unclear">Не удалось подогнать субтитры под звук. Попробуйте другой файл или настройте задержку вручную.</string>
     <string name="player_subtitle_size">Размер</string>
     <string name="player_timeout_never">Всегда показывать</string>
     <string name="player_unlock">Нажмите, чтобы разблокировать</string>
@@ -571,6 +639,11 @@
     <string name="settings_player_auto_pip_summary">Продолжайте смотреть в маленьком окне, когда выходите на главный экран</string>
     <string name="settings_player_autoplay_next">Включать следующее видео</string>
     <string name="settings_player_autoplay_next_summary">Когда видео закончится, начнётся следующее из списка</string>
+    <string name="settings_player_skip">Заставки и титры</string>
+    <string name="settings_player_find_intros">Находить заставки и титры</string>
+    <string name="settings_player_find_intros_summary">Сравнивает звук серий одного сериала, чтобы можно было пропускать повторяющиеся части. Всё происходит на вашем устройстве.</string>
+    <string name="settings_player_auto_skip_intros">Пропускать заставки автоматически</string>
+    <string name="settings_player_auto_skip_intros_summary">Перематывает заставку, как только она начинается</string>
     <string name="settings_player_behavior">Поведение</string>
     <string name="settings_player_controls">Управление</string>
     <string name="settings_player_controls_size">Размер кнопок</string>
@@ -1379,5 +1452,7 @@
         <item>резервная копия, бэкап, восстановить, экспорт, импорт, перенос, перенести настройки, сохранить настройки, файл настроек</item>
         <item>значок, иконка, иконка приложения, логотип, главный экран, ярлык, лаунчер, внешний вид</item>
         <item>поддержка, поддержать, донат, пожертвование, кофе, угостить кофе, чаевые, спонсор, помочь</item>
+        <item>стекло, стеклянный, жидкое, матовое, размытие, блюр, прозрачность, прозрачный, полупрозрачный</item>
+        <item>заставка, заставки, интро, опенинг, титры, эндинг, концовка, серия, серии, сериал, эпизод</item>
     </string-array>
 </resources>

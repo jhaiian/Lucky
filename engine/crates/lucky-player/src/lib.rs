@@ -1,10 +1,12 @@
 mod ass;
 mod audio;
+mod audio_reader;
 mod backend;
 mod clock;
 mod demux;
 mod effects;
 mod external;
+mod fingerprint;
 mod frame;
 mod ladder;
 mod pacing;
@@ -16,6 +18,8 @@ mod render;
 mod screenshot;
 mod shared;
 mod source;
+mod spectrum;
+mod speech;
 mod status;
 mod stretch;
 mod subtitles;
@@ -32,6 +36,7 @@ use std::time::{Duration, Instant};
 
 pub use audio::AudioOutput;
 pub use effects::{AudioEffects, EQ_BANDS};
+pub use fingerprint::{Fingerprinter, SharedRun, shared_run};
 pub use passthrough::EncodedCodec;
 pub use backend::{BackendOutput, HardwareDecoderFactory, SoftwareBackend, VideoBackend, VideoStreamInfo};
 pub use frame::{ColorInfo, DoviConfig, FrameData, HardwareFrame, VideoFrame, hdr10_plus_nits, hevc_hdr10_plus_nits, light_level, mastering_peak};
@@ -42,6 +47,7 @@ pub use render::{
 pub use lucky_ass::{RenderOutcome, Rendered, SubtitleStyle};
 pub use screenshot::{Screenshot, ScreenshotPoll};
 pub use source::MediaSource;
+pub use speech::{Alignment, Line, SpeechListener};
 pub use lucky_ffmpeg::NetworkSource;
 pub use status::{ChapterEntry, PlayerState, Status, TrackEntry};
 pub use subtitles::{CueBatch, CueInfo};
@@ -220,6 +226,12 @@ impl<W: Send + 'static> Player<W> {
         self.shared.status().subtitle_tracks.push(loaded.entry.clone());
         externals.push(loaded);
         Some(id)
+    }
+
+    pub fn subtitle_lines(&self, id: i32) -> Vec<Line> {
+        let externals = self.shared.externals.lock().unwrap_or_else(|e| e.into_inner());
+        let position = usize::try_from(id).ok().and_then(|id| id.checked_sub(external::EXTERNAL_BASE));
+        position.and_then(|position| externals.get(position)).map(external::ExternalSubtitle::spoken_lines).unwrap_or_default()
     }
 
     pub fn render_subtitles(&self, time_ms: i64, width: i32, height: i32, scale: f64, lift: f64, force: bool) -> RenderOutcome {

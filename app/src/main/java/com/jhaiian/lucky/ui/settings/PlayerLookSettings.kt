@@ -74,6 +74,8 @@ import com.jhaiian.lucky.ui.components.SubPage
 import com.jhaiian.lucky.ui.components.settingsSpotlight
 import com.jhaiian.lucky.ui.components.rememberHaptics
 import com.jhaiian.lucky.ui.components.section
+import com.jhaiian.lucky.ui.glass.GlassStage
+import com.jhaiian.lucky.ui.glass.insideGlass
 import com.jhaiian.lucky.ui.library.rememberPreferences
 import com.jhaiian.lucky.ui.player.ButtonStyle
 import com.jhaiian.lucky.ui.player.ControlsLayout
@@ -171,7 +173,7 @@ private fun <T> LookTiles(
             val text = label(option)
             val edge by animateColorAsState(if (active) colors.primary else Color.Transparent, tween(220), label = "tileEdge")
             val fill by animateColorAsState(
-                if (active) colors.primary.copy(alpha = 0.14f) else colors.surfaceVariant,
+                if (active) colors.primary.copy(alpha = 0.14f) else insideGlass(colors.surfaceVariant),
                 tween(220),
                 label = "tileFill"
             )
@@ -189,12 +191,12 @@ private fun <T> LookTiles(
                         .padding(6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Box(
-                        Modifier
+                    GlassStage(
+                        backdrop = { Spacer(Modifier.fillMaxSize().background(PreviewBackdrop)) },
+                        modifier = Modifier
                             .fillMaxWidth()
                             .height(68.dp)
-                            .clip(RoundedCornerShape(13.dp))
-                            .background(PreviewBackdrop),
+                            .clip(RoundedCornerShape(13.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         sample(option)

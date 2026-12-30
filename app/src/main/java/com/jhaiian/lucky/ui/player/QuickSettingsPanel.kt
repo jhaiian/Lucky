@@ -103,6 +103,11 @@ import com.jhaiian.lucky.engine.ToneStyle
 import com.jhaiian.lucky.engine.SmoothMotion
 import com.jhaiian.lucky.engine.Upscaler
 import com.jhaiian.lucky.ui.components.LuckySlider
+import com.jhaiian.lucky.ui.glass.GlassContents
+import com.jhaiian.lucky.ui.glass.GlassSurface
+import com.jhaiian.lucky.ui.glass.glassStyleFor
+import com.jhaiian.lucky.ui.glass.insideGlass
+import com.jhaiian.lucky.ui.glass.luckySurface
 import com.jhaiian.lucky.ui.home.formatDuration
 import com.jhaiian.lucky.ui.settings.downscalerLabel
 import com.jhaiian.lucky.ui.settings.hdrOutputDetail
@@ -249,6 +254,7 @@ internal fun PlayerSidePanel(
     var heightFraction by remember { mutableFloatStateOf(prefs.getFloat(LuckyPrefs.PLAYER_PANEL_HEIGHT, 0.5f).coerceIn(0.3f, 0.85f)) }
     val width = panelWidth.coerceIn(minWidth.coerceAtMost(maxWidth), maxWidth)
     val shape = if (wide) RoundedCornerShape(24.dp) else RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    val glass = glassStyleFor(GlassSurface.DIALOGS)
     Popup(
         alignment = if (wide) Alignment.CenterEnd else Alignment.BottomCenter,
         onDismissRequest = close,
@@ -287,9 +293,14 @@ internal fun PlayerSidePanel(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .shadow(8.dp, shape)
-                    .clip(shape)
-                    .background(colors.cardBackground.copy(alpha = 0.97f))
+                    .then(if (glass == null) Modifier.shadow(8.dp, shape) else Modifier)
+                    .luckySurface(
+                        GlassSurface.DIALOGS,
+                        shape,
+                        colors.cardBackground.copy(alpha = 0.97f),
+                        castShadow = false,
+                        backing = colors.background
+                    )
                     .pointerInput(Unit) { detectTapGestures { } }
             ) {
                 Column(
@@ -323,16 +334,18 @@ internal fun PlayerSidePanel(
                             Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.player_panel_close), tint = colors.secondaryText)
                         }
                     }
-                    header?.invoke(this)
-                    HorizontalDivider(color = colors.divider, modifier = Modifier.padding(top = 8.dp))
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .verticalScroll(scrollState)
-                            .then(if (wide) Modifier else Modifier.navigationBarsPadding())
-                            .padding(top = 4.dp, bottom = 12.dp),
-                        content = content
-                    )
+                    GlassContents(GlassSurface.DIALOGS) {
+                        header?.invoke(this)
+                        HorizontalDivider(color = colors.divider, modifier = Modifier.padding(top = 8.dp))
+                        Column(
+                            Modifier
+                                .weight(1f)
+                                .verticalScroll(scrollState)
+                                .then(if (wide) Modifier else Modifier.navigationBarsPadding())
+                                .padding(top = 4.dp, bottom = 12.dp),
+                            content = content
+                        )
+                    }
                 }
                 if (wide) {
                     ResizeHandle(
@@ -375,7 +388,7 @@ private fun QuickTabRow(tabs: List<QuickTab>, selected: QuickTab, onSelect: (Qui
             Row(
                 Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(if (active) colors.primary else colors.surfaceVariant)
+                    .background(if (active) colors.primary else insideGlass(colors.surfaceVariant))
                     .clickable(role = Role.Tab) { onSelect(tab) }
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically

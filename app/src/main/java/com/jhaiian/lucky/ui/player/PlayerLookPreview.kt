@@ -36,6 +36,7 @@ import com.jhaiian.lucky.R
 import com.jhaiian.lucky.engine.Chapter
 import com.jhaiian.lucky.engine.PlaybackState
 import com.jhaiian.lucky.engine.PlayerStatus
+import com.jhaiian.lucky.ui.glass.GlassStage
 import com.jhaiian.lucky.ui.theme.LocalLuckyColors
 
 private const val PREVIEW_DURATION_MS = 5_532_000L
@@ -144,8 +145,7 @@ internal fun PlayerLookPreview(
         val factor = (maxWidth / 640.dp).coerceAtMost(1f)
         val density = LocalDensity.current
         CompositionLocalProvider(LocalDensity provides Density(density.density * factor, density.fontScale)) {
-            Box(Modifier.fillMaxSize()) {
-                PreviewScene()
+            GlassStage(backdrop = { PreviewScene() }, modifier = Modifier.fillMaxSize()) {
                 PlayerScrim(look.scrim, docked)
                 CompositionLocalProvider(LocalPlayerPalette provides palette, LocalPlayerChromeStyle provides chrome) {
                     val scale = look.controlsSize.scale

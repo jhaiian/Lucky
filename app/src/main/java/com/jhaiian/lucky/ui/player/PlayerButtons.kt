@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -65,6 +66,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jhaiian.lucky.R
 import com.jhaiian.lucky.engine.PlaybackState
+import com.jhaiian.lucky.ui.glass.GlassSurface
+import com.jhaiian.lucky.ui.glass.glassStyleFor
 
 @Immutable
 internal data class PlayerChromeStyle(val buttonStyle: ButtonStyle, val playShape: PlayShape, val glow: Boolean)
@@ -73,7 +76,8 @@ internal val LocalPlayerChromeStyle = compositionLocalOf { PlayerChromeStyle(But
 
 private val LocalInGroup = compositionLocalOf { false }
 
-internal val GlassFill = Color(0xFF0D0D12).copy(alpha = 0.5f)
+internal val ChromeTint = Color(0xFF0D0D12)
+internal val GlassFill = ChromeTint.copy(alpha = 0.5f)
 internal val GlassEdge = Color.White.copy(alpha = 0.14f)
 internal val BubbleFill = Color.Black.copy(alpha = 0.4f)
 internal val ChromeShadow = Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 1.5f), 6f)
@@ -85,11 +89,32 @@ internal fun chromeTextStyle(base: TextStyle): TextStyle = base.copy(shadow = Ch
 @Composable
 internal fun Modifier.chromeSurface(shape: Shape, forced: Boolean = false): Modifier {
     val style = LocalPlayerChromeStyle.current.buttonStyle
+    if (style == ButtonStyle.PLAIN && !forced) return this
+    val glass = glassStyleFor(GlassSurface.PLAYER_CONTROLS)
     return when {
+        glass != null -> playerGlass(glass, shape)
         style == ButtonStyle.GLASS -> this.clip(shape).background(GlassFill).border(1.dp, GlassEdge, shape)
-        style == ButtonStyle.BUBBLE || forced -> this.clip(shape).background(BubbleFill)
-        else -> this
+        else -> this.clip(shape).background(BubbleFill)
     }
+}
+
+@Composable
+private fun Modifier.buttonSurface(shape: Shape, active: Boolean, pressed: Boolean): Modifier {
+    val palette = LocalPlayerPalette.current
+    val style = LocalPlayerChromeStyle.current.buttonStyle
+    val bare = LocalInGroup.current || style == ButtonStyle.PLAIN
+    val glass = glassStyleFor(GlassSurface.PLAYER_CONTROLS)?.takeUnless { bare }
+    val fill = when {
+        active && style != ButtonStyle.PLAIN -> palette.active.copy(alpha = 0.22f)
+        pressed -> Color.White.copy(alpha = 0.16f)
+        bare || glass != null -> Color.Transparent
+        style == ButtonStyle.BUBBLE -> BubbleFill
+        else -> GlassFill
+    }
+    val background by animateColorAsState(fill, tween(180), label = "fill")
+    val surface = (if (glass == null) clip(shape) else playerGlass(glass, shape)).background(background)
+    val edged = style == ButtonStyle.GLASS && !bare && glass == null
+    return if (edged) surface.border(1.dp, GlassEdge, shape) else surface
 }
 
 @Composable
@@ -102,8 +127,6 @@ internal fun PlayerButton(
     size: Float = 1f
 ) {
     val palette = LocalPlayerPalette.current
-    val style = LocalPlayerChromeStyle.current.buttonStyle
-    val grouped = LocalInGroup.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -112,15 +135,6 @@ internal fun PlayerButton(
         label = "press"
     )
     val tint by animateColorAsState(if (active) palette.active else palette.icon, tween(200), label = "tint")
-    val fill = when {
-        active && style != ButtonStyle.PLAIN -> palette.active.copy(alpha = 0.22f)
-        pressed -> Color.White.copy(alpha = 0.16f)
-        grouped || style == ButtonStyle.PLAIN -> Color.Transparent
-        style == ButtonStyle.BUBBLE -> BubbleFill
-        else -> GlassFill
-    }
-    val background by animateColorAsState(fill, tween(180), label = "fill")
-    val edged = style == ButtonStyle.GLASS && !grouped
     Box(
         modifier
             .size((48 * size).dp)
@@ -134,9 +148,7 @@ internal fun PlayerButton(
                     scaleX = scale
                     scaleY = scale
                 }
-                .clip(CircleShape)
-                .background(background)
-                .then(if (edged) Modifier.border(1.dp, GlassEdge, CircleShape) else Modifier),
+                .buttonSurface(CircleShape, active, pressed),
             contentAlignment = Alignment.Center
         ) {
             Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size((24 * size).dp))
@@ -154,8 +166,6 @@ internal fun PlayerTextButton(
     size: Float = 1f
 ) {
     val palette = LocalPlayerPalette.current
-    val style = LocalPlayerChromeStyle.current.buttonStyle
-    val grouped = LocalInGroup.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -164,16 +174,6 @@ internal fun PlayerTextButton(
         label = "press"
     )
     val tint by animateColorAsState(if (active) palette.active else palette.icon, tween(200), label = "tint")
-    val fill = when {
-        active && style != ButtonStyle.PLAIN -> palette.active.copy(alpha = 0.22f)
-        pressed -> Color.White.copy(alpha = 0.16f)
-        grouped || style == ButtonStyle.PLAIN -> Color.Transparent
-        style == ButtonStyle.BUBBLE -> BubbleFill
-        else -> GlassFill
-    }
-    val background by animateColorAsState(fill, tween(180), label = "fill")
-    val shape = RoundedCornerShape(50)
-    val edged = style == ButtonStyle.GLASS && !grouped
     Box(
         modifier
             .heightIn(min = (48 * size).dp)
@@ -188,9 +188,7 @@ internal fun PlayerTextButton(
                     scaleX = scale
                     scaleY = scale
                 }
-                .clip(shape)
-                .background(background)
-                .then(if (edged) Modifier.border(1.dp, GlassEdge, shape) else Modifier)
+                .buttonSurface(RoundedCornerShape(50), active, pressed)
                 .padding(horizontal = (12 * size).dp),
             contentAlignment = Alignment.Center
         ) {
@@ -213,13 +211,10 @@ internal fun PlayerButtonGroup(
     val style = LocalPlayerChromeStyle.current.buttonStyle
     val nested = LocalInGroup.current
     if (style == ButtonStyle.GLASS && !nested) {
-        val shape = RoundedCornerShape(50)
         CompositionLocalProvider(LocalInGroup provides true) {
             Row(
                 modifier
-                    .clip(shape)
-                    .background(GlassFill)
-                    .border(1.dp, GlassEdge, shape)
+                    .chromeSurface(RoundedCornerShape(50))
                     .padding(horizontal = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 content = content
@@ -242,13 +237,10 @@ internal fun PlayerPill(
     inner: Dp = 2.dp,
     content: @Composable RowScope.() -> Unit
 ) {
-    val glass = LocalPlayerChromeStyle.current.buttonStyle == ButtonStyle.GLASS
     CompositionLocalProvider(LocalInGroup provides true) {
         Row(
             modifier
-                .clip(shape)
-                .background(if (glass) GlassFill else BubbleFill)
-                .then(if (glass) Modifier.border(1.dp, GlassEdge, shape) else Modifier)
+                .chromeSurface(shape, forced = true)
                 .padding(horizontal = inner),
             verticalAlignment = Alignment.CenterVertically,
             content = content
@@ -261,20 +253,17 @@ internal fun PlayerPanel(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val glass = LocalPlayerChromeStyle.current.buttonStyle == ButtonStyle.GLASS
-    if (glass) {
-        val shape = RoundedCornerShape(28.dp)
-        CompositionLocalProvider(LocalInGroup provides true) {
-            Box(
-                modifier
-                    .background(GlassFill, shape)
-                    .border(1.dp, GlassEdge, shape)
-            ) {
-                content()
-            }
-        }
-    } else {
+    if (LocalPlayerChromeStyle.current.buttonStyle != ButtonStyle.GLASS) {
         Box(modifier) { content() }
+        return
+    }
+    val shape = RoundedCornerShape(28.dp)
+    val glass = glassStyleFor(GlassSurface.PLAYER_CONTROLS)
+    CompositionLocalProvider(LocalInGroup provides true) {
+        Box(modifier.then(if (glass == null) Modifier.background(GlassFill, shape).border(1.dp, GlassEdge, shape) else Modifier)) {
+            if (glass != null) Spacer(Modifier.matchParentSize().playerGlass(glass, shape))
+            content()
+        }
     }
 }
 
@@ -323,6 +312,7 @@ internal fun PlayPauseButton(
         PlayShape.BARE -> Color.Transparent to palette.icon
     }
     val iconSize = if (chrome.playShape == PlayShape.BARE) diameter * 0.78f else diameter * 0.54f
+    val glass = glassStyleFor(GlassSurface.PLAYER_CONTROLS)?.takeIf { chrome.playShape == PlayShape.RING }
     Box(
         modifier
             .size(diameter)
@@ -355,8 +345,7 @@ internal fun PlayPauseButton(
                     )
                 }
             }
-            .clip(shape)
-            .background(fill)
+            .then(if (glass == null) Modifier.clip(shape).background(fill) else Modifier.playerGlass(glass, shape))
             .then(if (chrome.playShape == PlayShape.RING) Modifier.border(2.5.dp, accent, shape) else Modifier)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center

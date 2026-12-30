@@ -48,7 +48,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -73,6 +72,9 @@ import com.jhaiian.lucky.ui.components.LuckyIconButton
 import com.jhaiian.lucky.ui.components.SectionHeader
 import com.jhaiian.lucky.ui.components.VerticalScrollbar
 import com.jhaiian.lucky.ui.components.rememberHaptics
+import com.jhaiian.lucky.ui.glass.GlassSurface
+import com.jhaiian.lucky.ui.glass.luckySurface
+import com.jhaiian.lucky.ui.glass.pageFill
 import com.jhaiian.lucky.ui.library.LibraryCategory
 import com.jhaiian.lucky.ui.library.LibraryTileView
 import com.jhaiian.lucky.ui.library.StaticFraction
@@ -148,7 +150,7 @@ fun SearchScreen(
     Box(
         modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(pageFill(colors.background))
     ) {
         LazyColumn(
             state = listState,
@@ -178,8 +180,7 @@ fun SearchScreen(
                             .padding(horizontal = 16.dp)
                             .fillMaxWidth()
                             .height(52.dp)
-                            .clip(RoundedCornerShape(26.dp))
-                            .background(colors.cardBackground)
+                            .luckySurface(GlassSurface.TOP_BARS, RoundedCornerShape(26.dp), colors.cardBackground)
                             .padding(start = 18.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {

@@ -23,6 +23,12 @@ This document lists all third-party libraries, icons, services, and acknowledgme
 - **License:** [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
 - **URL:** https://github.com/material-components/material-components-android
 
+### Backdrop
+- **Author:** Kyant
+- **License:** [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
+- **URL:** https://github.com/Kyant0/AndroidLiquidGlass
+- Draws the blur, edge highlights, and refraction of the Liquid glass look (`io.github.kyant0:backdrop`).
+
 ---
 
 ## Engine

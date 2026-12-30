@@ -41,6 +41,8 @@ import com.jhaiian.lucky.ui.components.SettingsRow
 import com.jhaiian.lucky.ui.components.SubPage
 import com.jhaiian.lucky.ui.components.section
 import com.jhaiian.lucky.ui.components.settingsSpotlight
+import com.jhaiian.lucky.ui.glass.GlassSurface
+import com.jhaiian.lucky.ui.glass.luckySurface
 import com.jhaiian.lucky.ui.theme.LocalLuckyColors
 
 private class DonationLink(
@@ -72,8 +74,7 @@ internal fun SupportCard(onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(lerp(colors.cardBackground, colors.primary, 0.16f))
+                .luckySurface(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(24.dp), lerp(colors.cardBackground, colors.primary, 0.16f))
                 .settingsSpotlight(title)
                 .clickable(role = Role.Button, onClick = onClick)
                 .padding(16.dp)

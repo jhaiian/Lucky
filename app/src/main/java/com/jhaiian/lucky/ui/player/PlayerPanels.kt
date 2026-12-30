@@ -36,6 +36,7 @@ internal data class SubtitleControls(
     val delayMs: Long,
     val scale: Float,
     val look: SubtitleLook,
+    val sync: SubtitleSyncControls?,
     val onDelay: (Long) -> Unit,
     val onScale: (Float) -> Unit,
     val onLook: (SubtitleLook) -> Unit
@@ -141,8 +142,9 @@ internal fun SubtitlesSheet(
                 value = String.format(Locale.getDefault(), "%+.1f s", controls.delayMs / 1000f),
                 onMinus = { controls.onDelay(controls.delayMs - 100) },
                 onPlus = { controls.onDelay(controls.delayMs + 100) },
-                onReset = if (controls.delayMs != 0L) ({ controls.onDelay(0L) }) else null
+                onReset = if (controls.delayMs != 0L && controls.sync?.synced != true) ({ controls.onDelay(0L) }) else null
             )
+            controls.sync?.let { SubtitleSyncRow(it) }
             StepperRow(
                 label = stringResource(R.string.player_subtitle_size),
                 value = "${(controls.scale * 100).roundToInt()}%",

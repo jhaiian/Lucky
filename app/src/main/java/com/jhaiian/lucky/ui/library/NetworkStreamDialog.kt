@@ -74,6 +74,7 @@ import com.jhaiian.lucky.ui.components.DialogCard
 import com.jhaiian.lucky.ui.components.LuckyDialog
 import com.jhaiian.lucky.ui.components.LuckyIconButton
 import com.jhaiian.lucky.ui.components.LuckyTextButton
+import com.jhaiian.lucky.ui.glass.insideGlass
 import com.jhaiian.lucky.ui.settings.DialogActions
 import com.jhaiian.lucky.ui.theme.LocalLuckyColors
 import kotlinx.coroutines.delay
@@ -304,7 +305,7 @@ internal fun StreamField(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(if (error) colors.colorError.copy(alpha = 0.12f) else colors.surfaceVariant)
+                .background(if (error) colors.colorError.copy(alpha = 0.12f) else insideGlass(colors.surfaceVariant))
                 .padding(start = 14.dp, end = if (trailing != null) 2.dp else 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

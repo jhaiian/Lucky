@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +26,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Brush
+import androidx.compose.material.icons.rounded.BubbleChart
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -51,7 +51,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
@@ -73,6 +72,10 @@ import com.jhaiian.lucky.ui.components.LuckyCard
 import com.jhaiian.lucky.ui.components.LuckyIconButton
 import com.jhaiian.lucky.ui.components.RowArrow
 import com.jhaiian.lucky.ui.components.RowDivider
+import com.jhaiian.lucky.ui.glass.GlassLook
+import com.jhaiian.lucky.ui.glass.GlassSurface
+import com.jhaiian.lucky.ui.glass.luckySurface
+import com.jhaiian.lucky.ui.glass.rememberGlassLook
 import com.jhaiian.lucky.ui.theme.LocalLuckyColors
 import com.jhaiian.lucky.update.UpdateChecker
 import java.text.Normalizer
@@ -275,12 +278,12 @@ class SettingsSearchEngine private constructor(
                 line.split(',').flatMap { foldText(it).split(' ') }.filter { it.isNotEmpty() }.toSet()
             }.filter { it.size > 1 }
 
-        fun build(context: Context): SettingsSearchEngine {
+        fun build(context: Context, glass: GlassLook): SettingsSearchEngine {
             val english = context.createConfigurationContext(
                 Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
             )
             val englishUi = context.resources.configuration.locales[0].language == Locale.ENGLISH.language
-            val docs = SettingsIndex
+            val docs = (SettingsIndex + liquidGlassIndex(glass))
                 .filter { UpdateChecker.supported || it.page != SettingsPage.UPDATES }
                 .map { entry ->
                     val title = context.getString(entry.titleRes)
@@ -315,7 +318,8 @@ class SettingsSearchEngine private constructor(
 internal fun rememberSettingsSearchEngine(): SettingsSearchEngine {
     val context = LocalContext.current
     val locales = LocalConfiguration.current.locales.toLanguageTags()
-    return remember(context, locales) { SettingsSearchEngine.build(context) }
+    val glass = rememberGlassLook()
+    return remember(context, locales, glass) { SettingsSearchEngine.build(context, glass) }
 }
 
 private fun highlighted(text: String, words: List<String>, style: SpanStyle): AnnotatedString {
@@ -350,6 +354,7 @@ private fun highlighted(text: String, words: List<String>, style: SpanStyle): An
 private fun iconFor(page: SettingsPage): ImageVector = when (page) {
     SettingsPage.LOOK_AND_FEEL -> Icons.Rounded.Palette
     SettingsPage.CUSTOM_THEMES -> Icons.Rounded.Brush
+    SettingsPage.LIQUID_GLASS -> Icons.Rounded.BubbleChart
     SettingsPage.PLAYBACK -> Icons.Rounded.PlayCircle
     SettingsPage.AUDIO -> Icons.Rounded.GraphicEq
     SettingsPage.PLAYER -> Icons.Rounded.SmartDisplay
@@ -378,8 +383,7 @@ internal fun SettingsSearchField(state: TextFieldState, onSubmit: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .height(52.dp)
-                .clip(RoundedCornerShape(26.dp))
-                .background(colors.cardBackground)
+                .luckySurface(GlassSurface.TOP_BARS, RoundedCornerShape(26.dp), colors.cardBackground)
                 .padding(start = 18.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

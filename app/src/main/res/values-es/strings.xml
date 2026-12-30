@@ -131,6 +131,7 @@
     <string name="player_skip_recap">Saltar resumen</string>
     <string name="player_skip_credits">Saltar créditos</string>
     <string name="player_skip_next_video">Siguiente video</string>
+    <string name="player_intro_skipped">Se saltó la intro</string>
     <string name="player_resumed_from">Reanudado desde %1$s</string>
     <string name="player_start_over">Empezar de nuevo</string>
     <string name="player_open_failed">No se pudo reproducir este video.</string>
@@ -200,6 +201,9 @@
     <string name="sort_direction_ascending">Ascendente</string>
     <string name="sort_direction_descending">Descendente</string>
     <string name="sort_options_title">Ordenar por</string>
+    <string name="sort_folder_default">Se ordena igual que «%1$s». Lo que cambies aquí solo se aplica a esta carpeta.</string>
+    <string name="sort_folder_custom">Esta carpeta tiene su propio orden.</string>
+    <string name="sort_folder_reset">Usar orden predeterminado</string>
     <string name="storage_internal">Almacenamiento interno</string>
     <string name="storage_external">Tarjeta SD</string>
     <string name="view_mode_grid">Cuadrícula</string>
@@ -360,6 +364,61 @@
     <string name="surface_intensity_amoled_no_tint">AMOLED (sin tinte)</string>
     <string name="surface_intensity_amoled_no_tint_dark_desc">Negro puro; solo los botones e íconos llevan el color de acento</string>
     <string name="surface_intensity_amoled_no_tint_light_desc">Blanco puro; solo los botones e íconos llevan el color de acento</string>
+    <string name="glass_title">Liquid Glass</string>
+    <string name="glass_summary_off">Desactivado</string>
+    <string name="glass_enable_title">Usar Liquid Glass</string>
+    <string name="glass_enable_summary">Barras y tarjetas translúcidas que difuminan el fondo</string>
+    <string name="glass_section_level">Nivel</string>
+    <string name="glass_level_frosted">Esmerilado</string>
+    <string name="glass_level_frosted_summary">Desenfoque suave con un relleno tintado y un borde fino</string>
+    <string name="glass_level_glossy">Brillante</string>
+    <string name="glass_level_glossy_summary">Añade un borde que atrapa la luz y colores más vivos de lo que hay detrás</string>
+    <string name="glass_level_liquid">Líquido</string>
+    <string name="glass_level_liquid_summary">Añade refracción de lente, que curva lo que hay detrás del cristal cerca de sus bordes</string>
+    <string name="glass_level_liquid_unsupported">Requiere Android 13 o posterior</string>
+    <string name="glass_section_finish">Acabado</string>
+    <string name="glass_blur_title">Desenfoque</string>
+    <string name="glass_tint_title">Tinte</string>
+    <string name="glass_highlight_title">Brillo del borde</string>
+    <string name="glass_shadow_title">Sombra</string>
+    <string name="glass_refraction_title">Refracción</string>
+    <string name="glass_depth_title">Profundidad</string>
+    <string name="glass_depth_summary">Curva los bordes más que el centro, como una lente gruesa</string>
+    <string name="glass_fringe_title">Halo de color</string>
+    <string name="glass_fringe_summary">Descompone la luz en un arcoíris tenue en los bordes</string>
+    <string name="glass_finish_hint">El tinte define cuánto color del tema rellena el cristal. Con valores más bajos se ve más el fondo.</string>
+    <string name="glass_blur_unsupported">El desenfoque en vivo requiere Android 12 o posterior, así que aquí el cristal usa un tinte esmerilado.</string>
+    <string name="glass_section_surfaces">Dónde aparece</string>
+    <string name="glass_surface_navigation">Barra de pestañas</string>
+    <string name="glass_surface_navigation_summary">La barra inferior o la barra lateral en pantallas anchas</string>
+    <string name="glass_surface_top_bars">Barra de estado y búsqueda</string>
+    <string name="glass_surface_top_bars_summary">La franja superior y los campos de búsqueda</string>
+    <string name="glass_surface_mini_player">Minirreproductor</string>
+    <string name="glass_surface_mini_player_summary">La barra del video en curso, sobre la navegación</string>
+    <string name="glass_surface_dialogs">Diálogos y menús</string>
+    <string name="glass_surface_dialogs_summary">Ventanas, menús y paneles, también en el reproductor</string>
+    <string name="glass_surface_player_controls">Controles del reproductor</string>
+    <string name="glass_surface_player_controls_summary">Botones, barras y avisos encima del video</string>
+    <string name="glass_surface_thumbnails">Miniaturas</string>
+    <string name="glass_surface_thumbnails_summary">Un brillo de cristal sobre las imágenes de los videos</string>
+    <string name="glass_surface_list_cards">Tarjetas de la biblioteca</string>
+    <string name="glass_surface_list_cards_summary">Las tarjetas de la página Biblioteca</string>
+    <string name="glass_surface_settings_cards">Tarjetas de ajustes</string>
+    <string name="glass_surface_settings_cards_summary">Las tarjetas de las páginas de ajustes, como esta</string>
+    <string name="glass_section_background">Fondo</string>
+    <string name="glass_ambient_title">Resplandor ambiental</string>
+    <string name="glass_ambient_summary">Resplandor suave de tu color de acento detrás de todo</string>
+    <string name="glass_ambient_strength_title">Intensidad del resplandor</string>
+    <string name="glass_ambient_hint">Gracias al resplandor, el cristal tiene algo que mostrar incluso en páginas con fondo liso.</string>
+    <string name="glass_section_power">Energía</string>
+    <string name="glass_saver_title">Ahorrar energía</string>
+    <string name="glass_saver_summary">Tinte esmerilado en lugar de desenfoque al ahorrar batería</string>
+    <string name="glass_saver_hint">También se aplica en teléfonos con poca memoria o cuando las animaciones del sistema están desactivadas.</string>
+    <string name="glass_saver_active">Ahora se está ahorrando energía, así que el cristal usa un tinte esmerilado.</string>
+    <string name="glass_reset">Restablecer Liquid Glass</string>
+    <string name="glass_reset_summary">Vuelve a los ajustes originales del cristal</string>
+    <string name="glass_reset_title">¿Restablecer Liquid Glass?</string>
+    <string name="glass_reset_message">El nivel, el acabado, las zonas, el resplandor y el ahorro de energía vuelven a sus valores originales.</string>
     <string name="settings_section_language">Idioma</string>
     <string name="settings_language">Idioma de la app</string>
     <string name="settings_language_system">Predeterminado del sistema</string>
@@ -436,6 +495,7 @@
     <string name="settings_history_note">Tu historial se queda en este dispositivo y nunca se comparte.</string>
     <string name="settings_action_cancel">Cancelar</string>
     <string name="settings_action_clear">Borrar</string>
+    <string name="settings_action_reset">Restablecer</string>
     <string name="settings_about_section_version">Versión y dispositivo</string>
     <string name="settings_about_version">Versión</string>
     <string name="settings_about_build">Compilación</string>
@@ -460,6 +520,7 @@
     <string name="settings_about_lib_ash_usage">Dibuja el video con Vulkan.</string>
     <string name="settings_about_lib_glow_usage">Dibuja el video con OpenGL ES.</string>
     <string name="settings_about_lib_compose_usage">Toda la interfaz, desde tu biblioteca hasta el reproductor.</string>
+    <string name="settings_about_lib_backdrop_usage">Dibuja el desenfoque, el brillo de los bordes y la refracción del estilo Liquid Glass.</string>
     <string name="settings_link_failed">No hay ninguna app para abrir este enlace</string>
     <string name="settings_support_title">Apoya a Lucky</string>
     <string name="settings_support_summary">Ayuda a que Lucky siga siendo gratis para siempre. Considera hacer una donación al desarrollador de Lucky.</string>
@@ -551,6 +612,13 @@
     <string name="player_sleep_remaining">Se detiene en %1$s</string>
     <string name="player_sleep_stopped">El temporizador pausó la reproducción</string>
     <string name="player_subtitle_delay">Retraso</string>
+    <string name="player_subtitle_sync">Sincronizar automáticamente</string>
+    <string name="player_subtitle_sync_summary">Escucha el audio y ajusta los subtítulos a las voces</string>
+    <string name="player_subtitle_sync_listening">Escuchando el audio…</string>
+    <string name="player_subtitle_synced">Subtítulos ajustados al audio</string>
+    <string name="player_subtitle_sync_undo">Deshacer</string>
+    <string name="player_subtitle_sync_failed">No se pudieron ajustar los subtítulos</string>
+    <string name="player_subtitle_sync_unclear">No se pudieron ajustar los subtítulos al audio. Prueba con otro archivo o cambia el retraso a mano.</string>
     <string name="player_subtitle_size">Tamaño</string>
     <string name="player_timeout_never">Mantenerlos visibles</string>
     <string name="player_unlock">Toca para desbloquear</string>
@@ -562,6 +630,11 @@
     <string name="settings_player_auto_pip_summary">Sigue viendo en una ventana pequeña al ir al inicio</string>
     <string name="settings_player_autoplay_next">Reproducir el siguiente video</string>
     <string name="settings_player_autoplay_next_summary">Al terminar un video, continúa con el siguiente de la lista</string>
+    <string name="settings_player_skip">Intros y créditos</string>
+    <string name="settings_player_find_intros">Detectar intros y créditos</string>
+    <string name="settings_player_find_intros_summary">Compara el audio de los episodios de una misma serie para que puedas saltar las partes que se repiten. Todo se hace en tu dispositivo.</string>
+    <string name="settings_player_auto_skip_intros">Saltar intros automáticamente</string>
+    <string name="settings_player_auto_skip_intros_summary">Pasa la intro en cuanto empieza</string>
     <string name="settings_player_behavior">Comportamiento</string>
     <string name="settings_player_controls">Controles</string>
     <string name="settings_player_controls_size">Tamaño de los botones</string>
@@ -1359,5 +1432,7 @@
         <item>copia de seguridad, respaldo, restaurar, exportar, importar, transferir, migrar, mover ajustes, guardar ajustes, archivo de ajustes</item>
         <item>icono, icono de la app, logo, pantalla de inicio, acceso directo, launcher, apariencia</item>
         <item>apoyar, apoyo, donar, donación, café, invítame un café, propina, contribuir, patrocinar</item>
+        <item>cristal, vidrio, líquido, esmerilado, desenfoque, transparente, transparencia, translúcido</item>
+        <item>intro, intros, introducción, opening, créditos, ending, outro, episodio, episodios, capítulo, serie, series</item>
     </string-array>
 </resources>

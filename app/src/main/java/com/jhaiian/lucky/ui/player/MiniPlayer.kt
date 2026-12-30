@@ -37,6 +37,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jhaiian.lucky.R
 import com.jhaiian.lucky.playback.NowPlaying
+import com.jhaiian.lucky.ui.glass.GlassSurface
+import com.jhaiian.lucky.ui.glass.glassStyleFor
+import com.jhaiian.lucky.ui.glass.luckySurface
 import com.jhaiian.lucky.ui.home.formatDuration
 import com.jhaiian.lucky.ui.library.ProgressStrip
 import com.jhaiian.lucky.ui.library.VideoThumbnail
@@ -98,13 +101,13 @@ internal fun MiniPlayerCard(
 ) {
     val colors = LocalLuckyColors.current
     val shape = RoundedCornerShape(18.dp)
+    val glass = glassStyleFor(GlassSurface.MINI_PLAYER)
     Column(
         modifier
             .widthIn(max = 640.dp)
             .fillMaxWidth()
-            .shadow(8.dp, shape)
-            .clip(shape)
-            .background(colors.cardBackground)
+            .then(if (glass == null) Modifier.shadow(8.dp, shape) else Modifier)
+            .luckySurface(GlassSurface.MINI_PLAYER, shape, colors.cardBackground, backing = colors.background)
             .clickable(role = Role.Button, onClick = onExpand)
     ) {
         Row(

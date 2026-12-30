@@ -131,6 +131,7 @@
     <string name="player_skip_recap">रीकैप छोड़ें</string>
     <string name="player_skip_credits">क्रेडिट छोड़ें</string>
     <string name="player_skip_next_video">अगला वीडियो</string>
+    <string name="player_intro_skipped">इंट्रो छोड़ दिया गया</string>
     <string name="player_resumed_from">%1$s से फिर शुरू</string>
     <string name="player_start_over">शुरू से देखें</string>
     <string name="player_open_failed">यह वीडियो नहीं चल सका।</string>
@@ -199,6 +200,9 @@
     <string name="sort_direction_ascending">बढ़ते क्रम में</string>
     <string name="sort_direction_descending">घटते क्रम में</string>
     <string name="sort_options_title">इसके हिसाब से क्रम लगाएं</string>
+    <string name="sort_folder_default">क्रम “%1$s” जैसा ही है। यहां किया गया बदलाव सिर्फ़ इस फ़ोल्डर पर लागू होगा।</string>
+    <string name="sort_folder_custom">इस फ़ोल्डर का अपना अलग क्रम है।</string>
+    <string name="sort_folder_reset">डिफ़ॉल्ट क्रम इस्तेमाल करें</string>
     <string name="storage_internal">इंटरनल स्टोरेज</string>
     <string name="storage_external">एसडी कार्ड</string>
     <string name="view_mode_grid">ग्रिड</string>
@@ -353,6 +357,61 @@
     <string name="surface_intensity_amoled_no_tint">AMOLED (बिना टिंट)</string>
     <string name="surface_intensity_amoled_no_tint_dark_desc">पूरी तरह काली सतहें, ऐक्सेंट रंग सिर्फ़ बटन और आइकन पर</string>
     <string name="surface_intensity_amoled_no_tint_light_desc">पूरी तरह सफ़ेद सतहें, ऐक्सेंट रंग सिर्फ़ बटन और आइकन पर</string>
+    <string name="glass_title">लिक्विड ग्लास</string>
+    <string name="glass_summary_off">बंद</string>
+    <string name="glass_enable_title">लिक्विड ग्लास इस्तेमाल करें</string>
+    <string name="glass_enable_summary">पारदर्शी बार और कार्ड, जिनके पीछे की चीज़ें धुंधली दिखती हैं</string>
+    <string name="glass_section_level">लेवल</string>
+    <string name="glass_level_frosted">फ़्रॉस्टेड</string>
+    <string name="glass_level_frosted_summary">हल्का धुंधलापन, रंगीन भराव और पतला किनारा</string>
+    <string name="glass_level_glossy">ग्लॉसी</string>
+    <string name="glass_level_glossy_summary">साथ में रोशनी पकड़ने वाला किनारा और पीछे से आते गहरे रंग</string>
+    <string name="glass_level_liquid">लिक्विड</string>
+    <string name="glass_level_liquid_summary">साथ में लेंस जैसा अपवर्तन, जो कांच के किनारों के पास पीछे की चीज़ों को मोड़ देता है</string>
+    <string name="glass_level_liquid_unsupported">Android 13 या नया वर्शन चाहिए</string>
+    <string name="glass_section_finish">फ़िनिश</string>
+    <string name="glass_blur_title">धुंधलापन</string>
+    <string name="glass_tint_title">टिंट</string>
+    <string name="glass_highlight_title">किनारे की चमक</string>
+    <string name="glass_shadow_title">शैडो</string>
+    <string name="glass_refraction_title">अपवर्तन</string>
+    <string name="glass_depth_title">गहराई</string>
+    <string name="glass_depth_summary">मोटे लेंस की तरह, बीच से ज़्यादा किनारों को मोड़ें</string>
+    <string name="glass_fringe_title">रंगीन किनारा</string>
+    <string name="glass_fringe_summary">किनारों पर रोशनी को हल्के इंद्रधनुष में बांटें</string>
+    <string name="glass_finish_hint">टिंट तय करता है कि कांच में थीम का कितना रंग भरा हो। कम वैल्यू पर बैकग्राउंड ज़्यादा दिखता है।</string>
+    <string name="glass_blur_unsupported">लाइव धुंधलेपन के लिए Android 12 या नया वर्शन चाहिए, इसलिए यहां कांच फ़्रॉस्टेड टिंट इस्तेमाल करता है।</string>
+    <string name="glass_section_surfaces">कहां दिखे</string>
+    <string name="glass_surface_navigation">टैब बार</string>
+    <string name="glass_surface_navigation_summary">नीचे वाला बार, या चौड़ी स्क्रीन पर साइड रेल</string>
+    <string name="glass_surface_top_bars">स्टेटस बार और खोज</string>
+    <string name="glass_surface_top_bars_summary">स्क्रीन के सबसे ऊपर की पट्टी और खोज वाले बॉक्स</string>
+    <string name="glass_surface_mini_player">मिनी प्लेयर</string>
+    <string name="glass_surface_mini_player_summary">नेविगेशन के ऊपर वाला बार, जिसमें चल रहा वीडियो दिखता है</string>
+    <string name="glass_surface_dialogs">डायलॉग और मेन्यू</string>
+    <string name="glass_surface_dialogs_summary">पॉप-अप, मेन्यू, शीट और प्लेयर का साइड पैनल</string>
+    <string name="glass_surface_player_controls">प्लेयर कंट्रोल</string>
+    <string name="glass_surface_player_controls_summary">वीडियो के ऊपर दिखने वाले बटन, बार और संकेत</string>
+    <string name="glass_surface_thumbnails">थंबनेल</string>
+    <string name="glass_surface_thumbnails_summary">वीडियो की तस्वीरों पर कांच जैसी चमक</string>
+    <string name="glass_surface_list_cards">लाइब्रेरी कार्ड</string>
+    <string name="glass_surface_list_cards_summary">लाइब्रेरी पेज के कार्ड</string>
+    <string name="glass_surface_settings_cards">सेटिंग कार्ड</string>
+    <string name="glass_surface_settings_cards_summary">इस पेज जैसे सेटिंग पेजों के कार्ड</string>
+    <string name="glass_section_background">बैकग्राउंड</string>
+    <string name="glass_ambient_title">एम्बिएंट ग्लो</string>
+    <string name="glass_ambient_summary">हर चीज़ के पीछे आपके ऐक्सेंट रंग की हल्की चमक</string>
+    <string name="glass_ambient_strength_title">ग्लो की तीव्रता</string>
+    <string name="glass_ambient_hint">ग्लो से सादे पेजों पर भी कांच में कुछ दिखता रहता है।</string>
+    <string name="glass_section_power">पावर</string>
+    <string name="glass_saver_title">बैटरी बचाएं</string>
+    <string name="glass_saver_summary">बैटरी सेवर में लाइव धुंधलेपन की जगह फ़्रॉस्टेड टिंट</string>
+    <string name="glass_saver_hint">कम मेमोरी वाले फ़ोन पर या सिस्टम एनिमेशन बंद होने पर भी ऐसा ही होता है।</string>
+    <string name="glass_saver_active">अभी बैटरी बचाई जा रही है, इसलिए कांच फ़्रॉस्टेड टिंट इस्तेमाल कर रहा है।</string>
+    <string name="glass_reset">लिक्विड ग्लास रीसेट करें</string>
+    <string name="glass_reset_summary">कांच की डिफ़ॉल्ट सेटिंग वापस लाएं</string>
+    <string name="glass_reset_title">लिक्विड ग्लास रीसेट करें?</string>
+    <string name="glass_reset_message">लेवल, फ़िनिश, दिखने की जगहों, ग्लो और बैटरी बचत की डिफ़ॉल्ट सेटिंग वापस आ जाएंगी।</string>
     <string name="settings_section_language">भाषा</string>
     <string name="settings_language">ऐप की भाषा</string>
     <string name="settings_language_system">सिस्टम डिफ़ॉल्ट</string>
@@ -427,6 +486,7 @@
     <string name="settings_history_note">आपके देखने का इतिहास सिर्फ़ इसी डिवाइस पर रहता है और कभी शेयर नहीं किया जाता।</string>
     <string name="settings_action_cancel">रद्द करें</string>
     <string name="settings_action_clear">मिटाएं</string>
+    <string name="settings_action_reset">रीसेट करें</string>
     <string name="settings_about_section_version">वर्शन और डिवाइस</string>
     <string name="settings_about_version">वर्शन</string>
     <string name="settings_about_build">बिल्ड</string>
@@ -451,6 +511,7 @@
     <string name="settings_about_lib_ash_usage">Vulkan से वीडियो दिखाता है।</string>
     <string name="settings_about_lib_glow_usage">OpenGL ES से वीडियो दिखाता है।</string>
     <string name="settings_about_lib_compose_usage">पूरा इंटरफ़ेस, आपकी लाइब्रेरी से लेकर प्लेयर तक।</string>
+    <string name="settings_about_lib_backdrop_usage">लिक्विड ग्लास लुक का धुंधलापन, किनारों की चमक और अपवर्तन बनाता है।</string>
     <string name="settings_link_failed">इस लिंक को खोलने के लिए कोई ऐप नहीं मिला</string>
     <string name="settings_support_title">Lucky को सपोर्ट करें</string>
     <string name="settings_support_summary">Lucky को हमेशा मुफ़्त रखने में मदद करें। Lucky के डेवलपर को डोनेशन देने पर विचार करें।</string>
@@ -542,6 +603,13 @@
     <string name="player_sleep_remaining">%1$s में रुकेगा</string>
     <string name="player_sleep_stopped">स्लीप टाइमर ने प्लेबैक रोक दिया</string>
     <string name="player_subtitle_delay">देरी</string>
+    <string name="player_subtitle_sync">अपने आप सिंक करें</string>
+    <string name="player_subtitle_sync_summary">ऑडियो सुनकर सबटाइटल को आवाज़ों से मिलाता है</string>
+    <string name="player_subtitle_sync_listening">ऑडियो सुना जा रहा है…</string>
+    <string name="player_subtitle_synced">सबटाइटल ऑडियो से मिला दिए गए</string>
+    <string name="player_subtitle_sync_undo">पहले जैसा करें</string>
+    <string name="player_subtitle_sync_failed">सबटाइटल का मिलान नहीं हो पाया</string>
+    <string name="player_subtitle_sync_unclear">सबटाइटल का ऑडियो से मिलान नहीं हो पाया। कोई दूसरी फ़ाइल आज़माएँ या देरी खुद सेट करें।</string>
     <string name="player_subtitle_size">साइज़</string>
     <string name="player_timeout_never">हमेशा दिखाएं</string>
     <string name="player_unlock">अनलॉक करने के लिए टैप करें</string>
@@ -553,6 +621,11 @@
     <string name="settings_player_auto_pip_summary">होम पर जाने के बाद भी छोटी विंडो में वीडियो देखते रहें</string>
     <string name="settings_player_autoplay_next">अगला वीडियो चलाएं</string>
     <string name="settings_player_autoplay_next_summary">वीडियो खत्म होने पर सूची का अगला वीडियो अपने-आप चलेगा</string>
+    <string name="settings_player_skip">इंट्रो और क्रेडिट</string>
+    <string name="settings_player_find_intros">इंट्रो और क्रेडिट पहचानें</string>
+    <string name="settings_player_find_intros_summary">एक ही शो के एपिसोड की आवाज़ मिलाकर देखता है, ताकि आप बार-बार आने वाले हिस्से छोड़ सकें। सब कुछ आपके डिवाइस पर ही होता है।</string>
+    <string name="settings_player_auto_skip_intros">इंट्रो अपने-आप छोड़ें</string>
+    <string name="settings_player_auto_skip_intros_summary">इंट्रो शुरू होते ही उससे आगे बढ़ जाता है</string>
     <string name="settings_player_behavior">व्यवहार</string>
     <string name="settings_player_controls">कंट्रोल</string>
     <string name="settings_player_controls_size">बटन का साइज़</string>
@@ -1339,5 +1412,7 @@
         <item>बैकअप, रीस्टोर, वापस लाएँ, एक्सपोर्ट, इंपोर्ट, ट्रांसफ़र, सेटिंग सेव करें, सेटिंग फ़ाइल</item>
         <item>आइकन, ऐप आइकन, लोगो, होम स्क्रीन, शॉर्टकट, लॉन्चर, दिखावट</item>
         <item>सपोर्ट, डोनेट, डोनेशन, दान, कॉफ़ी, चंदा, योगदान, मदद, स्पॉन्सर</item>
+        <item>कांच, काँच, शीशा, ग्लास, लिक्विड, धुंधला, ब्लर, पारदर्शी, ग्लॉसी</item>
+        <item>इंट्रो, ओपनिंग, क्रेडिट, एंडिंग, आउट्रो, एपिसोड, सीरीज़, सीरियल</item>
     </string-array>
 </resources>

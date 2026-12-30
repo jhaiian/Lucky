@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
@@ -23,7 +22,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -43,11 +41,9 @@ internal fun BoxScope.ZoomResetChip(visible: Boolean, onReset: () -> Unit) {
             .align(Alignment.TopCenter)
             .padding(top = 128.dp)
     ) {
-        val shape = RoundedCornerShape(24.dp)
         Row(
             Modifier
-                .clip(shape)
-                .background(Color.Black.copy(alpha = 0.62f))
+                .overlaySurface(RoundedCornerShape(24.dp))
                 .clickable(role = Role.Button, onClick = onReset)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically

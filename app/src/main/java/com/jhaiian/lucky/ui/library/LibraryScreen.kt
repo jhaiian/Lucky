@@ -115,6 +115,10 @@ import com.jhaiian.lucky.ui.components.VerticalScrollbar
 import com.jhaiian.lucky.ui.components.drillTransition
 import com.jhaiian.lucky.ui.components.indexLetter
 import com.jhaiian.lucky.ui.components.rememberHaptics
+import com.jhaiian.lucky.ui.glass.GlassContents
+import com.jhaiian.lucky.ui.glass.GlassSurface
+import com.jhaiian.lucky.ui.glass.luckySurface
+import com.jhaiian.lucky.ui.glass.pageFill
 import com.jhaiian.lucky.ui.home.formatDuration
 import com.jhaiian.lucky.ui.home.formatSize
 import com.jhaiian.lucky.ui.theme.LocalLuckyColors
@@ -236,7 +240,7 @@ fun LibraryScreen(
     Box(
         modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(pageFill(colors.background))
     ) {
         AnimatedContent(
             targetState = route,
@@ -639,10 +643,9 @@ internal fun HomeSection(title: String, content: @Composable () -> Unit) {
             Modifier
                 .padding(horizontal = 16.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(colors.cardBackground)
+                .luckySurface(GlassSurface.LIST_CARDS, RoundedCornerShape(20.dp), colors.cardBackground)
         ) {
-            content()
+            GlassContents(GlassSurface.LIST_CARDS, content)
         }
     }
 }
@@ -750,8 +753,9 @@ private fun CategoryScreen(
     val videos = LibraryStore.videos
     val viewKey = LuckyPrefs.LIBRARY_VIEW_MODE_PREFIX + (if (folderId != null) "folder" else category.key)
     val viewMode = ViewMode.fromKey(prefs.getString(viewKey, null), if (category == LibraryCategory.FOLDERS && folderId == null) ViewMode.LIST_SMALL else ViewMode.LIST)
-    val order = SortOrder.fromKey(prefs.getString(LuckyPrefs.LIBRARY_SORT_ORDER, null))
-    val descending = prefs.getString(LuckyPrefs.LIBRARY_SORT_DIRECTION, "ascending") == "descending"
+    val storedFolderSorts = prefs.getString(LuckyPrefs.LIBRARY_FOLDER_SORTS, null)
+    val folderSort = remember(storedFolderSorts, folderId) { folderId?.let { folderSortIn(storedFolderSorts, it) } }
+    val (order, descending) = folderSort ?: prefs.librarySort()
     val cornerScale = LuckyPrefs.cornerScale(prefs.getString(LuckyPrefs.LIBRARY_CORNERS, "rounded") ?: "rounded")
     val showDuration = prefs.getBoolean(LuckyPrefs.LIBRARY_SHOW_DURATION, true)
     val showBadges = prefs.getBoolean(LuckyPrefs.LIBRARY_SHOW_BADGES, true)
@@ -1015,12 +1019,9 @@ private fun CategoryScreen(
         visible = showSort,
         order = order,
         descending = descending,
-        onChange = { newOrder, newDescending ->
-            prefs.edit()
-                .putString(LuckyPrefs.LIBRARY_SORT_ORDER, newOrder.key)
-                .putString(LuckyPrefs.LIBRARY_SORT_DIRECTION, if (newDescending) "descending" else "ascending")
-                .apply()
-        },
+        inFolder = folderId != null,
+        onChange = { newOrder, newDescending -> prefs.saveSort(folderId, SortChoice(newOrder, newDescending)) },
+        onReset = if (folderId != null && folderSort != null) ({ prefs.clearFolderSort(folderId) }) else null,
         onDismiss = { showSort = false }
     )
     ViewModeDialog(
