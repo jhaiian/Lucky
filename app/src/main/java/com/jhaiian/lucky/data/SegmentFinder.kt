@@ -24,7 +24,8 @@ object SegmentFinder {
 
     private class Fingerprint(val startMs: Long, val hashes: IntArray)
 
-    private val dashedEpisode = Regex("[\\s_]-[\\s_]\\d{1,4}(?:v\\d)?(?=[\\s_.\\[(]|$)")
+    private val dashedEpisode = Regex("[\\s_]-[\\s_](\\d{1,4})(?:v\\d)?(?=[\\s_.\\[(]|$)")
+    private val episodeOrder = compareBy<VideoItem>({ numberOf(it) ?: Long.MAX_VALUE }, { it.name.lowercase() })
     private val cache = LinkedHashMap<CacheKey, Fingerprint>(MAX_CACHED, 0.75f, true)
     private val worker = Executors.newSingleThreadExecutor { task ->
         Thread({
@@ -48,15 +49,22 @@ object SegmentFinder {
         ShowMemory.keyFor(video.name)
             ?: dashedEpisode.find(video.name)?.let { video.folderId + video.name.take(it.range.first).lowercase() }
 
+    private fun numberOf(video: VideoItem): Long? =
+        if (ShowMemory.keyFor(video.name) != null) {
+            ShowMemory.episodeNumber(video.name)
+        } else {
+            dashedEpisode.find(video.name)?.groupValues?.get(1)?.toLong()
+        }
+
     private fun episodesOf(uri: String, videos: List<VideoItem>): List<VideoItem> {
         val series = videos.firstOrNull { it.uri == uri }?.let { seriesOf(it) } ?: return emptyList()
         return videos.filter { it.durationMs >= MIN_EPISODE_MS && seriesOf(it) == series }.sortedWith(episodeOrder)
     }
 
     private fun peersOf(episodes: List<VideoItem>, index: Int): List<VideoItem> {
-        val number = ShowMemory.episodeNumber(episodes[index].name)
+        val number = numberOf(episodes[index])
         return episodes.indices
-            .filter { it != index && (number == null || ShowMemory.episodeNumber(episodes[it].name) != number) }
+            .filter { it != index && (number == null || numberOf(episodes[it]) != number) }
             .sortedBy { if (it > index) 2 * (it - index) - 1 else 2 * (index - it) }
             .take(MAX_PEERS)
             .map { episodes[it] }

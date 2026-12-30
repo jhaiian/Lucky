@@ -4,7 +4,7 @@ class ContinueList(val entries: List<WatchEntry>, val upNext: Set<String>, val s
     fun showOf(uri: String, name: String?): List<VideoItem>? = ShowMemory.keyFor(name)?.let { shows[it] }?.takeIf { list -> list.any { it.uri == uri } }
 }
 
-internal val episodeOrder = compareBy<VideoItem>({ ShowMemory.episodeNumber(it.name) ?: Long.MAX_VALUE }, { it.name.lowercase() })
+private val episodeOrder = compareBy<VideoItem>({ ShowMemory.episodeNumber(it.name) ?: Long.MAX_VALUE }, { it.name.lowercase() })
 
 object UpNext {
     fun build(history: Map<String, WatchEntry>, videos: List<VideoItem>, limit: Int = 20): ContinueList {
