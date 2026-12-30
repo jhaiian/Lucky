@@ -211,6 +211,9 @@
     <string name="sort_direction_ascending">Ascending</string>
     <string name="sort_direction_descending">Descending</string>
     <string name="sort_options_title">Sort by</string>
+    <string name="sort_folder_default">Sorted like “%1$s”. A change here applies to this folder only.</string>
+    <string name="sort_folder_custom">This folder has its own sorting.</string>
+    <string name="sort_folder_reset">Use default sorting</string>
     <string name="storage_internal">Internal storage</string>
     <string name="storage_external">SD card</string>
     <string name="view_mode_grid">Grid</string>

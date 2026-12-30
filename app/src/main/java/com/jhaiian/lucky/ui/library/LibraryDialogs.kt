@@ -43,6 +43,7 @@ import com.jhaiian.lucky.data.Profiles
 import com.jhaiian.lucky.ui.components.ChoiceRow
 import com.jhaiian.lucky.ui.components.DialogCard
 import com.jhaiian.lucky.ui.components.LuckyDialog
+import com.jhaiian.lucky.ui.components.LuckyTextButton
 import com.jhaiian.lucky.ui.components.SegmentedChoice
 import com.jhaiian.lucky.ui.components.dialogSurface
 import com.jhaiian.lucky.ui.theme.LocalLuckyColors
@@ -52,11 +53,26 @@ fun SortDialog(
     visible: Boolean,
     order: SortOrder,
     descending: Boolean,
+    inFolder: Boolean,
     onChange: (SortOrder, Boolean) -> Unit,
+    onReset: (() -> Unit)?,
     onDismiss: () -> Unit
 ) {
+    val colors = LocalLuckyColors.current
     LuckyDialog(visible = visible, onDismiss = onDismiss) {
         DialogCard(icon = Icons.Rounded.Tune, title = stringResource(R.string.sort_options_title), onClose = onDismiss) {
+            if (inFolder) {
+                Text(
+                    if (onReset == null) {
+                        stringResource(R.string.sort_folder_default, stringResource(R.string.library_category_videos))
+                    } else {
+                        stringResource(R.string.sort_folder_custom)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.secondaryText,
+                    modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 14.dp)
+                )
+            }
             SegmentedChoice(
                 options = listOf(
                     Icons.Rounded.ArrowUpward to stringResource(R.string.sort_direction_ascending),
@@ -68,12 +84,23 @@ fun SortDialog(
             )
             Column(
                 Modifier
+                    .weight(1f, fill = false)
                     .heightIn(max = 420.dp)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 10.dp)
             ) {
                 SortOrder.entries.forEach { option ->
                     ChoiceRow(stringResource(option.titleRes), option == order, onClick = { onChange(option, descending) })
+                }
+            }
+            if (onReset != null) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    LuckyTextButton(stringResource(R.string.sort_folder_reset), onClick = onReset)
                 }
             }
         }

@@ -198,6 +198,9 @@
     <string name="sort_direction_ascending">Menaik</string>
     <string name="sort_direction_descending">Menurun</string>
     <string name="sort_options_title">Urutkan menurut</string>
+    <string name="sort_folder_default">Urutannya sama dengan “%1$s”. Perubahan di sini hanya berlaku untuk folder ini.</string>
+    <string name="sort_folder_custom">Folder ini punya urutan sendiri.</string>
+    <string name="sort_folder_reset">Pakai urutan default</string>
     <string name="storage_internal">Penyimpanan internal</string>
     <string name="storage_external">Kartu SD</string>
     <string name="view_mode_grid">Kisi</string>

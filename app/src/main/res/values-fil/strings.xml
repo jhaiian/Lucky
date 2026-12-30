@@ -199,6 +199,9 @@
     <string name="sort_direction_ascending">Pataas</string>
     <string name="sort_direction_descending">Pababa</string>
     <string name="sort_options_title">Ayusin ayon sa</string>
+    <string name="sort_folder_default">Kapareho ng ayos ng “%1$s”. Sa folder na ito lang malalapat ang babaguhin mo rito.</string>
+    <string name="sort_folder_custom">May sariling ayos ang folder na ito.</string>
+    <string name="sort_folder_reset">Gamitin ang default na ayos</string>
     <string name="storage_internal">Internal storage</string>
     <string name="storage_external">SD card</string>
     <string name="view_mode_grid">Grid</string>

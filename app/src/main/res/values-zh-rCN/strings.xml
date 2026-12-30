@@ -199,6 +199,9 @@
     <string name="sort_direction_ascending">升序</string>
     <string name="sort_direction_descending">降序</string>
     <string name="sort_options_title">排序方式</string>
+    <string name="sort_folder_default">排序方式与“%1$s”相同。在此所做的更改仅对此文件夹生效。</string>
+    <string name="sort_folder_custom">此文件夹使用单独的排序方式。</string>
+    <string name="sort_folder_reset">使用默认排序</string>
     <string name="storage_internal">内部存储</string>
     <string name="storage_external">SD 卡</string>
     <string name="view_mode_grid">网格</string>

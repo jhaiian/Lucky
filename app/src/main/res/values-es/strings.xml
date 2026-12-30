@@ -200,6 +200,9 @@
     <string name="sort_direction_ascending">Ascendente</string>
     <string name="sort_direction_descending">Descendente</string>
     <string name="sort_options_title">Ordenar por</string>
+    <string name="sort_folder_default">Se ordena igual que «%1$s». Lo que cambies aquí solo se aplica a esta carpeta.</string>
+    <string name="sort_folder_custom">Esta carpeta tiene su propio orden.</string>
+    <string name="sort_folder_reset">Usar orden predeterminado</string>
     <string name="storage_internal">Almacenamiento interno</string>
     <string name="storage_external">Tarjeta SD</string>
     <string name="view_mode_grid">Cuadrícula</string>

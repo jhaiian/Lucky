@@ -199,6 +199,9 @@
     <string name="sort_direction_ascending">बढ़ते क्रम में</string>
     <string name="sort_direction_descending">घटते क्रम में</string>
     <string name="sort_options_title">इसके हिसाब से क्रम लगाएं</string>
+    <string name="sort_folder_default">क्रम “%1$s” जैसा ही है। यहां किया गया बदलाव सिर्फ़ इस फ़ोल्डर पर लागू होगा।</string>
+    <string name="sort_folder_custom">इस फ़ोल्डर का अपना अलग क्रम है।</string>
+    <string name="sort_folder_reset">डिफ़ॉल्ट क्रम इस्तेमाल करें</string>
     <string name="storage_internal">इंटरनल स्टोरेज</string>
     <string name="storage_external">एसडी कार्ड</string>
     <string name="view_mode_grid">ग्रिड</string>

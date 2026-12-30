@@ -200,6 +200,9 @@
     <string name="sort_direction_ascending">Crescente</string>
     <string name="sort_direction_descending">Decrescente</string>
     <string name="sort_options_title">Ordenar por</string>
+    <string name="sort_folder_default">Segue a mesma ordem de “%1$s”. O que você mudar aqui vale só para esta pasta.</string>
+    <string name="sort_folder_custom">Esta pasta tem uma ordem própria.</string>
+    <string name="sort_folder_reset">Usar ordem padrão</string>
     <string name="storage_internal">Armazenamento interno</string>
     <string name="storage_external">Cartão SD</string>
     <string name="view_mode_grid">Grade</string>

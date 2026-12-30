@@ -83,6 +83,7 @@ object LuckyPrefs {
     const val HOME_HIDDEN_SECTIONS = "home_hidden_sections"
     const val LIBRARY_SORT_ORDER = "library_sort_order"
     const val LIBRARY_SORT_DIRECTION = "library_sort_direction"
+    const val LIBRARY_FOLDER_SORTS = "library_folder_sorts"
     const val LIBRARY_VIEW_MODE_PREFIX = "library_view_mode_"
 
     const val WATCH_HISTORY_ENABLED = "watch_history_enabled"

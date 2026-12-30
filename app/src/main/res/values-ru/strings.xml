@@ -201,6 +201,9 @@
     <string name="sort_direction_ascending">По возрастанию</string>
     <string name="sort_direction_descending">По убыванию</string>
     <string name="sort_options_title">Сортировать по</string>
+    <string name="sort_folder_default">Сортировка как в разделе «%1$s». Изменения здесь действуют только для этой папки.</string>
+    <string name="sort_folder_custom">У этой папки своя сортировка.</string>
+    <string name="sort_folder_reset">Сортировать по умолчанию</string>
     <string name="storage_internal">Внутренняя память</string>
     <string name="storage_external">SD-карта</string>
     <string name="view_mode_grid">Сетка</string>
