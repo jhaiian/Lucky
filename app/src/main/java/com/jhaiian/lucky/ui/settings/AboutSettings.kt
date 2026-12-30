@@ -77,7 +77,8 @@ private val UsedLibraries = listOf(
     UsedLibrary(R.string.settings_about_lib_jni, R.string.settings_about_lib_jni_usage, R.string.settings_license_mit_apache, "https://github.com/jni-rs/jni-rs"),
     UsedLibrary(R.string.settings_about_lib_ash, R.string.settings_about_lib_ash_usage, R.string.settings_license_mit_apache, "https://github.com/ash-rs/ash"),
     UsedLibrary(R.string.settings_about_lib_glow, R.string.settings_about_lib_glow_usage, R.string.settings_license_mit_apache, "https://github.com/grovesNL/glow"),
-    UsedLibrary(R.string.settings_about_lib_compose, R.string.settings_about_lib_compose_usage, R.string.settings_license_apache, "https://developer.android.com/compose")
+    UsedLibrary(R.string.settings_about_lib_compose, R.string.settings_about_lib_compose_usage, R.string.settings_license_apache, "https://developer.android.com/compose"),
+    UsedLibrary(R.string.settings_about_lib_backdrop, R.string.settings_about_lib_backdrop_usage, R.string.settings_license_apache, "https://github.com/Kyant0/AndroidLiquidGlass")
 )
 
 @Composable

@@ -367,6 +367,61 @@
     <string name="surface_intensity_amoled_no_tint">AMOLED (no tint)</string>
     <string name="surface_intensity_amoled_no_tint_dark_desc">True black surfaces with accent-colored buttons and icons only</string>
     <string name="surface_intensity_amoled_no_tint_light_desc">Pure white surfaces with accent-colored buttons and icons only</string>
+    <string name="glass_title">Liquid glass</string>
+    <string name="glass_summary_off">Off</string>
+    <string name="glass_enable_title">Use liquid glass</string>
+    <string name="glass_enable_summary">See-through bars and cards that blur what\'s behind them</string>
+    <string name="glass_section_level">Level</string>
+    <string name="glass_level_frosted">Frosted</string>
+    <string name="glass_level_frosted_summary">Soft blur with a tinted fill and a thin edge</string>
+    <string name="glass_level_glossy">Glossy</string>
+    <string name="glass_level_glossy_summary">Adds a light-catching edge and richer color from what\'s behind</string>
+    <string name="glass_level_liquid">Liquid</string>
+    <string name="glass_level_liquid_summary">Adds lens refraction that bends what\'s behind the glass near its edges</string>
+    <string name="glass_level_liquid_unsupported">Needs Android 13 or newer</string>
+    <string name="glass_section_finish">Finish</string>
+    <string name="glass_blur_title">Blur</string>
+    <string name="glass_tint_title">Tint</string>
+    <string name="glass_highlight_title">Edge highlight</string>
+    <string name="glass_shadow_title">Shadow</string>
+    <string name="glass_refraction_title">Refraction</string>
+    <string name="glass_depth_title">Depth</string>
+    <string name="glass_depth_summary">Bend the edges more than the middle, like a thick lens</string>
+    <string name="glass_fringe_title">Color fringe</string>
+    <string name="glass_fringe_summary">Split light into a faint rainbow at the edges</string>
+    <string name="glass_finish_hint">Tint sets how much of your theme color fills the glass. Lower values let more of the background through.</string>
+    <string name="glass_blur_unsupported">Live blur needs Android 12 or newer, so glass uses a frosted tint here.</string>
+    <string name="glass_section_surfaces">Where it shows</string>
+    <string name="glass_surface_navigation">Tab bar</string>
+    <string name="glass_surface_navigation_summary">The bottom bar, or the side rail on wide screens</string>
+    <string name="glass_surface_top_bars">Status bar and search</string>
+    <string name="glass_surface_top_bars_summary">The strip at the top of the screen and the search fields</string>
+    <string name="glass_surface_mini_player">Mini player</string>
+    <string name="glass_surface_mini_player_summary">The bar above the navigation that shows what\'s playing</string>
+    <string name="glass_surface_dialogs">Dialogs and menus</string>
+    <string name="glass_surface_dialogs_summary">Pop-ups, menus, sheets and the side panel in the player</string>
+    <string name="glass_surface_player_controls">Player controls</string>
+    <string name="glass_surface_player_controls_summary">Buttons, bars and pop-up hints over the video</string>
+    <string name="glass_surface_thumbnails">Thumbnails</string>
+    <string name="glass_surface_thumbnails_summary">A glass sheen over the pictures of your videos</string>
+    <string name="glass_surface_list_cards">Library cards</string>
+    <string name="glass_surface_list_cards_summary">The cards on the Library page</string>
+    <string name="glass_surface_settings_cards">Settings cards</string>
+    <string name="glass_surface_settings_cards_summary">The cards on settings pages like this one</string>
+    <string name="glass_section_background">Background</string>
+    <string name="glass_ambient_title">Ambient glow</string>
+    <string name="glass_ambient_summary">A soft glow of your accent color behind everything</string>
+    <string name="glass_ambient_strength_title">Glow strength</string>
+    <string name="glass_ambient_hint">The glow gives the glass something to show on plain pages.</string>
+    <string name="glass_section_power">Power</string>
+    <string name="glass_saver_title">Save power</string>
+    <string name="glass_saver_summary">Swap live blur for a frosted tint in battery saver</string>
+    <string name="glass_saver_hint">This also happens on phones with little memory or when system animations are off.</string>
+    <string name="glass_saver_active">Saving power right now, so glass uses a frosted tint.</string>
+    <string name="glass_reset">Reset liquid glass</string>
+    <string name="glass_reset_summary">Go back to the default glass settings</string>
+    <string name="glass_reset_title">Reset liquid glass?</string>
+    <string name="glass_reset_message">Level, finish, places, glow and power saving go back to their defaults.</string>
     <string name="settings_section_language">Language</string>
     <string name="settings_language">App language</string>
     <string name="settings_language_system">System default</string>
@@ -449,6 +504,7 @@
     <string name="settings_history_note">Your watch history stays on this device and is never shared.</string>
     <string name="settings_action_cancel">Cancel</string>
     <string name="settings_action_clear">Clear</string>
+    <string name="settings_action_reset">Reset</string>
     <string name="settings_about_tagline" translatable="false">Local Utility Cinema Kit for You</string>
     <string name="settings_about_section_version">Version &amp; device</string>
     <string name="settings_about_version">Version</string>
@@ -481,10 +537,12 @@
     <string name="settings_about_lib_ash_usage">Draws video with Vulkan.</string>
     <string name="settings_about_lib_glow_usage">Draws video with OpenGL ES.</string>
     <string name="settings_about_lib_compose_usage">The whole interface, from your library to the player.</string>
+    <string name="settings_about_lib_backdrop_usage">Draws the blur, edge highlights and refraction of the Liquid glass look.</string>
     <string name="settings_about_lib_jni" translatable="false">jni-rs</string>
     <string name="settings_about_lib_ash" translatable="false">ash</string>
     <string name="settings_about_lib_glow" translatable="false">glow</string>
     <string name="settings_about_lib_compose" translatable="false">Jetpack Compose</string>
+    <string name="settings_about_lib_backdrop" translatable="false">Backdrop</string>
     <string name="settings_license_lgpl" translatable="false">LGPL-2.1-or-later</string>
     <string name="settings_license_lgpl3" translatable="false">LGPL-3.0-or-later</string>
     <string name="settings_license_bsd2" translatable="false">BSD-2-Clause</string>
@@ -1394,5 +1452,6 @@
         <item>backup, restore, export, import, transfer, migrate, move settings, save settings, settings file</item>
         <item>app icon, launcher icon, logo, home screen, shortcut, appearance</item>
         <item>support, donate, donation, coffee, buy me a coffee, tip, sponsor, contribute, fund</item>
+        <item>glass, liquid, frosted, glossy, blur, transparent, translucent, transparency, refraction</item>
     </string-array>
 </resources>

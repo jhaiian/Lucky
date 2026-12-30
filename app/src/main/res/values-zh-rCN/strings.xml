@@ -347,6 +347,61 @@
     <string name="surface_intensity_amoled_no_tint">AMOLED（无色调）</string>
     <string name="surface_intensity_amoled_no_tint_dark_desc">纯黑底色，仅核心控制按钮和高亮图标保留强调色</string>
     <string name="surface_intensity_amoled_no_tint_light_desc">纯白底色，仅核心控制按钮和高亮图标保留强调色</string>
+    <string name="glass_title">液态玻璃</string>
+    <string name="glass_summary_off">关闭</string>
+    <string name="glass_enable_title">启用液态玻璃</string>
+    <string name="glass_enable_summary">让各种栏和卡片变得通透，并模糊后方的内容</string>
+    <string name="glass_section_level">级别</string>
+    <string name="glass_level_frosted">磨砂</string>
+    <string name="glass_level_frosted_summary">柔和模糊，搭配着色填充和细边框</string>
+    <string name="glass_level_glossy">光泽</string>
+    <string name="glass_level_glossy_summary">增加可捕捉光线的边缘，让背后的色彩更鲜明</string>
+    <string name="glass_level_liquid">液态</string>
+    <string name="glass_level_liquid_summary">增加透镜折射，玻璃边缘会弯曲其后方的画面</string>
+    <string name="glass_level_liquid_unsupported">需要 Android 13 或更高版本</string>
+    <string name="glass_section_finish">质感</string>
+    <string name="glass_blur_title">模糊</string>
+    <string name="glass_tint_title">着色</string>
+    <string name="glass_highlight_title">边缘高光</string>
+    <string name="glass_shadow_title">阴影</string>
+    <string name="glass_refraction_title">折射</string>
+    <string name="glass_depth_title">立体感</string>
+    <string name="glass_depth_summary">边缘比中心弯曲得更明显，就像厚透镜一样</string>
+    <string name="glass_fringe_title">色散</string>
+    <string name="glass_fringe_summary">在边缘将光线分散成淡淡的彩虹</string>
+    <string name="glass_finish_hint">着色决定玻璃中填充多少主题色。数值越低，背景透出得越多。</string>
+    <string name="glass_blur_unsupported">实时模糊需要 Android 12 或更高版本，因此这里的玻璃改用磨砂着色。</string>
+    <string name="glass_section_surfaces">显示位置</string>
+    <string name="glass_surface_navigation">标签栏</string>
+    <string name="glass_surface_navigation_summary">底部栏，或宽屏上的侧边栏</string>
+    <string name="glass_surface_top_bars">状态栏和搜索框</string>
+    <string name="glass_surface_top_bars_summary">屏幕最顶部的区域和各处的搜索框</string>
+    <string name="glass_surface_mini_player">迷你播放器</string>
+    <string name="glass_surface_mini_player_summary">导航栏上方显示正在播放内容的栏</string>
+    <string name="glass_surface_dialogs">对话框和菜单</string>
+    <string name="glass_surface_dialogs_summary">弹窗、菜单、底部面板和播放器侧边面板</string>
+    <string name="glass_surface_player_controls">播放器控件</string>
+    <string name="glass_surface_player_controls_summary">视频上方的按钮、控制栏和提示</string>
+    <string name="glass_surface_thumbnails">缩略图</string>
+    <string name="glass_surface_thumbnails_summary">在视频缩略图上覆盖一层玻璃光泽</string>
+    <string name="glass_surface_list_cards">媒体库卡片</string>
+    <string name="glass_surface_list_cards_summary">“媒体库”页面上的卡片</string>
+    <string name="glass_surface_settings_cards">设置卡片</string>
+    <string name="glass_surface_settings_cards_summary">设置页面中的卡片，比如这一页</string>
+    <string name="glass_section_background">背景</string>
+    <string name="glass_ambient_title">环境光晕</string>
+    <string name="glass_ambient_summary">在所有内容后方铺上强调色的柔和光晕</string>
+    <string name="glass_ambient_strength_title">光晕强度</string>
+    <string name="glass_ambient_hint">有了光晕，即使页面比较素净，玻璃也有内容可透。</string>
+    <string name="glass_section_power">电量</string>
+    <string name="glass_saver_title">省电</string>
+    <string name="glass_saver_summary">省电模式开启时，用磨砂着色代替实时模糊</string>
+    <string name="glass_saver_hint">在低内存手机上或系统动画关闭时也会如此。</string>
+    <string name="glass_saver_active">当前正在省电，因此玻璃使用磨砂着色。</string>
+    <string name="glass_reset">重置液态玻璃</string>
+    <string name="glass_reset_summary">恢复默认的玻璃设置</string>
+    <string name="glass_reset_title">重置液态玻璃？</string>
+    <string name="glass_reset_message">级别、质感、显示位置、环境光晕和省电设置将恢复为默认值。</string>
     <string name="settings_section_language">语言设置</string>
     <string name="settings_language">应用语言</string>
     <string name="settings_language_system">跟随系统</string>
@@ -419,6 +474,7 @@
     <string name="settings_history_note">您的观看历史只保存在这台设备上，绝不会被分享。</string>
     <string name="settings_action_cancel">取消</string>
     <string name="settings_action_clear">清除</string>
+    <string name="settings_action_reset">重置</string>
     <string name="settings_about_section_version">版本与设备</string>
     <string name="settings_about_version">版本</string>
     <string name="settings_about_build">构建</string>
@@ -443,6 +499,7 @@
     <string name="settings_about_lib_ash_usage">使用 Vulkan 绘制视频。</string>
     <string name="settings_about_lib_glow_usage">使用 OpenGL ES 绘制视频。</string>
     <string name="settings_about_lib_compose_usage">整个界面，从媒体库到播放器。</string>
+    <string name="settings_about_lib_backdrop_usage">为液态玻璃外观绘制模糊、边缘高光和折射效果。</string>
     <string name="settings_link_failed">未找到可打开此链接的应用</string>
     <string name="settings_support_title">支持 Lucky</string>
     <string name="settings_support_summary">助力 Lucky 永久免费。欢迎向 Lucky 的开发者捐赠。</string>
@@ -1320,5 +1377,6 @@
         <item>备份, 恢复, 导出, 导入, 迁移, 转移, 保存设置, 设置文件</item>
         <item>图标, 应用图标, 标志, 主屏幕, 快捷方式, 启动器, 外观</item>
         <item>支持, 捐赠, 捐款, 赞助, 打赏, 咖啡, 请我喝咖啡, 贡献</item>
+        <item>玻璃, 液态, 磨砂, 毛玻璃, 模糊, 半透明, 透明</item>
     </string-array>
 </resources>

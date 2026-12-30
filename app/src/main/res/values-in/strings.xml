@@ -346,6 +346,61 @@
     <string name="surface_intensity_amoled_no_tint">AMOLED (tanpa warna)</string>
     <string name="surface_intensity_amoled_no_tint_dark_desc">Hitam pekat, warna aksen hanya pada tombol dan ikon</string>
     <string name="surface_intensity_amoled_no_tint_light_desc">Putih bersih, warna aksen hanya pada tombol dan ikon</string>
+    <string name="glass_title">Kaca cair</string>
+    <string name="glass_summary_off">Nonaktif</string>
+    <string name="glass_enable_title">Gunakan kaca cair</string>
+    <string name="glass_enable_summary">Bilah dan kartu tembus pandang dengan latar buram</string>
+    <string name="glass_section_level">Level</string>
+    <string name="glass_level_frosted">Buram</string>
+    <string name="glass_level_frosted_summary">Blur lembut dengan isian berwarna dan tepi tipis</string>
+    <string name="glass_level_glossy">Mengilap</string>
+    <string name="glass_level_glossy_summary">Menambahkan tepi yang menangkap cahaya dan warna latar yang lebih kaya</string>
+    <string name="glass_level_liquid">Cair</string>
+    <string name="glass_level_liquid_summary">Menambahkan refraksi lensa yang membengkokkan latar di dekat tepi kaca</string>
+    <string name="glass_level_liquid_unsupported">Memerlukan Android 13 atau yang lebih baru</string>
+    <string name="glass_section_finish">Hasil akhir</string>
+    <string name="glass_blur_title">Blur</string>
+    <string name="glass_tint_title">Warna kaca</string>
+    <string name="glass_highlight_title">Kilau tepi</string>
+    <string name="glass_shadow_title">Bayangan</string>
+    <string name="glass_refraction_title">Refraksi</string>
+    <string name="glass_depth_title">Kedalaman</string>
+    <string name="glass_depth_summary">Tepi lebih melengkung dari tengah, seperti lensa tebal</string>
+    <string name="glass_fringe_title">Pinggiran pelangi</string>
+    <string name="glass_fringe_summary">Uraikan cahaya menjadi pelangi samar di bagian tepi</string>
+    <string name="glass_finish_hint">Warna kaca menentukan seberapa banyak warna tema yang mengisi kaca. Nilai yang lebih rendah membuat latar lebih terlihat.</string>
+    <string name="glass_blur_unsupported">Blur langsung memerlukan Android 12 atau yang lebih baru, jadi kaca di sini memakai warna buram.</string>
+    <string name="glass_section_surfaces">Tempat tampil</string>
+    <string name="glass_surface_navigation">Bilah tab</string>
+    <string name="glass_surface_navigation_summary">Bilah bawah, atau bilah samping di layar lebar</string>
+    <string name="glass_surface_top_bars">Bilah status dan pencarian</string>
+    <string name="glass_surface_top_bars_summary">Area paling atas layar dan kolom pencarian</string>
+    <string name="glass_surface_mini_player">Pemutar mini</string>
+    <string name="glass_surface_mini_player_summary">Bilah video yang sedang diputar, di atas navigasi</string>
+    <string name="glass_surface_dialogs">Dialog dan menu</string>
+    <string name="glass_surface_dialogs_summary">Pop-up, menu, panel bawah, dan panel samping di pemutar</string>
+    <string name="glass_surface_player_controls">Kontrol pemutar</string>
+    <string name="glass_surface_player_controls_summary">Tombol, bilah, dan petunjuk di atas video</string>
+    <string name="glass_surface_thumbnails">Thumbnail</string>
+    <string name="glass_surface_thumbnails_summary">Kilau kaca di atas gambar video</string>
+    <string name="glass_surface_list_cards">Kartu pustaka</string>
+    <string name="glass_surface_list_cards_summary">Kartu di halaman Pustaka</string>
+    <string name="glass_surface_settings_cards">Kartu setelan</string>
+    <string name="glass_surface_settings_cards_summary">Kartu di halaman setelan seperti ini</string>
+    <string name="glass_section_background">Latar</string>
+    <string name="glass_ambient_title">Cahaya latar</string>
+    <string name="glass_ambient_summary">Cahaya lembut warna aksen Anda di belakang semuanya</string>
+    <string name="glass_ambient_strength_title">Kekuatan cahaya</string>
+    <string name="glass_ambient_hint">Berkat cahaya ini, kaca tetap punya sesuatu untuk ditampilkan di halaman yang polos.</string>
+    <string name="glass_section_power">Daya</string>
+    <string name="glass_saver_title">Hemat daya</string>
+    <string name="glass_saver_summary">Warna buram, bukan blur langsung, saat hemat baterai</string>
+    <string name="glass_saver_hint">Ini juga berlaku di ponsel dengan memori kecil atau saat animasi sistem dimatikan.</string>
+    <string name="glass_saver_active">Sedang menghemat daya, jadi kaca memakai warna buram.</string>
+    <string name="glass_reset">Atur ulang kaca cair</string>
+    <string name="glass_reset_summary">Kembali ke setelan kaca bawaan</string>
+    <string name="glass_reset_title">Atur ulang kaca cair?</string>
+    <string name="glass_reset_message">Level, hasil akhir, tempat tampil, cahaya latar, dan hemat daya kembali ke setelan bawaan.</string>
     <string name="settings_section_language">Bahasa</string>
     <string name="settings_language">Bahasa aplikasi</string>
     <string name="settings_language_system">Default sistem</string>
@@ -418,6 +473,7 @@
     <string name="settings_history_note">Riwayat tontonan Anda tetap di perangkat ini dan tidak pernah dibagikan.</string>
     <string name="settings_action_cancel">Batal</string>
     <string name="settings_action_clear">Hapus</string>
+    <string name="settings_action_reset">Atur ulang</string>
     <string name="settings_about_section_version">Versi dan perangkat</string>
     <string name="settings_about_version">Versi</string>
     <string name="settings_about_build">Build</string>
@@ -442,6 +498,7 @@
     <string name="settings_about_lib_ash_usage">Menampilkan video dengan Vulkan.</string>
     <string name="settings_about_lib_glow_usage">Menampilkan video dengan OpenGL ES.</string>
     <string name="settings_about_lib_compose_usage">Seluruh antarmuka, dari pustaka Anda hingga pemutar.</string>
+    <string name="settings_about_lib_backdrop_usage">Menampilkan blur, kilau tepi, dan refraksi pada tampilan Kaca cair.</string>
     <string name="settings_link_failed">Tidak ada aplikasi untuk membuka tautan ini</string>
     <string name="settings_support_title">Dukung Lucky</string>
     <string name="settings_support_summary">Bantu Lucky tetap gratis selamanya. Pertimbangkan untuk berdonasi kepada developer Lucky.</string>
@@ -1319,5 +1376,6 @@
         <item>cadangan, backup, pulihkan, ekspor, impor, pindahkan, transfer, simpan setelan, file setelan</item>
         <item>ikon, ikon aplikasi, logo, layar utama, pintasan, peluncur, tampilan</item>
         <item>dukung, dukungan, donasi, berdonasi, traktir kopi, kopi, tip, sumbangan, kontribusi, sponsor</item>
+        <item>kaca, cair, buram, mengilap, blur, transparan, transparansi, tembus, bening</item>
     </string-array>
 </resources>

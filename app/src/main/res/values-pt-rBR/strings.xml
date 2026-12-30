@@ -360,6 +360,61 @@
     <string name="surface_intensity_amoled_no_tint">AMOLED (sem tom)</string>
     <string name="surface_intensity_amoled_no_tint_dark_desc">Preto puro, com a cor de destaque só nos botões e ícones</string>
     <string name="surface_intensity_amoled_no_tint_light_desc">Branco puro, com a cor de destaque só nos botões e ícones</string>
+    <string name="glass_title">Vidro líquido</string>
+    <string name="glass_summary_off">Desativado</string>
+    <string name="glass_enable_title">Usar vidro líquido</string>
+    <string name="glass_enable_summary">Barras e cartões translúcidos que desfocam o fundo</string>
+    <string name="glass_section_level">Nível</string>
+    <string name="glass_level_frosted">Fosco</string>
+    <string name="glass_level_frosted_summary">Desfoque suave com preenchimento colorido e borda fina</string>
+    <string name="glass_level_glossy">Brilhante</string>
+    <string name="glass_level_glossy_summary">Adiciona uma borda que reflete a luz e cores mais vivas do que está atrás</string>
+    <string name="glass_level_liquid">Líquido</string>
+    <string name="glass_level_liquid_summary">Adiciona refração de lente, que curva o que está atrás do vidro perto das bordas</string>
+    <string name="glass_level_liquid_unsupported">Precisa do Android 13 ou mais recente</string>
+    <string name="glass_section_finish">Acabamento</string>
+    <string name="glass_blur_title">Desfoque</string>
+    <string name="glass_tint_title">Tonalidade</string>
+    <string name="glass_highlight_title">Brilho da borda</string>
+    <string name="glass_shadow_title">Sombra</string>
+    <string name="glass_refraction_title">Refração</string>
+    <string name="glass_depth_title">Profundidade</string>
+    <string name="glass_depth_summary">Curva mais as bordas que o centro, como lente grossa</string>
+    <string name="glass_fringe_title">Franja colorida</string>
+    <string name="glass_fringe_summary">Separa a luz em um arco-íris suave nas bordas</string>
+    <string name="glass_finish_hint">A tonalidade define quanto da cor do tema preenche o vidro. Valores menores deixam ver mais do fundo.</string>
+    <string name="glass_blur_unsupported">O desfoque ao vivo precisa do Android 12 ou mais recente, então aqui o vidro usa uma tonalidade fosca.</string>
+    <string name="glass_section_surfaces">Onde aparece</string>
+    <string name="glass_surface_navigation">Barra de abas</string>
+    <string name="glass_surface_navigation_summary">A barra inferior ou a barra lateral em telas largas</string>
+    <string name="glass_surface_top_bars">Barra de status e busca</string>
+    <string name="glass_surface_top_bars_summary">A faixa no topo da tela e os campos de busca</string>
+    <string name="glass_surface_mini_player">Mini player</string>
+    <string name="glass_surface_mini_player_summary">A barra acima da navegação com o vídeo atual</string>
+    <string name="glass_surface_dialogs">Caixas de diálogo e menus</string>
+    <string name="glass_surface_dialogs_summary">Pop-ups, menus e painéis, incluindo o lateral do player</string>
+    <string name="glass_surface_player_controls">Controles do player</string>
+    <string name="glass_surface_player_controls_summary">Botões, barras e avisos por cima do vídeo</string>
+    <string name="glass_surface_thumbnails">Miniaturas</string>
+    <string name="glass_surface_thumbnails_summary">Um brilho de vidro sobre as imagens dos vídeos</string>
+    <string name="glass_surface_list_cards">Cartões da biblioteca</string>
+    <string name="glass_surface_list_cards_summary">Os cartões da página Biblioteca</string>
+    <string name="glass_surface_settings_cards">Cartões das configurações</string>
+    <string name="glass_surface_settings_cards_summary">Os cartões das páginas de configurações, como esta</string>
+    <string name="glass_section_background">Fundo</string>
+    <string name="glass_ambient_title">Brilho ambiente</string>
+    <string name="glass_ambient_summary">Um brilho suave da sua cor de destaque atrás de tudo</string>
+    <string name="glass_ambient_strength_title">Intensidade do brilho</string>
+    <string name="glass_ambient_hint">Com o brilho, o vidro tem o que mostrar mesmo em páginas sem imagens.</string>
+    <string name="glass_section_power">Energia</string>
+    <string name="glass_saver_title">Economizar energia</string>
+    <string name="glass_saver_summary">Vidro fosco, sem desfoque, na economia de bateria</string>
+    <string name="glass_saver_hint">Isso também vale para celulares com pouca memória ou quando as animações do sistema estão desligadas.</string>
+    <string name="glass_saver_active">A economia de energia está ativa agora, então o vidro usa uma tonalidade fosca.</string>
+    <string name="glass_reset">Redefinir vidro líquido</string>
+    <string name="glass_reset_summary">Volta para as configurações padrão do vidro</string>
+    <string name="glass_reset_title">Redefinir vidro líquido?</string>
+    <string name="glass_reset_message">Nível, acabamento, locais, brilho ambiente e economia de energia voltam às configurações padrão.</string>
     <string name="settings_section_language">Idioma</string>
     <string name="settings_language">Idioma do app</string>
     <string name="settings_language_system">Padrão do sistema</string>
@@ -436,6 +491,7 @@
     <string name="settings_history_note">Seu histórico fica neste aparelho e nunca é compartilhado.</string>
     <string name="settings_action_cancel">Cancelar</string>
     <string name="settings_action_clear">Limpar</string>
+    <string name="settings_action_reset">Redefinir</string>
     <string name="settings_about_section_version">Versão e aparelho</string>
     <string name="settings_about_version">Versão</string>
     <string name="settings_about_build">Compilação</string>
@@ -460,6 +516,7 @@
     <string name="settings_about_lib_ash_usage">Desenha o vídeo com Vulkan.</string>
     <string name="settings_about_lib_glow_usage">Desenha o vídeo com OpenGL ES.</string>
     <string name="settings_about_lib_compose_usage">Toda a interface, da biblioteca ao player.</string>
+    <string name="settings_about_lib_backdrop_usage">Desenha o desfoque, o brilho das bordas e a refração do visual Vidro líquido.</string>
     <string name="settings_link_failed">Nenhum app encontrado para abrir este link</string>
     <string name="settings_support_title">Apoie o Lucky</string>
     <string name="settings_support_summary">Ajude a manter o Lucky gratuito para sempre. Considere fazer uma doação ao desenvolvedor do Lucky.</string>
@@ -1359,5 +1416,6 @@
         <item>backup, cópia de segurança, restaurar, exportar, importar, transferir, migrar, salvar configurações, arquivo de configurações</item>
         <item>ícone, ícone do app, logo, tela inicial, atalho, launcher, aparência</item>
         <item>apoiar, apoio, doar, doação, café, me pague um café, gorjeta, contribuir, patrocinar</item>
+        <item>vidro, líquido, fosco, desfoque, transparente, transparência, translúcido</item>
     </string-array>
 </resources>
