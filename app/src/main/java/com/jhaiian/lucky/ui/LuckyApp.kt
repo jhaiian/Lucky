@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -63,6 +64,16 @@ import com.jhaiian.lucky.ui.components.drillTransition
 import com.jhaiian.lucky.ui.components.rememberHaptics
 import com.jhaiian.lucky.ui.components.rememberSpotlightBringIntoViewSpec
 import com.jhaiian.lucky.ui.components.tabTransition
+import com.jhaiian.lucky.ui.glass.AppGlass
+import com.jhaiian.lucky.ui.glass.GlassScene
+import com.jhaiian.lucky.ui.glass.GlassSurface
+import com.jhaiian.lucky.ui.glass.LocalGlassBackdrops
+import com.jhaiian.lucky.ui.glass.LocalGlassDialogHost
+import com.jhaiian.lucky.ui.glass.ProvideAppGlass
+import com.jhaiian.lucky.ui.glass.glassBar
+import com.jhaiian.lucky.ui.glass.glassDialogLayers
+import com.jhaiian.lucky.ui.glass.pageFill
+import com.jhaiian.lucky.ui.glass.recordedFor
 import com.jhaiian.lucky.ui.library.FolderPickerSheet
 import com.jhaiian.lucky.ui.library.LibraryCategory
 import com.jhaiian.lucky.ui.library.LibraryRoute
@@ -112,6 +123,11 @@ private val PlayRequestSaver: Saver<PlayRequest?, String> = Saver(
 
 @Composable
 fun LuckyApp(external: ExternalRequest? = null, onExternalHandled: (Long) -> Unit = {}) {
+    ProvideAppGlass { glass -> LuckyShell(glass, external, onExternalHandled) }
+}
+
+@Composable
+private fun LuckyShell(glass: AppGlass?, external: ExternalRequest?, onExternalHandled: (Long) -> Unit) {
     val colors = LocalLuckyColors.current
     val context = LocalContext.current
     val haptics = rememberHaptics()
@@ -181,14 +197,18 @@ fun LuckyApp(external: ExternalRequest? = null, onExternalHandled: (Long) -> Uni
         val bottomPadding = if (miniShown) navPadding + 80.dp else navPadding
         val sideInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
 
-        Row(Modifier.fillMaxSize()) {
+        GlassScene(glass)
+
+        Row(Modifier.fillMaxSize().recordedFor(glass?.overShell)) {
             if (useRail) {
                 NavigationRail(
-                    containerColor = colors.cardBackground,
+                    containerColor = Color.Transparent,
                     contentColor = colors.onSurface,
                     windowInsets = WindowInsets.statusBars
                         .union(sideInsets.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)),
-                    modifier = Modifier.fillMaxHeight()
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .glassBar(GlassSurface.NAVIGATION, colors.cardBackground)
                 ) {
                     Spacer(Modifier.weight(1f))
                     AppTab.entries.forEach { item ->
@@ -217,69 +237,83 @@ fun LuckyApp(external: ExternalRequest? = null, onExternalHandled: (Long) -> Uni
                     .windowInsetsPadding(sideInsets.only(if (useRail) WindowInsetsSides.End else WindowInsetsSides.Horizontal))
                     .nestedScroll(hideOnScroll)
             ) {
-                CompositionLocalProvider(LocalBottomContentPadding provides bottomPadding) {
-                    AnimatedContent(
-                        targetState = tab,
-                        transitionSpec = { tabTransition() },
-                        label = "tabs"
-                    ) { current ->
-                        stateHolder.SaveableStateProvider(current.name) {
-                            when (current) {
-                                AppTab.LIBRARY -> LibraryScreen(
-                                    route = libraryRoute,
-                                    onRouteChange = { libraryRoute = it },
-                                    onPlay = play,
-                                    onManageFolders = manageFolders
-                                )
-                                AppTab.SEARCH -> SearchScreen(
-                                    onPlay = play,
-                                    onOpenFolder = { id ->
-                                        libraryRoute = LibraryRoute(LibraryCategory.FOLDERS, id)
-                                        tab = AppTab.LIBRARY
-                                    }
-                                )
-                                AppTab.SETTINGS -> SettingsHost(
-                                    page = settingsPage,
-                                    onPageChange = { settingsPageName = it?.name },
-                                    onManageFolders = manageFolders
-                                )
+                CompositionLocalProvider(
+                    LocalBottomContentPadding provides bottomPadding,
+                    LocalGlassDialogHost provides glass?.dialogs
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .glassDialogLayers(glass?.dialogs)
+                            .recordedFor(glass?.overPages)
+                    ) {
+                        AnimatedContent(
+                            targetState = tab,
+                            transitionSpec = { tabTransition() },
+                            label = "tabs"
+                        ) { current ->
+                            stateHolder.SaveableStateProvider(current.name) {
+                                when (current) {
+                                    AppTab.LIBRARY -> LibraryScreen(
+                                        route = libraryRoute,
+                                        onRouteChange = { libraryRoute = it },
+                                        onPlay = play,
+                                        onManageFolders = manageFolders
+                                    )
+                                    AppTab.SEARCH -> SearchScreen(
+                                        onPlay = play,
+                                        onOpenFolder = { id ->
+                                            libraryRoute = LibraryRoute(LibraryCategory.FOLDERS, id)
+                                            tab = AppTab.LIBRARY
+                                        }
+                                    )
+                                    AppTab.SETTINGS -> SettingsHost(
+                                        page = settingsPage,
+                                        onPageChange = { settingsPageName = it?.name },
+                                        onManageFolders = manageFolders
+                                    )
+                                }
                             }
                         }
                     }
                 }
-                StatusBarScrim()
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = miniShown,
-                    enter = slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(200)),
-                    exit = slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(160)),
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(start = 12.dp, end = 12.dp, bottom = (if (navVisible || useRail) navPadding else navInsetBottom) + 8.dp)
-                ) {
-                    MiniPlayerBar(
-                        fallbackTitle = playRequest?.title,
-                        onExpand = { playerMinimized = false },
-                        onClose = {
-                            playerMinimized = false
-                            playRequest = null
-                        }
-                    )
-                }
-                Box(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(navInsetBottom)
-                        .background(colors.background.copy(alpha = 0.92f))
-                )
-                if (!useRail) {
+                CompositionLocalProvider(LocalGlassBackdrops provides glass?.overPages) {
+                    StatusBarScrim()
                     androidx.compose.animation.AnimatedVisibility(
-                        visible = navVisible,
+                        visible = miniShown,
                         enter = slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(200)),
                         exit = slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(160)),
-                        modifier = Modifier.align(Alignment.BottomCenter)
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(start = 12.dp, end = 12.dp, bottom = (if (navVisible || useRail) navPadding else navInsetBottom) + 8.dp)
                     ) {
-                        LuckyNavigationBar(selected = tab, onSelect = selectTab)
+                        MiniPlayerBar(
+                            fallbackTitle = playRequest?.title,
+                            onExpand = { playerMinimized = false },
+                            onClose = {
+                                playerMinimized = false
+                                playRequest = null
+                            }
+                        )
+                    }
+                    if (navInsetBottom > 0.dp) {
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(navInsetBottom)
+                                .glassBar(GlassSurface.NAVIGATION, colors.background.copy(alpha = 0.92f), castShadow = false)
+                        )
+                    }
+                    if (!useRail) {
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = navVisible,
+                            enter = slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(200)),
+                            exit = slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(160)),
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                        ) {
+                            LuckyNavigationBar(selected = tab, onSelect = selectTab)
+                        }
                     }
                 }
             }
@@ -289,7 +323,7 @@ fun LuckyApp(external: ExternalRequest? = null, onExternalHandled: (Long) -> Uni
             FolderPickerSheet(onDismiss = { showFolderPicker = false })
         }
 
-        UpdateFlowHost()
+        CompositionLocalProvider(LocalGlassBackdrops provides glass?.overShell) { UpdateFlowHost() }
 
         val request = playRequest
         if (request != null) {
@@ -330,7 +364,7 @@ private fun SettingsHost(
             transitionSpec = { drillTransition(settingsDepth(targetState) > settingsDepth(initialState)) },
             modifier = Modifier
                 .fillMaxSize()
-                .background(colors.background),
+                .background(pageFill(colors.background)),
             label = "settings"
         ) { current ->
             if (current == null) {
@@ -349,11 +383,12 @@ private fun SettingsHost(
 
 @Composable
 private fun StatusBarScrim() {
-    val colors = LocalLuckyColors.current
+    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    if (top <= 0.dp) return
     Box(
         Modifier
             .fillMaxWidth()
-            .height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding())
-            .background(colors.background)
+            .height(top)
+            .glassBar(GlassSurface.TOP_BARS, LocalLuckyColors.current.background, castShadow = false)
     )
 }

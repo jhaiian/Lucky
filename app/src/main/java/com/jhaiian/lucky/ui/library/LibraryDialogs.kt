@@ -1,7 +1,6 @@
 package com.jhaiian.lucky.ui.library
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -34,7 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -46,6 +44,7 @@ import com.jhaiian.lucky.ui.components.ChoiceRow
 import com.jhaiian.lucky.ui.components.DialogCard
 import com.jhaiian.lucky.ui.components.LuckyDialog
 import com.jhaiian.lucky.ui.components.SegmentedChoice
+import com.jhaiian.lucky.ui.components.dialogSurface
 import com.jhaiian.lucky.ui.theme.LocalLuckyColors
 
 @Composable
@@ -221,9 +220,7 @@ fun LibraryMenuDialog(
             Modifier
                 .padding(horizontal = 32.dp)
                 .widthIn(max = 340.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(colors.cardBackground)
-                .border(1.dp, colors.divider.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
+                .dialogSurface(RoundedCornerShape(20.dp))
                 .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { }
                 .padding(vertical = 8.dp)
         ) {

@@ -26,7 +26,6 @@ import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
@@ -53,9 +52,9 @@ import com.jhaiian.lucky.data.VideoFolder
 import com.jhaiian.lucky.ui.components.ChoiceTiles
 import com.jhaiian.lucky.ui.components.IconTileIcon
 import com.jhaiian.lucky.ui.components.LuckyActionButton
+import com.jhaiian.lucky.ui.components.LuckyBottomSheet
 import com.jhaiian.lucky.ui.components.LuckyCard
 import com.jhaiian.lucky.ui.components.LuckyIconButton
-import com.jhaiian.lucky.ui.components.LuckySheetWindowInsets
 import com.jhaiian.lucky.ui.components.LuckySwitch
 import com.jhaiian.lucky.ui.components.RowDivider
 import com.jhaiian.lucky.ui.components.SectionHeader
@@ -98,13 +97,7 @@ fun FolderPickerSheet(onDismiss: () -> Unit) {
     }
 
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = colors.cardBackground,
-        contentColor = colors.onSurface,
-        contentWindowInsets = { LuckySheetWindowInsets }
-    ) {
+    LuckyBottomSheet(onDismiss = onDismiss, sheetState = sheetState) {
         Column(Modifier.height(rememberSheetMaxHeight())) {
             Row(
                 Modifier.padding(start = 24.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),

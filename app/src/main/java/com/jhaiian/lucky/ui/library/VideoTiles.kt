@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,12 +32,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -53,13 +56,25 @@ import com.jhaiian.lucky.data.VideoItem
 import com.jhaiian.lucky.data.VideoThumbnails
 import com.jhaiian.lucky.data.WatchHistory
 import com.jhaiian.lucky.ui.components.LoadingShimmer
+import com.jhaiian.lucky.ui.glass.GlassStage
+import com.jhaiian.lucky.ui.glass.GlassSurface
+import com.jhaiian.lucky.ui.glass.glassPanel
+import com.jhaiian.lucky.ui.glass.glassStyleFor
 import com.jhaiian.lucky.ui.home.formatDuration
 import com.jhaiian.lucky.ui.theme.LocalLuckyColors
 
 const val THUMB_ASPECT = 16f / 9f
 
 @Composable
-fun VideoThumbnail(uri: String, corner: Dp, modifier: Modifier = Modifier, progress: Float = 0f, fallbackIcon: ImageVector = Icons.Rounded.Movie, iconSize: Dp = 26.dp) {
+fun VideoThumbnail(
+    uri: String,
+    corner: Dp,
+    modifier: Modifier = Modifier,
+    progress: Float = 0f,
+    fallbackIcon: ImageVector = Icons.Rounded.Movie,
+    iconSize: Dp = 26.dp,
+    glassShape: (() -> Shape)? = null
+) {
     val context = LocalContext.current
     val parsed = Uri.parse(uri)
     val state by produceState<Pair<Boolean, ImageBitmap?>>(
@@ -77,7 +92,8 @@ fun VideoThumbnail(uri: String, corner: Dp, modifier: Modifier = Modifier, progr
         modifier = modifier,
         progress = progress,
         fallbackIcon = fallbackIcon,
-        iconSize = iconSize
+        iconSize = iconSize,
+        glassShape = glassShape
     )
 }
 
@@ -90,28 +106,32 @@ internal fun VideoThumbnailFrame(
     modifier: Modifier = Modifier,
     progress: Float = 0f,
     fallbackIcon: ImageVector = Icons.Rounded.Movie,
-    iconSize: Dp = 26.dp
+    iconSize: Dp = 26.dp,
+    glassShape: (() -> Shape)? = null
 ) {
     val colors = LocalLuckyColors.current
+    val fixedShape: () -> Shape = remember(corner) { { RoundedCornerShape(corner) } }
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(corner))
             .background(colors.surfaceVariant),
         contentAlignment = Alignment.Center
     ) {
-        val current = image
-        if (current != null) {
-            Image(current, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        } else if (loading) {
-            LoadingShimmer()
-        } else {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(colors.primary.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(fallbackIcon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(iconSize))
+        GlassPicture(glassShape ?: fixedShape) {
+            val current = image
+            if (current != null) {
+                Image(current, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            } else if (loading) {
+                LoadingShimmer()
+            } else {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(colors.primary.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(fallbackIcon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(iconSize))
+                }
             }
         }
         if (watched) {
@@ -129,6 +149,26 @@ internal fun VideoThumbnailFrame(
         } else if (progress > 0f) {
             ProgressStrip(progress, Modifier.align(Alignment.BottomCenter))
         }
+    }
+}
+
+@Composable
+private fun BoxScope.GlassPicture(shape: () -> Shape, picture: @Composable BoxScope.() -> Unit) {
+    val glass = glassStyleFor(GlassSurface.THUMBNAILS)
+    if (glass == null) {
+        picture()
+        return
+    }
+    val base = LocalLuckyColors.current.surfaceVariant
+    GlassStage(
+        backdrop = {
+            Spacer(Modifier.matchParentSize().background(base))
+            picture()
+        },
+        modifier = Modifier.matchParentSize(),
+        needsBlur = false
+    ) {
+        Spacer(Modifier.matchParentSize().glassPanel(glass, shape, Color.Transparent, castShadow = false))
     }
 }
 

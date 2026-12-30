@@ -12,7 +12,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -94,8 +93,10 @@ import com.jhaiian.lucky.ui.components.DialogButtonRole
 import com.jhaiian.lucky.ui.components.DialogCard
 import com.jhaiian.lucky.ui.components.LuckyDialog
 import com.jhaiian.lucky.ui.components.LuckyTextButton
+import com.jhaiian.lucky.ui.components.dialogSurface
 import com.jhaiian.lucky.ui.components.rememberHaptics
 import com.jhaiian.lucky.ui.findActivity
+import com.jhaiian.lucky.ui.glass.insideGlass
 import com.jhaiian.lucky.ui.home.codecDisplayName
 import com.jhaiian.lucky.ui.home.formatBitRate
 import com.jhaiian.lucky.ui.home.formatDuration
@@ -405,13 +406,10 @@ internal fun VideoActionMenuCard(
     content: @Composable () -> Unit
 ) {
     val colors = LocalLuckyColors.current
-    val shape = RoundedCornerShape(28.dp)
     Column(
         modifier
             .widthIn(max = 360.dp)
-            .clip(shape)
-            .background(colors.cardBackground)
-            .border(1.dp, colors.divider.copy(alpha = 0.6f), shape)
+            .dialogSurface(RoundedCornerShape(28.dp))
             .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { }
             .verticalScroll(rememberScrollState())
             .padding(vertical = 8.dp)
@@ -511,7 +509,7 @@ private fun RenameDialog(visible: Boolean, item: VideoItem?, onDismiss: () -> Un
                         .padding(start = 18.dp, end = 18.dp, top = 16.dp)
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(colors.surfaceVariant)
+                        .background(insideGlass(colors.surfaceVariant))
                         .padding(horizontal = 14.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {

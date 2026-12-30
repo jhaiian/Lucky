@@ -115,6 +115,10 @@ import com.jhaiian.lucky.ui.components.VerticalScrollbar
 import com.jhaiian.lucky.ui.components.drillTransition
 import com.jhaiian.lucky.ui.components.indexLetter
 import com.jhaiian.lucky.ui.components.rememberHaptics
+import com.jhaiian.lucky.ui.glass.GlassContents
+import com.jhaiian.lucky.ui.glass.GlassSurface
+import com.jhaiian.lucky.ui.glass.luckySurface
+import com.jhaiian.lucky.ui.glass.pageFill
 import com.jhaiian.lucky.ui.home.formatDuration
 import com.jhaiian.lucky.ui.home.formatSize
 import com.jhaiian.lucky.ui.theme.LocalLuckyColors
@@ -236,7 +240,7 @@ fun LibraryScreen(
     Box(
         modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(pageFill(colors.background))
     ) {
         AnimatedContent(
             targetState = route,
@@ -639,10 +643,9 @@ internal fun HomeSection(title: String, content: @Composable () -> Unit) {
             Modifier
                 .padding(horizontal = 16.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(colors.cardBackground)
+                .luckySurface(GlassSurface.LIST_CARDS, RoundedCornerShape(20.dp), colors.cardBackground)
         ) {
-            content()
+            GlassContents(GlassSurface.LIST_CARDS, content)
         }
     }
 }

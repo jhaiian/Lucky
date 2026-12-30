@@ -77,6 +77,8 @@ import com.jhaiian.lucky.ui.components.SectionHeader
 import com.jhaiian.lucky.ui.components.SettingsSection
 import com.jhaiian.lucky.ui.components.SettingsSwitchRow
 import com.jhaiian.lucky.ui.components.luckyChoice
+import com.jhaiian.lucky.ui.glass.LocalGlassStyle
+import com.jhaiian.lucky.ui.glass.LocalInsideGlass
 import com.jhaiian.lucky.ui.home.formatDuration
 import com.jhaiian.lucky.ui.library.ActionRow
 import com.jhaiian.lucky.ui.library.CarouselCard
@@ -165,11 +167,13 @@ internal fun ThemePreviewPage(themeName: String, palette: CustomPalette, isLight
             }
             Spacer(Modifier.height(8.dp))
             ProvideLuckyColors(previewColors) {
-                if (screen == PreviewScreen.PLAYER) {
-                    PlayerPreview()
-                } else {
-                    PhoneFrame(previewColors, statusLight = palette.color(ThemeSlot.STATUS_BAR).luminance() > 0.5f) {
-                        ScreenPreview(screen, themeName)
+                CompositionLocalProvider(LocalGlassStyle provides null, LocalInsideGlass provides false) {
+                    if (screen == PreviewScreen.PLAYER) {
+                        PlayerPreview()
+                    } else {
+                        PhoneFrame(previewColors, statusLight = palette.color(ThemeSlot.STATUS_BAR).luminance() > 0.5f) {
+                            ScreenPreview(screen, themeName)
+                        }
                     }
                 }
             }

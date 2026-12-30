@@ -16,11 +16,14 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.jhaiian.lucky.R
+import com.jhaiian.lucky.ui.glass.GlassSurface
+import com.jhaiian.lucky.ui.glass.glassBar
 import com.jhaiian.lucky.ui.theme.LocalLuckyColors
 
 internal enum class AppTab(val labelRes: Int, val icon: ImageVector, val selectedIcon: ImageVector) {
@@ -38,8 +41,8 @@ internal fun LuckyNavigationBar(
 ) {
     val colors = LocalLuckyColors.current
     NavigationBar(
-        modifier = modifier,
-        containerColor = colors.cardBackground,
+        modifier = modifier.glassBar(GlassSurface.NAVIGATION, colors.cardBackground),
+        containerColor = Color.Transparent,
         contentColor = colors.onSurface,
         tonalElevation = 0.dp,
         windowInsets = windowInsets
