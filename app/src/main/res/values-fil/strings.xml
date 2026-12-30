@@ -603,6 +603,13 @@
     <string name="player_sleep_remaining">Hihinto sa loob ng %1$s</string>
     <string name="player_sleep_stopped">Na-pause ng sleep timer ang playback</string>
     <string name="player_subtitle_delay">Delay</string>
+    <string name="player_subtitle_sync">Awtomatikong i-sync</string>
+    <string name="player_subtitle_sync_summary">Pinapakinggan ang audio para itapat ang subtitle sa mga nagsasalita</string>
+    <string name="player_subtitle_sync_listening">Pinapakinggan ang audio…</string>
+    <string name="player_subtitle_synced">Nakatapat na ang subtitle sa audio</string>
+    <string name="player_subtitle_sync_undo">I-undo</string>
+    <string name="player_subtitle_sync_failed">Hindi maitugma ang subtitle</string>
+    <string name="player_subtitle_sync_unclear">Hindi maitugma ang subtitle sa audio. Subukan ang ibang file o ikaw na ang mag-adjust ng delay.</string>
     <string name="player_subtitle_size">Laki</string>
     <string name="player_timeout_never">Laging ipakita</string>
     <string name="player_unlock">I-tap para i-unlock</string>

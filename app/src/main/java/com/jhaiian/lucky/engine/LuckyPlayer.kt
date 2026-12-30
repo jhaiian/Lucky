@@ -733,6 +733,8 @@ class LuckyPlayer private constructor(handle: Long, private val sink: AudioSink,
         return id.takeIf { it >= 0 }
     }
 
+    fun subtitleLines(id: Int): IntArray? = withHandle<IntArray?>(null) { LuckyEngine.subtitleLines(it, id) }
+
     fun renderSubtitles(timeMs: Long, width: Int, height: Int, scale: Float, lift: Float, force: Boolean): SubtitleFrame {
         if (isReleased) return SubtitleFrame.Empty
         val data = withHandle<IntArray?>(null) { LuckyEngine.renderSubtitles(it, timeMs, width, height, scale, lift, force) }

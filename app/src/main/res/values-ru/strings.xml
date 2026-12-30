@@ -621,6 +621,13 @@
     <string name="player_sleep_remaining">Остановится через %1$s</string>
     <string name="player_sleep_stopped">Таймер сна приостановил воспроизведение</string>
     <string name="player_subtitle_delay">Задержка</string>
+    <string name="player_subtitle_sync">Синхронизировать автоматически</string>
+    <string name="player_subtitle_sync_summary">Слушает звук и подгоняет субтитры под речь</string>
+    <string name="player_subtitle_sync_listening">Анализируем звук…</string>
+    <string name="player_subtitle_synced">Субтитры подогнаны под звук</string>
+    <string name="player_subtitle_sync_undo">Отменить</string>
+    <string name="player_subtitle_sync_failed">Не удалось подогнать субтитры</string>
+    <string name="player_subtitle_sync_unclear">Не удалось подогнать субтитры под звук. Попробуйте другой файл или настройте задержку вручную.</string>
     <string name="player_subtitle_size">Размер</string>
     <string name="player_timeout_never">Всегда показывать</string>
     <string name="player_unlock">Нажмите, чтобы разблокировать</string>

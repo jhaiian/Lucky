@@ -603,6 +603,13 @@
     <string name="player_sleep_remaining">%1$s में रुकेगा</string>
     <string name="player_sleep_stopped">स्लीप टाइमर ने प्लेबैक रोक दिया</string>
     <string name="player_subtitle_delay">देरी</string>
+    <string name="player_subtitle_sync">अपने आप सिंक करें</string>
+    <string name="player_subtitle_sync_summary">ऑडियो सुनकर सबटाइटल को आवाज़ों से मिलाता है</string>
+    <string name="player_subtitle_sync_listening">ऑडियो सुना जा रहा है…</string>
+    <string name="player_subtitle_synced">सबटाइटल ऑडियो से मिला दिए गए</string>
+    <string name="player_subtitle_sync_undo">पहले जैसा करें</string>
+    <string name="player_subtitle_sync_failed">सबटाइटल का मिलान नहीं हो पाया</string>
+    <string name="player_subtitle_sync_unclear">सबटाइटल का ऑडियो से मिलान नहीं हो पाया। कोई दूसरी फ़ाइल आज़माएँ या देरी खुद सेट करें।</string>
     <string name="player_subtitle_size">साइज़</string>
     <string name="player_timeout_never">हमेशा दिखाएं</string>
     <string name="player_unlock">अनलॉक करने के लिए टैप करें</string>

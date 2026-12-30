@@ -1,10 +1,8 @@
 use std::collections::VecDeque;
-use std::f32::consts::PI;
 use std::os::fd::OwnedFd;
 
-use lucky_ffmpeg::{ChannelLayout, DecodeStatus, Decoder, Frame, Input, Packet, Resampler, sys};
-
-use crate::audio::rescale_us;
+use crate::audio_reader::AudioReader;
+use crate::spectrum::{Spectrum, band_edges};
 
 const SAMPLE_RATE: i32 = 5_512;
 const WINDOW: usize = 2_048;
@@ -16,7 +14,6 @@ const HIGH_HZ: f32 = 2_000.0;
 const QUIET_POWER: f32 = 1e-6;
 const ENERGY_FLOOR: f32 = 1e-6;
 const QUIET: u32 = 0;
-const MAX_READ_BYTES: u64 = 1024 * 1024 * 1024;
 
 const BLOCK: usize = 8;
 const QUIET_ERRORS: u32 = 16;
@@ -28,92 +25,37 @@ const MAX_RUN_MS: i64 = 150_000;
 
 type Bands = [f32; BANDS];
 
-struct Spectrum {
-    window: Vec<f32>,
-    cosines: Vec<f32>,
-    sines: Vec<f32>,
-    order: Vec<usize>,
-    edges: [usize; BANDS + 1],
-    real: Vec<f32>,
-    imaginary: Vec<f32>,
-}
-
-impl Spectrum {
-    fn new() -> Self {
-        let turn = 2.0 * PI / WINDOW as f32;
-        let shift = usize::BITS - WINDOW.trailing_zeros();
-        Self {
-            window: (0..WINDOW).map(|i| 0.5 - 0.5 * (turn * i as f32).cos()).collect(),
-            cosines: (0..WINDOW / 2).map(|i| (turn * i as f32).cos()).collect(),
-            sines: (0..WINDOW / 2).map(|i| -(turn * i as f32).sin()).collect(),
-            order: (0..WINDOW).map(|i| i.reverse_bits() >> shift).collect(),
-            edges: std::array::from_fn(|edge| {
-                let hz = LOW_HZ * (HIGH_HZ / LOW_HZ).powf(edge as f32 / BANDS as f32);
-                (hz * WINDOW as f32 / SAMPLE_RATE as f32).round() as usize
-            }),
-            real: vec![0.0; WINDOW],
-            imaginary: vec![0.0; WINDOW],
-        }
-    }
-
-    fn bands(&mut self, samples: &[f32]) -> Option<Bands> {
-        let power = samples.iter().map(|sample| sample * sample).sum::<f32>() / WINDOW as f32;
-        if power < QUIET_POWER {
-            return None;
-        }
-        for (slot, &source) in self.order.iter().enumerate() {
-            self.real[slot] = samples[source] * self.window[source];
-        }
-        self.imaginary.fill(0.0);
-        self.transform();
-        Some(std::array::from_fn(|band| {
-            let energy: f32 =
-                (self.edges[band]..self.edges[band + 1]).map(|bin| self.real[bin].powi(2) + self.imaginary[bin].powi(2)).sum();
-            (energy + ENERGY_FLOOR).ln()
-        }))
-    }
-
-    fn transform(&mut self) {
-        let mut half = 1;
-        while half < WINDOW {
-            let stride = WINDOW / (half * 2);
-            for start in (0..WINDOW).step_by(half * 2) {
-                for offset in 0..half {
-                    let (cosine, sine) = (self.cosines[offset * stride], self.sines[offset * stride]);
-                    let (upper, lower) = (start + offset, start + offset + half);
-                    let real = self.real[lower] * cosine - self.imaginary[lower] * sine;
-                    let imaginary = self.real[lower] * sine + self.imaginary[lower] * cosine;
-                    self.real[lower] = self.real[upper] - real;
-                    self.imaginary[lower] = self.imaginary[upper] - imaginary;
-                    self.real[upper] += real;
-                    self.imaginary[upper] += imaginary;
-                }
-            }
-            half *= 2;
-        }
-    }
-}
-
 struct Hasher {
     spectrum: Spectrum,
+    edges: [usize; BANDS + 1],
     samples: Vec<f32>,
     recent: VecDeque<Option<Bands>>,
 }
 
 impl Hasher {
     fn new() -> Self {
-        Self { spectrum: Spectrum::new(), samples: Vec::new(), recent: VecDeque::new() }
+        Self {
+            spectrum: Spectrum::new(WINDOW),
+            edges: band_edges(LOW_HZ, HIGH_HZ, WINDOW, SAMPLE_RATE),
+            samples: Vec::new(),
+            recent: VecDeque::new(),
+        }
     }
 
-    fn reset(&mut self) {
-        self.samples.clear();
-        self.recent.clear();
+    fn bands(&mut self, start: usize) -> Option<Bands> {
+        let samples = &self.samples[start..start + WINDOW];
+        let power = samples.iter().map(|sample| sample * sample).sum::<f32>() / WINDOW as f32;
+        if power < QUIET_POWER {
+            return None;
+        }
+        self.spectrum.load(samples);
+        Some(std::array::from_fn(|band| (self.spectrum.energy(self.edges[band]..self.edges[band + 1]) + ENERGY_FLOOR).ln()))
     }
 
     fn drain(&mut self, hashes: &mut Vec<u32>) {
         let mut start = 0;
         while start + WINDOW <= self.samples.len() {
-            let later = self.spectrum.bands(&self.samples[start..start + WINDOW]);
+            let later = self.bands(start);
             start += HOP;
             self.recent.push_back(later);
             if self.recent.len() > SPAN {
@@ -138,59 +80,18 @@ fn hash(earlier: Option<Bands>, later: Option<Bands>) -> u32 {
 }
 
 pub struct Fingerprinter {
-    input: Input,
-    decoder: Decoder,
-    resampler: Resampler,
+    reader: AudioReader,
     hasher: Hasher,
-    packet: Packet,
-    audio: usize,
-    seek_streams: Vec<usize>,
-    time_base: sys::AVRational,
 }
 
 impl Fingerprinter {
     pub fn open(fd: OwnedFd) -> Result<Self, String> {
-        let input = Input::open_fd(fd).map_err(|error| error.to_string())?;
-        if !input.seekable() {
-            return Err("the media cannot be seeked".into());
-        }
-        let audio = input.best_stream(sys::AVMediaType::AVMEDIA_TYPE_AUDIO).ok_or_else(|| "no audio stream".to_string())?;
-        let stream = input.stream(audio).ok_or_else(|| "no audio stream".to_string())?;
-        let time_base = unsafe { (*stream).time_base };
-        let decoder = Decoder::open(stream, 1).map_err(|error| error.to_string())?;
-        let packet = Packet::new().map_err(|error| error.to_string())?;
-        let mut seek_streams = vec![audio];
-        seek_streams.extend(input.best_stream(sys::AVMediaType::AVMEDIA_TYPE_VIDEO));
-        Ok(Self {
-            input,
-            decoder,
-            resampler: Resampler::new(SAMPLE_RATE, ChannelLayout::MONO),
-            hasher: Hasher::new(),
-            packet,
-            audio,
-            seek_streams,
-            time_base,
-        })
+        Ok(Self { reader: AudioReader::open(fd, None, SAMPLE_RATE)?, hasher: Hasher::new() })
     }
 
     pub fn seek(&mut self, position_ms: i64) -> Option<i64> {
-        self.input.set_read_budget(Some(MAX_READ_BYTES));
-        self.input.keep_only_streams(&self.seek_streams);
-        let moved = self.input.seek(position_ms.max(0).saturating_mul(1000)).is_ok();
-        if !moved && position_ms > 0 {
-            return None;
-        }
-        self.input.keep_only_streams(&[self.audio]);
-        self.decoder.flush();
-        self.resampler.reset();
-        self.hasher.reset();
-        let first = self.next_frame()?;
-        let started_ms = match first.timestamp() {
-            Some(timestamp) => (rescale_us(timestamp, self.time_base) - self.input.start_time_us()) / 1000,
-            None => position_ms,
-        };
-        self.append(&first);
-        Some(started_ms.max(0))
+        self.hasher.recent.clear();
+        self.reader.seek(position_ms, &mut self.hasher.samples)
     }
 
     pub fn read(&mut self, duration_ms: i64) -> Vec<u32> {
@@ -198,43 +99,13 @@ impl Fingerprinter {
         let mut taken = 0;
         let mut hashes = Vec::new();
         while taken < wanted {
-            let Some(frame) = self.next_frame() else {
+            let Some(count) = self.reader.read(&mut self.hasher.samples) else {
                 break;
             };
-            taken += self.append(&frame);
+            taken += count;
             self.hasher.drain(&mut hashes);
         }
         hashes
-    }
-
-    fn append(&mut self, frame: &Frame) -> usize {
-        match self.resampler.convert(frame, &mut self.hasher.samples) {
-            Ok(count) => count,
-            Err(error) => {
-                log::debug!("skipped audio while fingerprinting: {error}");
-                0
-            }
-        }
-    }
-
-    fn next_frame(&mut self) -> Option<Frame> {
-        loop {
-            match self.decoder.receive() {
-                Ok(DecodeStatus::Frame(frame)) => return Some(frame),
-                Ok(DecodeStatus::Finished) => return None,
-                Ok(DecodeStatus::NeedsInput) => {}
-                Err(error) => log::debug!("skipped audio while fingerprinting: {error}"),
-            }
-            loop {
-                self.input.read(&mut self.packet).ok()?;
-                if self.packet.stream_index() as usize == self.audio {
-                    break;
-                }
-            }
-            if let Err(error) = self.decoder.send(Some(&self.packet)) {
-                log::debug!("skipped audio while fingerprinting: {error}");
-            }
-        }
     }
 }
 
@@ -360,15 +231,5 @@ mod tests {
     fn two_copies_of_one_episode_are_not_an_intro() {
         let whole = noise(5, 6_000);
         assert_eq!(shared_run(&whole, &whole), None);
-    }
-
-    #[test]
-    fn a_steady_tone_lands_in_its_own_band() {
-        let mut spectrum = Spectrum::new();
-        let tone: Vec<f32> = (0..WINDOW).map(|i| (2.0 * PI * 1_000.0 * i as f32 / SAMPLE_RATE as f32).sin() * 0.5).collect();
-        let bands = spectrum.bands(&tone).expect("the tone is loud enough");
-        let loudest = (0..BANDS).max_by(|a, b| bands[*a].total_cmp(&bands[*b])).unwrap_or_default();
-        let bin = (1_000.0 * WINDOW as f32 / SAMPLE_RATE as f32).round() as usize;
-        assert!((spectrum.edges[loudest]..spectrum.edges[loudest + 1]).contains(&bin));
     }
 }

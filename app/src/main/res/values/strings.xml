@@ -653,6 +653,13 @@
     <string name="player_sleep_remaining">Stops in %1$s</string>
     <string name="player_sleep_stopped">Sleep timer paused playback</string>
     <string name="player_subtitle_delay">Delay</string>
+    <string name="player_subtitle_sync">Sync automatically</string>
+    <string name="player_subtitle_sync_summary">Listens to the audio and lines up the subtitles with the voices</string>
+    <string name="player_subtitle_sync_listening">Listening to the audio…</string>
+    <string name="player_subtitle_synced">Subtitles lined up with the audio</string>
+    <string name="player_subtitle_sync_undo">Undo</string>
+    <string name="player_subtitle_sync_failed">Couldn’t match the subtitles</string>
+    <string name="player_subtitle_sync_unclear">Couldn’t match the subtitles to the audio. Try another file or set the delay yourself.</string>
     <string name="player_subtitle_size">Size</string>
     <string name="player_timeout_never">Keep them visible</string>
     <string name="player_unlock">Tap to unlock</string>

@@ -612,6 +612,13 @@
     <string name="player_sleep_remaining">Se detiene en %1$s</string>
     <string name="player_sleep_stopped">El temporizador pausó la reproducción</string>
     <string name="player_subtitle_delay">Retraso</string>
+    <string name="player_subtitle_sync">Sincronizar automáticamente</string>
+    <string name="player_subtitle_sync_summary">Escucha el audio y ajusta los subtítulos a las voces</string>
+    <string name="player_subtitle_sync_listening">Escuchando el audio…</string>
+    <string name="player_subtitle_synced">Subtítulos ajustados al audio</string>
+    <string name="player_subtitle_sync_undo">Deshacer</string>
+    <string name="player_subtitle_sync_failed">No se pudieron ajustar los subtítulos</string>
+    <string name="player_subtitle_sync_unclear">No se pudieron ajustar los subtítulos al audio. Prueba con otro archivo o cambia el retraso a mano.</string>
     <string name="player_subtitle_size">Tamaño</string>
     <string name="player_timeout_never">Mantenerlos visibles</string>
     <string name="player_unlock">Toca para desbloquear</string>

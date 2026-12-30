@@ -595,6 +595,13 @@
     <string name="player_sleep_remaining">%1$s 后停止</string>
     <string name="player_sleep_stopped">睡眠定时已暂停播放</string>
     <string name="player_subtitle_delay">延迟</string>
+    <string name="player_subtitle_sync">自动同步</string>
+    <string name="player_subtitle_sync_summary">分析声音，让字幕与对白对齐</string>
+    <string name="player_subtitle_sync_listening">正在分析声音…</string>
+    <string name="player_subtitle_synced">字幕已与声音对齐</string>
+    <string name="player_subtitle_sync_undo">撤销</string>
+    <string name="player_subtitle_sync_failed">无法对齐字幕</string>
+    <string name="player_subtitle_sync_unclear">无法将字幕与声音对齐。请换一个字幕文件，或手动调整延迟。</string>
     <string name="player_subtitle_size">大小</string>
     <string name="player_timeout_never">保持显示</string>
     <string name="player_unlock">轻触解锁</string>

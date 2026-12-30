@@ -82,6 +82,7 @@ import com.jhaiian.lucky.data.EpisodeSegments
 import com.jhaiian.lucky.data.FileChange
 import com.jhaiian.lucky.data.LibraryStore
 import com.jhaiian.lucky.data.LuckyPrefs
+import com.jhaiian.lucky.data.SubtitleTimings
 import com.jhaiian.lucky.data.VideoFiles
 import com.jhaiian.lucky.data.VideoItem
 import com.jhaiian.lucky.data.VideoViewMemory
@@ -172,6 +173,7 @@ private fun applyChange(context: Context, change: VideoChange, newUri: String) {
             WatchHistory.remove(context, item.uri)
             VideoViewMemory.remove(context, item.uri)
             EpisodeSegments.remove(context, item.uri)
+            SubtitleTimings.remove(context, item.uri)
         }
         is VideoChange.Rename -> {
             val title = VideoFiles.baseNameOf(change.newName)
@@ -184,6 +186,7 @@ private fun applyChange(context: Context, change: VideoChange, newUri: String) {
             WatchHistory.rename(context, item.uri, newUri, title)
             VideoViewMemory.rename(context, item.uri, newUri)
             EpisodeSegments.rename(context, item.uri, newUri)
+            SubtitleTimings.rename(context, item.uri, newUri)
         }
     }
 }

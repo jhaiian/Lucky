@@ -1,10 +1,12 @@
 use std::os::fd::OwnedFd;
 
-use lucky_ffmpeg::{CodecParameters, DecodedSubtitle, Input, Packet, SubtitleDecoder, c_str, sys};
+use lucky_ffmpeg::{CodecParameters, DecodedSubtitle, Input, Packet, SubtitleContent, SubtitleDecoder, c_str, sys};
 
+use crate::speech::Line;
 use crate::status::TrackEntry;
 
 pub const EXTERNAL_BASE: usize = 10_000;
+const LONGEST_LINE_US: i64 = 10_000_000;
 
 pub struct AssEvent {
     pub data: Vec<u8>,
@@ -18,6 +20,45 @@ pub struct ExternalSubtitle {
     pub ass_events: Vec<AssEvent>,
     pub cues: Vec<DecodedSubtitle>,
     pub text: bool,
+}
+
+impl ExternalSubtitle {
+    pub fn spoken_lines(&self) -> Vec<Line> {
+        self.cues
+            .iter()
+            .enumerate()
+            .filter(|(_, cue)| match &cue.content {
+                SubtitleContent::Text(text) => is_spoken(text),
+                SubtitleContent::Bitmaps { .. } => true,
+                SubtitleContent::Clear => false,
+            })
+            .map(|(index, cue)| {
+                let longest = cue.start_us + LONGEST_LINE_US;
+                let end_us = cue.end_us.or_else(|| self.cues.get(index + 1).map(|next| next.start_us)).unwrap_or(longest).min(longest);
+                (cue.start_us / 1000, end_us / 1000)
+            })
+            .filter(|(start_ms, end_ms)| end_ms > start_ms)
+            .collect()
+    }
+}
+
+fn is_spoken(text: &str) -> bool {
+    if ["\\pos(", "\\move(", "\\p1"].iter().any(|drawn| text.contains(drawn)) {
+        return false;
+    }
+    let mut tagged = false;
+    let visible: String = text
+        .replace("\\N", " ")
+        .chars()
+        .filter(|&letter| {
+            let shown = !tagged && letter != '{';
+            tagged = letter == '{' || (tagged && letter != '}');
+            shown
+        })
+        .collect();
+    let line = visible.trim();
+    let described = (line.starts_with('[') && line.ends_with(']')) || (line.starts_with('(') && line.ends_with(')'));
+    !line.is_empty() && !described && !line.starts_with(['♪', '♫', '#'])
 }
 
 fn to_ms(value: i64, time_base: sys::AVRational) -> i64 {
@@ -110,7 +151,17 @@ pub fn load(fd: OwnedFd, name: &str) -> Result<ExternalSubtitle, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::language_from_name;
+    use super::{is_spoken, language_from_name};
+
+    #[test]
+    fn only_spoken_lines_count() {
+        assert!(is_spoken("{\\i1}Where are you?{\\i0}"));
+        assert!(is_spoken("[door opens]\\NWho is there?"));
+        assert!(!is_spoken("[door opens]"));
+        assert!(!is_spoken("♪ la la la ♪"));
+        assert!(!is_spoken("{\\pos(320,40)}Bakery"));
+        assert!(!is_spoken("{\\an8}"));
+    }
 
     #[test]
     fn reads_language_from_file_name() {

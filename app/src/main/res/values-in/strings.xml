@@ -594,6 +594,13 @@
     <string name="player_sleep_remaining">Berhenti dalam %1$s</string>
     <string name="player_sleep_stopped">Timer tidur menjeda pemutaran</string>
     <string name="player_subtitle_delay">Tunda</string>
+    <string name="player_subtitle_sync">Sinkronkan otomatis</string>
+    <string name="player_subtitle_sync_summary">Mendengarkan audio lalu menyesuaikan subtitel dengan suara percakapan</string>
+    <string name="player_subtitle_sync_listening">Mendengarkan audio…</string>
+    <string name="player_subtitle_synced">Subtitel sudah pas dengan audio</string>
+    <string name="player_subtitle_sync_undo">Urungkan</string>
+    <string name="player_subtitle_sync_failed">Subtitel tidak bisa dicocokkan</string>
+    <string name="player_subtitle_sync_unclear">Subtitel tidak bisa dicocokkan dengan audio. Coba file lain atau atur sendiri waktu tundanya.</string>
     <string name="player_subtitle_size">Ukuran</string>
     <string name="player_timeout_never">Tetap tampilkan</string>
     <string name="player_unlock">Ketuk untuk membuka kunci</string>

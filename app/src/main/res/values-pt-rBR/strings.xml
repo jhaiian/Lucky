@@ -612,6 +612,13 @@
     <string name="player_sleep_remaining">Para em %1$s</string>
     <string name="player_sleep_stopped">O timer pausou a reprodução</string>
     <string name="player_subtitle_delay">Atraso</string>
+    <string name="player_subtitle_sync">Sincronizar automaticamente</string>
+    <string name="player_subtitle_sync_summary">Ouve o áudio e ajusta a legenda às vozes</string>
+    <string name="player_subtitle_sync_listening">Ouvindo o áudio…</string>
+    <string name="player_subtitle_synced">Legenda ajustada ao áudio</string>
+    <string name="player_subtitle_sync_undo">Desfazer</string>
+    <string name="player_subtitle_sync_failed">Não foi possível ajustar a legenda</string>
+    <string name="player_subtitle_sync_unclear">Não foi possível ajustar a legenda ao áudio. Tente outro arquivo ou defina o atraso manualmente.</string>
     <string name="player_subtitle_size">Tamanho</string>
     <string name="player_timeout_never">Mantê-los visíveis</string>
     <string name="player_unlock">Toque para desbloquear</string>

@@ -230,6 +230,7 @@ private class PlayerSessionState(
     val trackMemory = TrackMemory()
     val viewMemory = ViewMemory()
     val externalSubtitles = mutableMapOf<Int, SavedExternal>()
+    val subtitleSync = SubtitleSync(context.applicationContext, uriKey, historyEnabled)
     val cues = mutableStateListOf<SubtitleCue>()
     private val resumeFrom = startPositionMs?.takeIf { it > 0L }
         ?: if (LuckyPrefs.resumePlayback(context)) WatchHistory.get(context, uriKey)?.takeIf { it.resumable }?.positionMs else null
@@ -828,7 +829,7 @@ private fun PlayerSessionState.PlayerSession(
         }
     }
 
-    LaunchedEffect(player) {
+    LaunchedEffect(player, subtitleSync.timing != null) {
         cues.clear()
         val active = player ?: return@LaunchedEffect
         var generation = -1L
@@ -855,7 +856,8 @@ private fun PlayerSessionState.PlayerSession(
                     }
                     revision = batch.revision
                 }
-                val horizon = status.positionMs - 10_000L - abs(ui.subtitleDelayMs)
+                val subtitleTime = subtitleSync.subtitleTime(status.positionMs, ui.subtitleDelayMs)
+                val horizon = minOf(status.positionMs, subtitleTime) - 10_000L - abs(ui.subtitleDelayMs)
                 cues.removeAll { (it.endMs ?: Long.MAX_VALUE) < horizon }
             }
             delay(200L)
@@ -1908,7 +1910,8 @@ private fun PlayerSessionState.PlayerSession(
             SubtitleOverlay(
                 cues = cues,
                 position = {
-                    extrapolatedPosition(anchorPosition, anchorUptime, status.state == PlaybackState.PLAYING, effectiveSpeed) - ui.subtitleDelayMs
+                    val now = extrapolatedPosition(anchorPosition, anchorUptime, status.state == PlaybackState.PLAYING, effectiveSpeed)
+                    subtitleSync.subtitleTime(now, ui.subtitleDelayMs)
                 },
                 placement = placement,
                 videoWidth = status.videoWidth,
@@ -2470,6 +2473,38 @@ private fun AudioArtwork(title: String?, audioOnly: Boolean, inPip: Boolean, mod
 }
 
 @Composable
+private fun PlayerSessionState.subtitleSyncControls(): SubtitleSyncControls? {
+    val scope = rememberCoroutineScope()
+    val subtitle = status.externalSubtitleName
+    LaunchedEffect(subtitle) { subtitleSync.select(subtitle) }
+    val syncedText = stringResource(R.string.player_subtitle_synced)
+    val failedText = stringResource(R.string.player_subtitle_sync_failed)
+    if (isStream || subtitle == null || status.durationMs == null || status.audioTracks.isEmpty()) return null
+    return SubtitleSyncControls(
+        progress = subtitleSync.progress,
+        synced = subtitleSync.timing != null,
+        unclear = subtitleSync.unclear,
+        onStart = {
+            player?.let { active ->
+                subtitleSync.start(scope, active, status) { found ->
+                    if (!showSubtitles) {
+                        flash(
+                            if (found) {
+                                GestureHint.Message(syncedText, Icons.Rounded.ClosedCaption)
+                            } else {
+                                GestureHint.Message(failedText, Icons.Rounded.ClosedCaptionDisabled)
+                            }
+                        )
+                    }
+                }
+            }
+        },
+        onCancel = subtitleSync::cancel,
+        onUndo = subtitleSync::undo
+    )
+}
+
+@Composable
 private fun PlayerSessionState.SessionSheets(
     config: PlayerConfig,
     inPip: Boolean,
@@ -2487,6 +2522,7 @@ private fun PlayerSessionState.SessionSheets(
 ) {
     val quickScrollState = rememberScrollState()
     var quickTab by rememberSaveable { mutableStateOf(QuickTab.PLAYBACK) }
+    val syncControls = subtitleSyncControls()
     if (showSubtitles && player != null && !inPip) {
         SubtitlesSheet(
             tracks = status.subtitleTracks,
@@ -2497,10 +2533,17 @@ private fun PlayerSessionState.SessionSheets(
             },
             onAddFile = if (status.hasVideo) onAddSubtitle else null,
             controls = SubtitleControls(
-                delayMs = ui.subtitleDelayMs,
+                delayMs = subtitleSync.timing?.offsetMs ?: ui.subtitleDelayMs,
                 scale = ui.subtitleScale,
                 look = config.subtitles,
-                onDelay = { ui.subtitleDelayMs = it.coerceIn(-60_000L, 60_000L) },
+                sync = syncControls,
+                onDelay = {
+                    if (subtitleSync.timing != null) {
+                        subtitleSync.adjust(it)
+                    } else {
+                        ui.subtitleDelayMs = it.coerceIn(-60_000L, 60_000L)
+                    }
+                },
                 onScale = { ui.subtitleScale = it },
                 onLook = profiles::saveSubtitleLook
             ),
