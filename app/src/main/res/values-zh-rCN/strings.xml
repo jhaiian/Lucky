@@ -132,6 +132,7 @@
     <string name="player_skip_recap">跳过前情提要</string>
     <string name="player_skip_credits">跳过片尾</string>
     <string name="player_skip_next_video">下一个视频</string>
+    <string name="player_intro_skipped">已跳过片头</string>
     <string name="player_resumed_from">已从 %1$s 继续播放</string>
     <string name="player_start_over">从头播放</string>
     <string name="player_open_failed">无法开始播放此视频。</string>
@@ -605,6 +606,11 @@
     <string name="settings_player_auto_pip_summary">返回主屏幕时，继续在小窗中观看</string>
     <string name="settings_player_autoplay_next">播放下一个视频</string>
     <string name="settings_player_autoplay_next_summary">视频播放结束后，自动播放列表中的下一个</string>
+    <string name="settings_player_skip">片头和片尾</string>
+    <string name="settings_player_find_intros">识别片头和片尾</string>
+    <string name="settings_player_find_intros_summary">比较同一部剧各集的声音，方便您跳过重复的部分。全程在您的设备上完成。</string>
+    <string name="settings_player_auto_skip_intros">自动跳过片头</string>
+    <string name="settings_player_auto_skip_intros_summary">片头一开始就直接跳过</string>
     <string name="settings_player_behavior">行为</string>
     <string name="settings_player_controls">控件</string>
     <string name="settings_player_controls_size">按钮大小</string>
@@ -1381,5 +1387,6 @@
         <item>图标, 应用图标, 标志, 主屏幕, 快捷方式, 启动器, 外观</item>
         <item>支持, 捐赠, 捐款, 赞助, 打赏, 咖啡, 请我喝咖啡, 贡献</item>
         <item>玻璃, 液态, 磨砂, 毛玻璃, 模糊, 半透明, 透明</item>
+        <item>片头, 片头曲, 片尾, 片尾曲, 开场, 剧集, 连续剧, 追剧</item>
     </string-array>
 </resources>

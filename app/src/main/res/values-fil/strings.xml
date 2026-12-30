@@ -131,6 +131,7 @@
     <string name="player_skip_recap">I-skip ang recap</string>
     <string name="player_skip_credits">I-skip ang credits</string>
     <string name="player_skip_next_video">Susunod na video</string>
+    <string name="player_intro_skipped">Na-skip ang intro</string>
     <string name="player_resumed_from">Itinuloy mula %1$s</string>
     <string name="player_start_over">Ulitin mula simula</string>
     <string name="player_open_failed">Hindi ma-play ang video na ito.</string>
@@ -613,6 +614,11 @@
     <string name="settings_player_auto_pip_summary">Magpatuloy sa panonood sa maliit na window kapag pumunta ka sa home</string>
     <string name="settings_player_autoplay_next">I-play ang susunod na video</string>
     <string name="settings_player_autoplay_next_summary">Kapag natapos ang video, ipagpapatuloy sa susunod sa listahan</string>
+    <string name="settings_player_skip">Intro at credits</string>
+    <string name="settings_player_find_intros">Hanapin ang intro at credits</string>
+    <string name="settings_player_find_intros_summary">Pinaghahambing ang tunog ng mga episode ng iisang palabas para ma-skip mo ang mga bahaging umuulit. Sa device mo lang ito ginagawa.</string>
+    <string name="settings_player_auto_skip_intros">Awtomatikong i-skip ang intro</string>
+    <string name="settings_player_auto_skip_intros_summary">Nilalampasan ang intro pagkasimula nito</string>
     <string name="settings_player_behavior">Gawi</string>
     <string name="settings_player_controls">Mga kontrol</string>
     <string name="settings_player_controls_size">Laki ng button</string>
@@ -1400,5 +1406,6 @@
         <item>icon, icon ng app, logo, home screen, shortcut, launcher, hitsura</item>
         <item>suporta, suportahan, donasyon, mag-donate, kape, bilhan ng kape, tip, ambag, tumulong</item>
         <item>salamin, glass, liquid, frosted, makintab, malabo, blur, transparent, aninag</item>
+        <item>intro, opening, credits, ending, outro, episode, palabas, serye</item>
     </string-array>
 </resources>

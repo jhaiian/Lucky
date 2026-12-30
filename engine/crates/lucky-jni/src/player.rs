@@ -7,8 +7,8 @@ use jni::objects::{JFloatArray, JIntArray, JObject, JString};
 use jni::sys::{jboolean, jfloat, jint, jlong};
 use lucky_android::MediaCodecFactory;
 use lucky_player::{
-    AudioEffects, AudioOutput, DisplayLuminance, DisplayOptions, DownscalerMode, EQ_BANDS, FitMode, HardwareDecoderFactory, MediaSource, MotionSettings,
-    NetworkSource, Player, RenderOutcome, ScalerMode, ScreenshotPoll, SubtitleStyle, Thumbnailer, ViewTransform,
+    AudioEffects, AudioOutput, DisplayLuminance, DisplayOptions, DownscalerMode, EQ_BANDS, Fingerprinter, FitMode, HardwareDecoderFactory, MediaSource,
+    MotionSettings, NetworkSource, Player, RenderOutcome, ScalerMode, ScreenshotPoll, SubtitleStyle, Thumbnailer, ViewTransform, shared_run,
 };
 
 use crate::audio_sink::JniAudioOutput;
@@ -935,6 +935,111 @@ pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativeThumbnail
                 drop(unsafe { Box::from_raw(handle as *mut Thumbnailer) });
             }
             Ok(())
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativeFingerprinterCreate<'caller>(
+    mut unowned_env: EnvUnowned<'caller>,
+    _this: JObject<'caller>,
+    fd: jint,
+) -> jlong {
+    unowned_env
+        .with_env(|_env| -> jni::errors::Result<_> {
+            crate::init();
+            if fd < 0 {
+                return Ok(0);
+            }
+            let owned = unsafe { OwnedFd::from_raw_fd(fd) };
+            match Fingerprinter::open(owned) {
+                Ok(fingerprinter) => Ok(Box::into_raw(Box::new(fingerprinter)) as jlong),
+                Err(error) => {
+                    log::info!("audio fingerprints are unavailable: {error}");
+                    Ok(0)
+                }
+            }
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativeFingerprinterSeek<'caller>(
+    mut unowned_env: EnvUnowned<'caller>,
+    _this: JObject<'caller>,
+    handle: jlong,
+    position_ms: jlong,
+) -> jlong {
+    unowned_env
+        .with_env(|_env| -> jni::errors::Result<_> {
+            if handle == 0 {
+                return Ok(-1);
+            }
+            let fingerprinter = unsafe { &mut *(handle as *mut Fingerprinter) };
+            Ok(fingerprinter.seek(position_ms).unwrap_or(-1))
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativeFingerprinterRead<'caller>(
+    mut unowned_env: EnvUnowned<'caller>,
+    _this: JObject<'caller>,
+    handle: jlong,
+    duration_ms: jlong,
+) -> JIntArray<'caller> {
+    unowned_env
+        .with_env(|env| -> jni::errors::Result<_> {
+            if handle == 0 {
+                return Ok(JIntArray::default());
+            }
+            let fingerprinter = unsafe { &mut *(handle as *mut Fingerprinter) };
+            let data: Vec<i32> = fingerprinter.read(duration_ms).into_iter().map(|hash| hash as i32).collect();
+            let array = env.new_int_array(data.len())?;
+            array.set_region(env, 0, &data)?;
+            Ok(array)
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativeFingerprinterRelease<'caller>(
+    mut unowned_env: EnvUnowned<'caller>,
+    _this: JObject<'caller>,
+    handle: jlong,
+) {
+    unowned_env
+        .with_env(|_env| -> jni::errors::Result<_> {
+            if handle != 0 {
+                drop(unsafe { Box::from_raw(handle as *mut Fingerprinter) });
+            }
+            Ok(())
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativeSharedRun<'caller>(
+    mut unowned_env: EnvUnowned<'caller>,
+    _this: JObject<'caller>,
+    first: JIntArray<'caller>,
+    second: JIntArray<'caller>,
+) -> JIntArray<'caller> {
+    unowned_env
+        .with_env(|env| -> jni::errors::Result<_> {
+            let mut first_values = vec![0i32; first.len(env)?];
+            first.get_region(env, 0, &mut first_values)?;
+            let mut second_values = vec![0i32; second.len(env)?];
+            second.get_region(env, 0, &mut second_values)?;
+            let first_hashes: Vec<u32> = first_values.into_iter().map(|value| value as u32).collect();
+            let second_hashes: Vec<u32> = second_values.into_iter().map(|value| value as u32).collect();
+            let Some(run) = shared_run(&first_hashes, &second_hashes) else {
+                return Ok(JIntArray::default());
+            };
+            let data = [run.first_start_ms, run.first_end_ms, run.second_start_ms, run.second_end_ms].map(|value| value as i32);
+            let array = env.new_int_array(data.len())?;
+            array.set_region(env, 0, &data)?;
+            Ok(array)
         })
         .resolve::<ThrowRuntimeExAndDefault>()
 }

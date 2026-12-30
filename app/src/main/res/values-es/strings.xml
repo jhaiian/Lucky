@@ -131,6 +131,7 @@
     <string name="player_skip_recap">Saltar resumen</string>
     <string name="player_skip_credits">Saltar créditos</string>
     <string name="player_skip_next_video">Siguiente video</string>
+    <string name="player_intro_skipped">Se saltó la intro</string>
     <string name="player_resumed_from">Reanudado desde %1$s</string>
     <string name="player_start_over">Empezar de nuevo</string>
     <string name="player_open_failed">No se pudo reproducir este video.</string>
@@ -622,6 +623,11 @@
     <string name="settings_player_auto_pip_summary">Sigue viendo en una ventana pequeña al ir al inicio</string>
     <string name="settings_player_autoplay_next">Reproducir el siguiente video</string>
     <string name="settings_player_autoplay_next_summary">Al terminar un video, continúa con el siguiente de la lista</string>
+    <string name="settings_player_skip">Intros y créditos</string>
+    <string name="settings_player_find_intros">Detectar intros y créditos</string>
+    <string name="settings_player_find_intros_summary">Compara el audio de los episodios de una misma serie para que puedas saltar las partes que se repiten. Todo se hace en tu dispositivo.</string>
+    <string name="settings_player_auto_skip_intros">Saltar intros automáticamente</string>
+    <string name="settings_player_auto_skip_intros_summary">Pasa la intro en cuanto empieza</string>
     <string name="settings_player_behavior">Comportamiento</string>
     <string name="settings_player_controls">Controles</string>
     <string name="settings_player_controls_size">Tamaño de los botones</string>
@@ -1420,5 +1426,6 @@
         <item>icono, icono de la app, logo, pantalla de inicio, acceso directo, launcher, apariencia</item>
         <item>apoyar, apoyo, donar, donación, café, invítame un café, propina, contribuir, patrocinar</item>
         <item>cristal, vidrio, líquido, esmerilado, desenfoque, transparente, transparencia, translúcido</item>
+        <item>intro, intros, introducción, opening, créditos, ending, outro, episodio, episodios, capítulo, serie, series</item>
     </string-array>
 </resources>

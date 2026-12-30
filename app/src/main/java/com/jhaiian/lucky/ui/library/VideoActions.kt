@@ -78,6 +78,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jhaiian.lucky.R
 import com.jhaiian.lucky.base.LuckyActivity
+import com.jhaiian.lucky.data.EpisodeSegments
 import com.jhaiian.lucky.data.FileChange
 import com.jhaiian.lucky.data.LibraryStore
 import com.jhaiian.lucky.data.LuckyPrefs
@@ -170,6 +171,7 @@ private fun applyChange(context: Context, change: VideoChange, newUri: String) {
             LibraryStore.removeVideo(context, item.uri)
             WatchHistory.remove(context, item.uri)
             VideoViewMemory.remove(context, item.uri)
+            EpisodeSegments.remove(context, item.uri)
         }
         is VideoChange.Rename -> {
             val title = VideoFiles.baseNameOf(change.newName)
@@ -181,6 +183,7 @@ private fun applyChange(context: Context, change: VideoChange, newUri: String) {
             LibraryStore.replaceVideo(context, item.uri, item.copy(uri = newUri, documentId = documentId, name = change.newName, title = title))
             WatchHistory.rename(context, item.uri, newUri, title)
             VideoViewMemory.rename(context, item.uri, newUri)
+            EpisodeSegments.rename(context, item.uri, newUri)
         }
     }
 }

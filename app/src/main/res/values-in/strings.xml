@@ -131,6 +131,7 @@
     <string name="player_skip_recap">Lewati rekap</string>
     <string name="player_skip_credits">Lewati kredit</string>
     <string name="player_skip_next_video">Video berikutnya</string>
+    <string name="player_intro_skipped">Intro dilewati</string>
     <string name="player_resumed_from">Dilanjutkan dari %1$s</string>
     <string name="player_start_over">Putar dari awal</string>
     <string name="player_open_failed">Video ini tidak dapat diputar.</string>
@@ -604,6 +605,11 @@
     <string name="settings_player_auto_pip_summary">Tetap menonton di jendela kecil saat Anda kembali ke layar utama</string>
     <string name="settings_player_autoplay_next">Putar video berikutnya</string>
     <string name="settings_player_autoplay_next_summary">Saat video selesai, lanjutkan dengan video berikutnya dalam daftar</string>
+    <string name="settings_player_skip">Intro dan kredit</string>
+    <string name="settings_player_find_intros">Deteksi intro dan kredit</string>
+    <string name="settings_player_find_intros_summary">Membandingkan suara antarepisode dari serial yang sama agar Anda bisa melewati bagian yang berulang. Semuanya diproses di perangkat Anda.</string>
+    <string name="settings_player_auto_skip_intros">Lewati intro otomatis</string>
+    <string name="settings_player_auto_skip_intros_summary">Langsung melompati intro begitu dimulai</string>
     <string name="settings_player_behavior">Perilaku</string>
     <string name="settings_player_controls">Kontrol</string>
     <string name="settings_player_controls_size">Ukuran tombol</string>
@@ -1380,5 +1386,6 @@
         <item>ikon, ikon aplikasi, logo, layar utama, pintasan, peluncur, tampilan</item>
         <item>dukung, dukungan, donasi, berdonasi, traktir kopi, kopi, tip, sumbangan, kontribusi, sponsor</item>
         <item>kaca, cair, buram, mengilap, blur, transparan, transparansi, tembus, bening</item>
+        <item>intro, pembuka, opening, kredit, penutup, ending, outro, episode, serial, seri</item>
     </string-array>
 </resources>

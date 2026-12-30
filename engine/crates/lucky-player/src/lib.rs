@@ -5,6 +5,7 @@ mod clock;
 mod demux;
 mod effects;
 mod external;
+mod fingerprint;
 mod frame;
 mod ladder;
 mod pacing;
@@ -32,6 +33,7 @@ use std::time::{Duration, Instant};
 
 pub use audio::AudioOutput;
 pub use effects::{AudioEffects, EQ_BANDS};
+pub use fingerprint::{Fingerprinter, SharedRun, shared_run};
 pub use passthrough::EncodedCodec;
 pub use backend::{BackendOutput, HardwareDecoderFactory, SoftwareBackend, VideoBackend, VideoStreamInfo};
 pub use frame::{ColorInfo, DoviConfig, FrameData, HardwareFrame, VideoFrame, hdr10_plus_nits, hevc_hdr10_plus_nits, light_level, mastering_peak};

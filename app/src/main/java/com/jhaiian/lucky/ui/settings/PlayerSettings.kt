@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.FormatColorFill
 import androidx.compose.material.icons.rounded.FormatBold
 import androidx.compose.material.icons.rounded.FormatColorText
 import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -48,6 +49,7 @@ import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.ScreenRotation
+import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material.icons.rounded.TextFields
@@ -251,6 +253,8 @@ internal fun PlayerSettings(
     )
     val look = PlayerLook.from(rememberPreferences())
     val autoplayNext = rememberBooleanPref(LuckyPrefs.PLAYER_AUTOPLAY_NEXT, true)
+    val findIntros = rememberBooleanPref(LuckyPrefs.PLAYER_FIND_INTROS, true)
+    val autoSkipIntros = rememberBooleanPref(LuckyPrefs.PLAYER_AUTO_SKIP_INTROS, false)
     val repeat = rememberStringPref(LuckyPrefs.PLAYER_REPEAT, RepeatMode.OFF.key)
     val autoPip = rememberBooleanPref(LuckyPrefs.PLAYER_AUTO_PIP, true)
     val backgroundPlay = rememberBooleanPref(LuckyPrefs.PLAYER_BACKGROUND_PLAY, false)
@@ -353,6 +357,7 @@ internal fun PlayerSettings(
         stringResource(look.seekStyle.labelRes)
     ).joinToString(" · ")
     val subtitlesTitle = stringResource(R.string.settings_player_subtitles)
+    val skipTitle = stringResource(R.string.settings_player_skip)
     val behaviorTitle = stringResource(R.string.settings_player_behavior)
     val subtitleSizeLabels = SubtitleSizes.map { "$it%" }
     val positionLabels = SubtitlePosition.entries.map { stringResource(it.labelRes) }
@@ -632,6 +637,23 @@ internal fun PlayerSettings(
                         subtitlePosition.update(SubtitlePosition.entries[index].key)
                     },
                     modifier = Modifier.padding(12.dp)
+                )
+            }
+            section(key = "player_skip", title = skipTitle) {
+                SettingsSwitchRow(
+                    icon = Icons.Rounded.GraphicEq,
+                    title = stringResource(R.string.settings_player_find_intros),
+                    subtitle = stringResource(R.string.settings_player_find_intros_summary),
+                    checked = findIntros.value,
+                    onCheckedChange = { findIntros.update(it) }
+                )
+                RowDivider()
+                SettingsSwitchRow(
+                    icon = Icons.Rounded.SkipNext,
+                    title = stringResource(R.string.settings_player_auto_skip_intros),
+                    subtitle = stringResource(R.string.settings_player_auto_skip_intros_summary),
+                    checked = autoSkipIntros.value,
+                    onCheckedChange = { autoSkipIntros.update(it) }
                 )
             }
             section(key = "player_behavior", title = behaviorTitle) {

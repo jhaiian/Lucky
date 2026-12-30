@@ -131,6 +131,7 @@
     <string name="player_skip_recap">Пропустить пересказ</string>
     <string name="player_skip_credits">Пропустить титры</string>
     <string name="player_skip_next_video">Следующее видео</string>
+    <string name="player_intro_skipped">Заставка пропущена</string>
     <string name="player_resumed_from">Продолжено с %1$s</string>
     <string name="player_start_over">Смотреть сначала</string>
     <string name="player_open_failed">Не удалось воспроизвести это видео.</string>
@@ -631,6 +632,11 @@
     <string name="settings_player_auto_pip_summary">Продолжайте смотреть в маленьком окне, когда выходите на главный экран</string>
     <string name="settings_player_autoplay_next">Включать следующее видео</string>
     <string name="settings_player_autoplay_next_summary">Когда видео закончится, начнётся следующее из списка</string>
+    <string name="settings_player_skip">Заставки и титры</string>
+    <string name="settings_player_find_intros">Находить заставки и титры</string>
+    <string name="settings_player_find_intros_summary">Сравнивает звук серий одного сериала, чтобы можно было пропускать повторяющиеся части. Всё происходит на вашем устройстве.</string>
+    <string name="settings_player_auto_skip_intros">Пропускать заставки автоматически</string>
+    <string name="settings_player_auto_skip_intros_summary">Перематывает заставку, как только она начинается</string>
     <string name="settings_player_behavior">Поведение</string>
     <string name="settings_player_controls">Управление</string>
     <string name="settings_player_controls_size">Размер кнопок</string>
@@ -1440,5 +1446,6 @@
         <item>значок, иконка, иконка приложения, логотип, главный экран, ярлык, лаунчер, внешний вид</item>
         <item>поддержка, поддержать, донат, пожертвование, кофе, угостить кофе, чаевые, спонсор, помочь</item>
         <item>стекло, стеклянный, жидкое, матовое, размытие, блюр, прозрачность, прозрачный, полупрозрачный</item>
+        <item>заставка, заставки, интро, опенинг, титры, эндинг, концовка, серия, серии, сериал, эпизод</item>
     </string-array>
 </resources>

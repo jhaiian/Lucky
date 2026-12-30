@@ -131,6 +131,7 @@
     <string name="player_skip_recap">रीकैप छोड़ें</string>
     <string name="player_skip_credits">क्रेडिट छोड़ें</string>
     <string name="player_skip_next_video">अगला वीडियो</string>
+    <string name="player_intro_skipped">इंट्रो छोड़ दिया गया</string>
     <string name="player_resumed_from">%1$s से फिर शुरू</string>
     <string name="player_start_over">शुरू से देखें</string>
     <string name="player_open_failed">यह वीडियो नहीं चल सका।</string>
@@ -613,6 +614,11 @@
     <string name="settings_player_auto_pip_summary">होम पर जाने के बाद भी छोटी विंडो में वीडियो देखते रहें</string>
     <string name="settings_player_autoplay_next">अगला वीडियो चलाएं</string>
     <string name="settings_player_autoplay_next_summary">वीडियो खत्म होने पर सूची का अगला वीडियो अपने-आप चलेगा</string>
+    <string name="settings_player_skip">इंट्रो और क्रेडिट</string>
+    <string name="settings_player_find_intros">इंट्रो और क्रेडिट पहचानें</string>
+    <string name="settings_player_find_intros_summary">एक ही शो के एपिसोड की आवाज़ मिलाकर देखता है, ताकि आप बार-बार आने वाले हिस्से छोड़ सकें। सब कुछ आपके डिवाइस पर ही होता है।</string>
+    <string name="settings_player_auto_skip_intros">इंट्रो अपने-आप छोड़ें</string>
+    <string name="settings_player_auto_skip_intros_summary">इंट्रो शुरू होते ही उससे आगे बढ़ जाता है</string>
     <string name="settings_player_behavior">व्यवहार</string>
     <string name="settings_player_controls">कंट्रोल</string>
     <string name="settings_player_controls_size">बटन का साइज़</string>
@@ -1400,5 +1406,6 @@
         <item>आइकन, ऐप आइकन, लोगो, होम स्क्रीन, शॉर्टकट, लॉन्चर, दिखावट</item>
         <item>सपोर्ट, डोनेट, डोनेशन, दान, कॉफ़ी, चंदा, योगदान, मदद, स्पॉन्सर</item>
         <item>कांच, काँच, शीशा, ग्लास, लिक्विड, धुंधला, ब्लर, पारदर्शी, ग्लॉसी</item>
+        <item>इंट्रो, ओपनिंग, क्रेडिट, एंडिंग, आउट्रो, एपिसोड, सीरीज़, सीरियल</item>
     </string-array>
 </resources>

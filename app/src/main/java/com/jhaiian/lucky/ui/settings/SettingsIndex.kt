@@ -189,6 +189,10 @@ val SettingsIndex: List<SettingsEntry> = buildList {
         row(R.string.settings_player_subtitle_dark_dim_strength)
         row(R.string.settings_player_subtitle_position)
     }
+    section(SettingsPage.PLAYER, "player_skip", R.string.settings_player_skip) {
+        row(R.string.settings_player_find_intros, R.string.settings_player_find_intros_summary)
+        row(R.string.settings_player_auto_skip_intros, R.string.settings_player_auto_skip_intros_summary)
+    }
     section(SettingsPage.PLAYER, "player_behavior", R.string.settings_player_behavior) {
         row(R.string.settings_player_autoplay_next, R.string.settings_player_autoplay_next_summary)
         row(R.string.player_button_repeat)

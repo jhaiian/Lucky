@@ -55,6 +55,7 @@ import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -531,6 +532,28 @@ fun PlayerScreen(
             }
         }
     }
+}
+
+@Composable
+private fun PlayerSessionState.currentSkipSegment(config: PlayerConfig, power: PowerState, lowRam: Boolean): SkipSegment? {
+    val detect = config.findIntros && !isStream
+    val ready = player != null && statusKey == uriKey
+    val segment = rememberSkipSegment(
+        uri = uriKey,
+        status = status,
+        detect = detect,
+        search = detect && ready && !lowRam && !power.saver && power.thermal < THERMAL_MODERATE
+    )
+    val skippedText = stringResource(R.string.player_intro_skipped)
+    AutoSkipIntro(
+        segment = segment,
+        enabled = config.autoSkipIntros && status.state == PlaybackState.PLAYING && scrubFraction == null && ui.loopStartMs == null,
+        onSkip = { target ->
+            player?.seekTo(target)
+            flash(GestureHint.Message(skippedText, Icons.Rounded.SkipNext))
+        }
+    )
+    return segment
 }
 
 @Composable
@@ -2357,6 +2380,7 @@ private fun PlayerSessionState.PlayerSession(
             }
         }
 
+        val skipSegment = currentSkipSegment(config, power, lowRam)
         if (!inPip && !ui.locked && errorMessage == null && player != null) {
             ResumeNotice(
                 resumedFromMs = resumeNotice.takeIf { statusKey == uriKey },
@@ -2369,7 +2393,7 @@ private fun PlayerSessionState.PlayerSession(
                 modifier = Modifier.align(Alignment.BottomStart)
             )
             SkipSegmentButton(
-                segment = skipSegmentAt(status.chapters, status.positionMs, status.durationMs),
+                segment = skipSegment,
                 raised = controlsVisible,
                 hasNext = goNext != null,
                 onSkip = { segment ->

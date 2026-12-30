@@ -141,6 +141,7 @@
     <string name="player_skip_recap">Skip recap</string>
     <string name="player_skip_credits">Skip credits</string>
     <string name="player_skip_next_video">Next video</string>
+    <string name="player_intro_skipped">Intro skipped</string>
     <string name="player_resumed_from">Resumed from %1$s</string>
     <string name="player_start_over">Start over</string>
     <string name="player_open_failed">Couldn’t start playback for this video.</string>
@@ -663,6 +664,11 @@
     <string name="settings_player_auto_pip_summary">Keep watching in a small window when you go home</string>
     <string name="settings_player_autoplay_next">Play the next video</string>
     <string name="settings_player_autoplay_next_summary">When a video ends, continue with the next one in the list</string>
+    <string name="settings_player_skip">Intros and credits</string>
+    <string name="settings_player_find_intros">Find intros and credits</string>
+    <string name="settings_player_find_intros_summary">Compares the sound of episodes in the same show so you can skip the parts they share. Everything stays on your device.</string>
+    <string name="settings_player_auto_skip_intros">Skip intros automatically</string>
+    <string name="settings_player_auto_skip_intros_summary">Jump past the intro as soon as it starts</string>
     <string name="settings_player_behavior">Behavior</string>
     <string name="settings_player_controls">Controls</string>
     <string name="settings_player_controls_size">Button size</string>
@@ -1456,5 +1462,6 @@
         <item>app icon, launcher icon, logo, home screen, shortcut, appearance</item>
         <item>support, donate, donation, coffee, buy me a coffee, tip, sponsor, contribute, fund</item>
         <item>glass, liquid, frosted, glossy, blur, transparent, translucent, transparency, refraction</item>
+        <item>intro, intros, opening, credits, ending, outro, episode, episodes, series</item>
     </string-array>
 </resources>

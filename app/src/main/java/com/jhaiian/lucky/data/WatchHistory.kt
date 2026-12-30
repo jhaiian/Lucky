@@ -133,6 +133,7 @@ object WatchHistory {
 
     fun clear(context: Context) {
         ShowMemory.clear(context)
+        EpisodeSegments.clear(context)
         synchronized(lock) {
             state.value = emptyMap()
             loaded = true

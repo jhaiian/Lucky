@@ -84,7 +84,7 @@ fun skipSegmentAt(chapters: List<Chapter>, positionMs: Long, durationMs: Long?):
 }
 
 private const val MAX_SKIPPABLE_MS = 5 * 60_000L
-private const val MIN_REMAINING_MS = 1_500L
+internal const val MIN_REMAINING_MS = 1_500L
 private const val BUTTON_TIMEOUT_MS = 8_000L
 
 @Composable

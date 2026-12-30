@@ -131,6 +131,7 @@
     <string name="player_skip_recap">Pular resumo</string>
     <string name="player_skip_credits">Pular créditos</string>
     <string name="player_skip_next_video">Próximo vídeo</string>
+    <string name="player_intro_skipped">Abertura pulada</string>
     <string name="player_resumed_from">Retomado de %1$s</string>
     <string name="player_start_over">Começar do início</string>
     <string name="player_open_failed">Não foi possível reproduzir este vídeo.</string>
@@ -622,6 +623,11 @@
     <string name="settings_player_auto_pip_summary">Continue assistindo em uma janela pequena ao ir para a tela inicial</string>
     <string name="settings_player_autoplay_next">Reproduzir o próximo vídeo</string>
     <string name="settings_player_autoplay_next_summary">Quando um vídeo termina, continua com o próximo da lista</string>
+    <string name="settings_player_skip">Aberturas e créditos</string>
+    <string name="settings_player_find_intros">Detectar aberturas e créditos</string>
+    <string name="settings_player_find_intros_summary">Compara o áudio dos episódios da mesma série para você pular as partes que se repetem. Tudo é feito no seu aparelho.</string>
+    <string name="settings_player_auto_skip_intros">Pular aberturas automaticamente</string>
+    <string name="settings_player_auto_skip_intros_summary">Pula a abertura assim que ela começa</string>
     <string name="settings_player_behavior">Comportamento</string>
     <string name="settings_player_controls">Controles</string>
     <string name="settings_player_controls_size">Tamanho dos botões</string>
@@ -1420,5 +1426,6 @@
         <item>ícone, ícone do app, logo, tela inicial, atalho, launcher, aparência</item>
         <item>apoiar, apoio, doar, doação, café, me pague um café, gorjeta, contribuir, patrocinar</item>
         <item>vidro, líquido, fosco, desfoque, transparente, transparência, translúcido</item>
+        <item>abertura, aberturas, intro, introdução, créditos, encerramento, episódio, episódios, série, séries</item>
     </string-array>
 </resources>
