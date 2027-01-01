@@ -1324,6 +1324,9 @@
     <string name="video_info_track_flags">Flags</string>
     <string name="stats_video_bitrate">Video bitrate</string>
     <string name="stats_audio_bitrate">Audio bitrate</string>
+    <string name="stats_torrent_download">Torrent download</string>
+    <string name="stats_torrent_upload">Torrent upload</string>
+    <string name="stats_torrent_sharing">Connected to</string>
     <string name="value_bitrate_estimated" translatable="false">≈ %1$s</string>
     <string name="value_rotation_degrees" translatable="false">%1$d°</string>
     <string name="video_info_reading">Reading file details…</string>
@@ -1333,8 +1336,8 @@
     <string name="library_stream_button">Open a network stream</string>
     <string name="stream_dialog_title">Network stream</string>
     <string name="stream_url_label">Link</string>
-    <string name="stream_formats_note">Works with HLS (.m3u8), DASH (.mpd) and direct video links.</string>
-    <string name="stream_invalid_url">Enter a link that starts with http:// or https://.</string>
+    <string name="stream_formats_note">Works with HLS (.m3u8), DASH (.mpd), direct video links and magnet links.</string>
+    <string name="stream_invalid_url">Enter a link that starts with http://, https:// or magnet:</string>
     <string name="stream_paste">Paste link</string>
     <string name="stream_options_title">Request headers</string>
     <string name="stream_options_summary">Only needed when a site asks for a referer or a specific user agent.</string>
@@ -1347,6 +1350,46 @@
     <string name="stream_recent_remove">Remove from recent streams</string>
     <string name="stream_play">Play</string>
     <string name="stream_error_message">Couldn’t connect to this stream. Check the link and your internet connection, then try again.</string>
+    <string name="torrent_open_file">Open a .torrent file</string>
+    <string name="torrent_opening_title">Opening torrent</string>
+    <string name="torrent_finding_people">Finding people who have it…</string>
+    <string name="torrent_getting_details">Getting the video details…</string>
+    <string name="torrent_checking">Checking saved data… %1$d%%</string>
+    <string name="torrent_buffering">Buffering… %1$d%%</string>
+    <string name="torrent_waiting_vpn">Waiting for your VPN</string>
+    <string name="torrent_waiting_internet">Waiting for the internet</string>
+    <string name="torrent_waiting_wifi">Waiting for Wi-Fi</string>
+    <string name="torrent_notice_title">Before your first torrent</string>
+    <string name="torrent_notice_address">Everyone sharing the same torrent, and the trackers it uses, can see your IP address.</string>
+    <string name="torrent_notice_upload">While a video is open, Lucky also uploads the parts you already have to other people. It stops when you close the video.</string>
+    <string name="torrent_notice_continue">Continue</string>
+    <string name="torrent_vpn_only_title">Only stream over a VPN</string>
+    <string name="torrent_vpn_only_summary">Torrents wait if your VPN disconnects</string>
+    <string name="torrent_mobile_title">Stream on mobile data?</string>
+    <string name="torrent_mobile_message">Torrents download and upload at the same time, so this can use a lot of data.</string>
+    <string name="torrent_mobile_size">The whole video is %1$s.</string>
+    <string name="torrent_mobile_always">Always allow mobile data</string>
+    <string name="torrent_mobile_allow">Stream</string>
+    <string name="torrent_mobile_decline">Not now</string>
+    <string name="torrent_use_mobile_data">Use mobile data</string>
+    <string name="torrent_alone_title">Nobody is sharing this right now</string>
+    <string name="torrent_alone_message">Lucky hasn’t found anyone who has this video. Someone may come online later, so you can keep waiting or come back another time.</string>
+    <string name="torrent_alone_wait">Keep waiting</string>
+    <string name="torrent_videos_title">Choose a video</string>
+    <string name="torrent_failed_title">Can’t open this torrent</string>
+    <string name="torrent_failed_invalid">This isn’t a valid torrent. Check the link or file, then try again.</string>
+    <string name="torrent_failed_newer_format">This torrent uses a newer format (BitTorrent v2) that Lucky can’t play yet.</string>
+    <string name="torrent_failed_no_video">Lucky couldn’t find a video in this torrent.</string>
+    <string name="torrent_failed_unreadable">Lucky couldn’t read this file. Choose it again or download a new copy.</string>
+    <string name="torrent_failed_broken">This torrent stopped because of an error. Try again, or open it again from the link or file.</string>
+    <string name="torrent_failed_storage_title">Not enough space</string>
+    <string name="torrent_failed_storage">There isn’t enough free space on this device for this video. Free up some space, then try again.</string>
+    <string name="torrent_try_again">Try again</string>
+    <string name="torrent_play_error">Couldn’t play this video from the torrent. It may be damaged or in a format Lucky doesn’t support.</string>
+    <plurals name="torrent_people">
+        <item quantity="one">%d person</item>
+        <item quantity="other">%d people</item>
+    </plurals>
     <string name="settings_search_hint">Search settings</string>
     <string name="settings_search_empty">No settings match</string>
     <string name="settings_search_empty_hint">Try a shorter word or a different term</string>

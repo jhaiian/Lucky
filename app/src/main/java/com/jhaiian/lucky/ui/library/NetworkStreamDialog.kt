@@ -2,6 +2,9 @@ package com.jhaiian.lucky.ui.library
 
 import android.content.ClipboardManager
 import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -38,6 +41,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Tune
@@ -69,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import com.jhaiian.lucky.R
 import com.jhaiian.lucky.data.NetworkStream
 import com.jhaiian.lucky.data.NetworkStreams
+import com.jhaiian.lucky.torrent.TorrentLinks
 import com.jhaiian.lucky.ui.components.DialogButtonRole
 import com.jhaiian.lucky.ui.components.DialogCard
 import com.jhaiian.lucky.ui.components.LuckyDialog
@@ -90,7 +95,7 @@ private fun clipboardText(context: Context): String? = runCatching {
 private fun String.orNullIfBlank(): String? = trim().takeIf { it.isNotEmpty() }
 
 @Composable
-fun NetworkStreamDialog(visible: Boolean, onDismiss: () -> Unit, onPlay: (NetworkStream) -> Unit) {
+fun NetworkStreamDialog(visible: Boolean, onDismiss: () -> Unit, onPlay: (NetworkStream) -> Unit, onTorrent: (Uri) -> Unit) {
     LuckyDialog(visible = visible, onDismiss = onDismiss) {
         val context = LocalContext.current
         val colors = LocalLuckyColors.current
@@ -103,7 +108,9 @@ fun NetworkStreamDialog(visible: Boolean, onDismiss: () -> Unit, onPlay: (Networ
         val linkText = link.text.toString()
         var attemptedFor by remember { mutableStateOf<String?>(null) }
         val normalized = remember(linkText) { NetworkStreams.normalize(linkText) }
-        val invalid = attemptedFor == linkText && linkText.isNotBlank() && normalized == null
+        val magnet = remember(linkText) { TorrentLinks.findMagnet(linkText) }
+        val invalid = attemptedFor == linkText && linkText.isNotBlank() && normalized == null && magnet == null
+        val torrentPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked -> picked?.let(onTorrent) }
         val focus = remember { FocusRequester() }
         val chevron by animateFloatAsState(if (showOptions) 180f else 0f, label = "chevron")
         LaunchedEffect(Unit) {
@@ -113,7 +120,9 @@ fun NetworkStreamDialog(visible: Boolean, onDismiss: () -> Unit, onPlay: (Networ
         val submit: () -> Unit = {
             attemptedFor = linkText
             val target = normalized
-            if (target != null) {
+            if (magnet != null) {
+                onTorrent(Uri.parse(magnet))
+            } else if (target != null) {
                 val saved = recent.firstOrNull { it.url == target }
                 onPlay(
                     NetworkStream(
@@ -180,9 +189,10 @@ fun NetworkStreamDialog(visible: Boolean, onDismiss: () -> Unit, onPlay: (Networ
                     color = if (invalid) colors.colorError else colors.secondaryText,
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp)
                 )
+                TorrentFileRow(onClick = { torrentPicker.launch(arrayOf("*/*")) })
                 Row(
                     Modifier
-                        .padding(start = 10.dp, end = 10.dp, top = 12.dp)
+                        .padding(horizontal = 10.dp)
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
                         .clickable { showOptions = !showOptions }
@@ -282,6 +292,29 @@ fun NetworkStreamDialog(visible: Boolean, onDismiss: () -> Unit, onPlay: (Networ
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun TorrentFileRow(onClick: () -> Unit) {
+    val colors = LocalLuckyColors.current
+    Row(
+        Modifier
+            .padding(start = 10.dp, end = 10.dp, top = 12.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Rounded.FileOpen, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
+        Text(
+            stringResource(R.string.torrent_open_file),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+            color = colors.onSurface,
+            modifier = Modifier.padding(start = 14.dp)
+        )
     }
 }
 

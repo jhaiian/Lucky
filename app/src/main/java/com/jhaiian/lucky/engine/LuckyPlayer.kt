@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.view.Surface
 import com.jhaiian.lucky.data.NetworkStreams
+import com.jhaiian.lucky.torrent.TorrentLinks
+import com.jhaiian.lucky.torrent.TorrentStorage
 import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
@@ -892,11 +894,30 @@ class LuckyPlayer private constructor(handle: Long, private val sink: AudioSink,
             preload: Boolean = false
         ): LuckyPlayer? {
             if (!LuckyEngine.isAvailable) return null
+            if (TorrentLinks.isTorrent(uri)) return openTorrent(context, uri, preferHardware, renderer, autoplay, preload)
             if (NetworkStreams.isNetwork(uri)) return openStream(context, uri.toString(), preferHardware, renderer, autoplay, preload)
             val descriptor = runCatching { context.contentResolver.openFileDescriptor(uri, "r") }.getOrNull() ?: return null
             val route = AudioRoute(context)
             val sink = AudioSink(route)
             val handle = LuckyEngine.createPlayer(descriptor.detachFd(), sink, preferHardware, renderer.code, autoplay, preload)
+            return if (handle != 0L) LuckyPlayer(handle, sink, route).also { it.watchRoute() } else null
+        }
+
+        private fun openTorrent(
+            context: Context,
+            uri: Uri,
+            preferHardware: Boolean,
+            renderer: RendererPreference,
+            autoplay: Boolean,
+            preload: Boolean
+        ): LuckyPlayer? {
+            val hash = TorrentLinks.hashOf(uri) ?: return null
+            val file = TorrentLinks.indexOf(uri) ?: return null
+            if (!TorrentStorage.prepare(context)) return null
+            LuckyEngine.openMagnet(TorrentLinks.magnetFor(hash))
+            val route = AudioRoute(context)
+            val sink = AudioSink(route)
+            val handle = LuckyEngine.createTorrentPlayer(hash, file, sink, preferHardware, renderer.code, autoplay, preload)
             return if (handle != 0L) LuckyPlayer(handle, sink, route).also { it.watchRoute() } else null
         }
 

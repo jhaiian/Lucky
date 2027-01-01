@@ -61,6 +61,42 @@ object LuckyEngine {
         return nativePlayerCreateStream(url, userAgent, referer, headers, caFile, sink, preferHardware, renderer, autoplay, preload)
     }
 
+    internal fun createTorrentPlayer(
+        hash: String,
+        file: Int,
+        sink: AudioSink?,
+        preferHardware: Boolean,
+        renderer: Int,
+        autoplay: Boolean,
+        preload: Boolean
+    ): Long = nativePlayerCreateTorrent(hash, file, sink, preferHardware, renderer, autoplay, preload)
+
+    internal fun prepareTorrents(root: String): Boolean = isAvailable && nativeTorrentPrepare(root)
+
+    internal fun openMagnet(link: String): String = nativeTorrentOpenMagnet(link)
+
+    internal fun openTorrentFile(content: ByteArray): String = nativeTorrentOpenFile(content)
+
+    internal fun torrentDetails(): String = nativeTorrentDetails()
+
+    internal fun torrentStatus(file: Int): String = nativeTorrentStatus(file)
+
+    internal fun connectTorrent(trackers: String, relay: String?) = nativeTorrentConnect(trackers, relay)
+
+    internal fun chooseTorrentFiles(files: IntArray, ahead: Long) = nativeTorrentChoose(files, ahead)
+
+    internal fun disconnectTorrent() = nativeTorrentDisconnect()
+
+    internal fun closeTorrent() {
+        if (isAvailable) nativeTorrentClose()
+    }
+
+    internal fun isTorrentIdle(): Boolean = nativeTorrentIdle()
+
+    internal fun savedTorrents(): String = if (isAvailable) nativeTorrentSaved() else ""
+
+    internal fun removeTorrent(hash: String, keepDetails: Boolean): Boolean = nativeTorrentRemove(hash, keepDetails)
+
     internal fun createThumbnailer(detachedFd: Int): Long {
         if (!isAvailable) {
             ParcelFileDescriptor.adoptFd(detachedFd).close()
@@ -255,6 +291,53 @@ object LuckyEngine {
         autoplay: Boolean,
         preload: Boolean
     ): Long
+
+    @JvmStatic
+    private external fun nativePlayerCreateTorrent(
+        hash: String,
+        file: Int,
+        sink: AudioSink?,
+        preferHardware: Boolean,
+        renderer: Int,
+        autoplay: Boolean,
+        preload: Boolean
+    ): Long
+
+    @JvmStatic
+    private external fun nativeTorrentPrepare(root: String): Boolean
+
+    @JvmStatic
+    private external fun nativeTorrentOpenMagnet(link: String): String
+
+    @JvmStatic
+    private external fun nativeTorrentOpenFile(content: ByteArray): String
+
+    @JvmStatic
+    private external fun nativeTorrentDetails(): String
+
+    @JvmStatic
+    private external fun nativeTorrentStatus(file: Int): String
+
+    @JvmStatic
+    private external fun nativeTorrentConnect(trackers: String, relay: String?)
+
+    @JvmStatic
+    private external fun nativeTorrentChoose(files: IntArray, ahead: Long)
+
+    @JvmStatic
+    private external fun nativeTorrentDisconnect()
+
+    @JvmStatic
+    private external fun nativeTorrentClose()
+
+    @JvmStatic
+    private external fun nativeTorrentIdle(): Boolean
+
+    @JvmStatic
+    private external fun nativeTorrentSaved(): String
+
+    @JvmStatic
+    private external fun nativeTorrentRemove(hash: String, keepDetails: Boolean): Boolean
 
     @JvmStatic
     private external fun nativePlayerPlay(handle: Long)

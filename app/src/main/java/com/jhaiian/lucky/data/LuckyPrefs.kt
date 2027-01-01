@@ -88,6 +88,9 @@ object LuckyPrefs {
 
     const val WATCH_HISTORY_ENABLED = "watch_history_enabled"
     const val NETWORK_STREAMS = "network_streams"
+    const val TORRENT_NOTICE_SEEN = "torrent_notice_seen"
+    const val TORRENT_VPN_ONLY = "torrent_vpn_only"
+    const val TORRENT_MOBILE_DATA = "torrent_mobile_data"
 
     const val PLAYER_DEFAULT_FIT = "player_default_fit"
     const val PLAYER_ORIENTATION = "player_orientation"
@@ -168,6 +171,9 @@ object LuckyPrefs {
     fun autoBlackBars(context: Context) = get(context).getBoolean(AUTO_BLACK_BARS, false)
     fun doubleTapSeekSeconds(context: Context) = get(context).getInt(DOUBLE_TAP_SEEK_SECONDS, 10)
     fun watchHistoryEnabled(context: Context) = get(context).getBoolean(WATCH_HISTORY_ENABLED, true)
+    fun torrentNoticeSeen(context: Context) = get(context).getBoolean(TORRENT_NOTICE_SEEN, false)
+    fun torrentVpnOnly(context: Context) = get(context).getBoolean(TORRENT_VPN_ONLY, false)
+    fun torrentMobileData(context: Context) = get(context).getBoolean(TORRENT_MOBILE_DATA, false)
     fun corners(context: Context) = get(context).getString(LIBRARY_CORNERS, "rounded") ?: "rounded"
     fun showDuration(context: Context) = get(context).getBoolean(LIBRARY_SHOW_DURATION, true)
     fun showBadges(context: Context) = get(context).getBoolean(LIBRARY_SHOW_BADGES, true)

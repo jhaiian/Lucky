@@ -142,6 +142,8 @@ import com.jhaiian.lucky.engine.SubtitleCue
 import com.jhaiian.lucky.engine.SubtitleFrame
 import com.jhaiian.lucky.engine.TrackInfo
 import com.jhaiian.lucky.engine.Upscaler
+import com.jhaiian.lucky.torrent.TorrentLinks
+import com.jhaiian.lucky.torrent.TorrentStreams
 import com.jhaiian.lucky.ui.findActivity
 import com.jhaiian.lucky.ui.glass.LocalGlassBackdrops
 import com.jhaiian.lucky.ui.glass.LocalGlassStyle
@@ -149,6 +151,7 @@ import com.jhaiian.lucky.ui.glass.rememberCopyGlass
 import com.jhaiian.lucky.ui.home.formatDuration
 import com.jhaiian.lucky.ui.home.languageDisplayName
 import com.jhaiian.lucky.ui.theme.LocalLuckyColors
+import com.jhaiian.lucky.ui.torrent.TorrentLoadingStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -156,7 +159,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
@@ -220,7 +225,8 @@ private class PlayerSessionState(
     val preloader: NextItemPreloader
 ) {
     val uriKey = uri.toString()
-    val isStream = NetworkStreams.isNetwork(uriKey)
+    val isTorrent = TorrentLinks.isTorrent(uri)
+    val isStream = isTorrent || NetworkStreams.isNetwork(uri)
     val autoSubtitles = LuckyPrefs.autoSubtitles(context)
     val autoBlackBars = LuckyPrefs.autoBlackBars(context)
     val historyEnabled = LuckyPrefs.watchHistoryEnabled(context) && recordHistory
@@ -777,9 +783,9 @@ private fun PlayerSessionState.PlayerSession(
                     ensureActive()
                     applySettings(opened)
                     opened.beginAudio()
-                    val restored = remembered?.let { restoreTracks(opened, it) }
+                    val restored = remembered?.let { restoreTracks(opened, it, isTorrent) }
                     val subtitleRestored = restored?.subtitle == true
-                    if (restored?.audio != true && preferredAudio != null) chooseAudioTrack(opened, preferredAudio)
+                    if (restored?.audio != true && preferredAudio != null) chooseAudioTrack(opened, preferredAudio, isTorrent)
                     if (resume != null) {
                         opened.seekTo(resume)
                         resumeAtMs = null
@@ -1135,7 +1141,7 @@ private fun PlayerSessionState.PlayerSession(
         }
     }
 
-    val previewable = player != null && status.hasVideo && status.seekable && (status.durationMs ?: 0L) > 0L
+    val previewable = !isTorrent && player != null && status.hasVideo && status.seekable && (status.durationMs ?: 0L) > 0L
     DisposableEffect(uriKey, previewable) {
         var opened: SeekPreview? = null
         val job = scope.launch {
@@ -1891,7 +1897,7 @@ private fun PlayerSessionState.PlayerSession(
                     .background(Color.Black)
             )
         }
-        if ((!status.hasVideo || audioOnlyShown) && player != null) {
+        if ((!status.hasVideo || audioOnlyShown) && player != null && !(isTorrent && status.state == PlaybackState.OPENING)) {
             AudioArtwork(
                 title = title,
                 audioOnly = audioOnlyShown,
@@ -1961,6 +1967,7 @@ private fun PlayerSessionState.PlayerSession(
                     .align(Alignment.Center)
                     .size(if (inPip) 28.dp else 48.dp)
             )
+            if (isTorrent && !inPip) TorrentLoadingStatus()
         }
 
         if (!inPip) {
@@ -1994,7 +2001,7 @@ private fun PlayerSessionState.PlayerSession(
             }
         }
 
-        val streamError = stringResource(R.string.stream_error_message)
+        val streamError = stringResource(if (isTorrent) R.string.torrent_play_error else R.string.stream_error_message)
         val errorMessage = when {
             openFailed -> if (isStream) streamError else ""
             status.state == PlaybackState.ERROR -> if (isStream) streamError else status.error.orEmpty()
@@ -2270,6 +2277,7 @@ private fun PlayerSessionState.PlayerSession(
                                 if (showStats && player != null) {
                                     StatsPanel(
                                         status = status,
+                                        torrent = isTorrent,
                                         media = mediaInfo,
                                         speed = effectiveSpeed,
                                         upscaler = ui.upscaler,
@@ -2421,6 +2429,8 @@ private fun PlayerSessionState.PlayerSession(
         }
     }
 
+    if (isTorrent) TorrentPlayback()
+
     SessionSheets(
         config = config,
         inPip = inPip,
@@ -2436,6 +2446,34 @@ private fun PlayerSessionState.PlayerSession(
         onLoopClear = clearLoop,
         onScreenshot = { takeScreenshot() }
     )
+}
+
+@Composable
+private fun PlayerSessionState.TorrentPlayback() {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(Unit) {
+        snapshotFlow { status.state to status.durationMs }.collect { (state, duration) ->
+            val stalled = state == PlaybackState.BUFFERING
+            TorrentStreams.setPlayback(stalled || state == PlaybackState.PLAYING, stalled, duration)
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose { TorrentStreams.setPlayback(false, stalled = false, duration = null) }
+    }
+    LaunchedEffect(player) {
+        val active = player ?: return@LaunchedEffect
+        var interrupted = false
+        TorrentStreams.state.map { it.asksForMobileData to it.declined }.distinctUntilChanged().collect { (asking, declined) ->
+            if (asking) {
+                val current = active.status().state
+                interrupted = current == PlaybackState.PLAYING || current == PlaybackState.BUFFERING
+                if (interrupted) active.pause()
+            } else {
+                if (interrupted && !declined && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) active.play()
+                interrupted = false
+            }
+        }
+    }
 }
 
 @Composable

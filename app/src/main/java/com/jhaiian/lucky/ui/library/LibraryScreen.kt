@@ -102,6 +102,7 @@ import com.jhaiian.lucky.data.VideoItem
 import com.jhaiian.lucky.data.WatchEntry
 import com.jhaiian.lucky.data.UpNext
 import com.jhaiian.lucky.data.WatchHistory
+import com.jhaiian.lucky.torrent.TorrentStreams
 import com.jhaiian.lucky.ui.components.AlphabetIndex
 import com.jhaiian.lucky.ui.components.EmptyState
 import com.jhaiian.lucky.ui.components.IconTileIcon
@@ -512,6 +513,10 @@ private fun LibraryHome(
                 NetworkStreams.remember(context, stream)
                 PlayQueue.set(listOf(QueueItem(stream.url, stream.title)))
                 onPlay(stream.url, stream.title)
+            },
+            onTorrent = { source ->
+                showStream = false
+                TorrentStreams.open(context, source)
             }
         )
     }

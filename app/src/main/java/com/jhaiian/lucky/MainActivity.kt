@@ -2,6 +2,7 @@ package com.jhaiian.lucky
 
 import android.app.ActivityOptions
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.activity.compose.setContent
@@ -29,7 +30,7 @@ class MainActivity : LuckyActivity() {
             openSetup()
             return
         }
-        if (incoming != null) externalRequest = ExternalRequest(SystemClock.uptimeMillis(), incoming, ExternalVideo.extrasFrom(intent))
+        if (incoming != null) externalRequest = requestFor(incoming, intent)
         val prefs = LuckyPrefs.get(this)
         LibraryStore.ensureLoaded(this)
         val keeper = CompositionKeeper(this, this)
@@ -48,7 +49,7 @@ class MainActivity : LuckyActivity() {
         setIntent(intent)
         val incoming = ExternalVideo.uriFrom(intent)
         if (incoming != null) {
-            externalRequest = ExternalRequest(SystemClock.uptimeMillis(), incoming, ExternalVideo.extrasFrom(intent))
+            externalRequest = requestFor(incoming, intent)
         } else if (!SetupState.isDone(this)) {
             openSetup()
         }
@@ -58,6 +59,9 @@ class MainActivity : LuckyActivity() {
         super.onResume()
         LibraryStore.refreshAccess(this, rescanPartial = true)
     }
+
+    private fun requestFor(uri: Uri, intent: Intent): ExternalRequest =
+        ExternalRequest(SystemClock.uptimeMillis(), uri, intent.type, ExternalVideo.extrasFrom(intent))
 
     private fun openSetup() {
         val options = ActivityOptions.makeCustomAnimation(this, android.R.anim.fade_in, android.R.anim.fade_out)

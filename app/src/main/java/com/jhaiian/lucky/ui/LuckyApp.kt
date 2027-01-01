@@ -59,6 +59,8 @@ import androidx.compose.ui.unit.dp
 import com.jhaiian.lucky.data.ExternalRequest
 import com.jhaiian.lucky.data.ExternalVideo
 import com.jhaiian.lucky.data.PlayQueue
+import com.jhaiian.lucky.torrent.TorrentLinks
+import com.jhaiian.lucky.torrent.TorrentStreams
 import com.jhaiian.lucky.ui.components.LocalBottomContentPadding
 import com.jhaiian.lucky.ui.components.drillTransition
 import com.jhaiian.lucky.ui.components.rememberHaptics
@@ -86,6 +88,7 @@ import com.jhaiian.lucky.ui.settings.SettingsPageScreen
 import com.jhaiian.lucky.ui.settings.settingsDepth
 import com.jhaiian.lucky.ui.settings.SettingsScreen
 import com.jhaiian.lucky.ui.theme.LocalLuckyColors
+import com.jhaiian.lucky.ui.torrent.TorrentHost
 import com.jhaiian.lucky.update.UpdateChecker
 import com.jhaiian.lucky.update.UpdateFlowHost
 
@@ -153,6 +156,12 @@ private fun LuckyShell(glass: AppGlass?, external: ExternalRequest?, onExternalH
     LaunchedEffect(Unit) { UpdateChecker.checkOnLaunch(context) }
     LaunchedEffect(external?.id) {
         val incoming = external ?: return@LaunchedEffect
+        if (ExternalVideo.isTorrent(context, incoming)) {
+            TorrentStreams.open(context, incoming.uri, incoming.extras.title, external = true, startPositionMs = incoming.extras.positionMs)
+            onExternalHandled(incoming.id)
+            return@LaunchedEffect
+        }
+        TorrentStreams.cancel(context, playRequest?.uri)
         val resolved = ExternalVideo.resolve(context, incoming.uri, incoming.extras)
         PlayQueue.set(resolved.queue)
         playerMinimized = false
@@ -167,8 +176,18 @@ private fun LuckyShell(glass: AppGlass?, external: ExternalRequest?, onExternalH
     }
 
     val play: (String, String?) -> Unit = { uri, title ->
+        if (TorrentLinks.isTorrent(uri)) {
+            TorrentStreams.open(context, Uri.parse(uri), title)
+        } else {
+            playerMinimized = false
+            playRequest = PlayRequest(uri, title)
+        }
+    }
+    val closePlayer: () -> Unit = {
+        val leave = playRequest?.external == true
         playerMinimized = false
-        playRequest = PlayRequest(uri, title)
+        playRequest = null
+        if (leave) context.findActivity()?.moveTaskToBack(true)
     }
     val manageFolders: () -> Unit = { showFolderPicker = true }
     val selectTab: (AppTab) -> Unit = { target ->
@@ -335,14 +354,22 @@ private fun LuckyShell(glass: AppGlass?, external: ExternalRequest?, onExternalH
                 startPositionMs = request.startPositionMs,
                 minimized = playerMinimized,
                 onMinimize = if (request.external) null else ({ playerMinimized = true }),
-                onClose = {
-                    playerMinimized = false
-                    playRequest = null
-                    if (request.external) context.findActivity()?.moveTaskToBack(true)
-                },
+                onClose = closePlayer,
                 onOpen = { nextUri, nextTitle ->
                     playRequest = PlayRequest(nextUri, nextTitle, external = request.external)
                 }
+            )
+        }
+
+        CompositionLocalProvider(LocalGlassBackdrops provides glass?.overShell.takeIf { request == null || playerMinimized }) {
+            TorrentHost(
+                playing = request?.uri,
+                onPlay = { launch ->
+                    playerMinimized = false
+                    playRequest = PlayRequest(launch.uri, launch.title, external = launch.external, startPositionMs = launch.startPositionMs)
+                },
+                onStop = closePlayer,
+                onLeave = { context.findActivity()?.moveTaskToBack(true) }
             )
         }
     }

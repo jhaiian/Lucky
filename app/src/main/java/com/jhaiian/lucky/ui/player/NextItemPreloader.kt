@@ -13,12 +13,14 @@ import com.jhaiian.lucky.engine.LuckyPlayer
 import com.jhaiian.lucky.engine.PlaybackState
 import com.jhaiian.lucky.engine.PlayerStatus
 import com.jhaiian.lucky.engine.RendererPreference
+import com.jhaiian.lucky.torrent.TorrentLinks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -26,6 +28,8 @@ import kotlinx.coroutines.withContext
 private const val PRELOAD_WINDOW_MS = 10_000L
 private const val PRELOAD_SHORT_FRACTION = 0.15
 private const val PRELOAD_HYSTERESIS_MS = 2_000L
+private const val TRACK_CHECKS = 40
+private const val TRACK_CHECK_MS = 40L
 
 internal fun preloadWindowMs(durationMs: Long): Long = minOf(PRELOAD_WINDOW_MS, (durationMs * PRELOAD_SHORT_FRACTION).toLong())
 
@@ -41,26 +45,28 @@ internal fun closeInBackground(player: LuckyPlayer) {
     if (!player.isReleased) Thread { player.close() }.start()
 }
 
-internal fun awaitTracks(player: LuckyPlayer): PlayerStatus? {
-    repeat(40) {
-        if (player.isReleased) return null
+private suspend fun awaitTracks(player: LuckyPlayer, patient: Boolean): PlayerStatus? {
+    var checks = 0
+    while (!player.isReleased) {
         val status = player.status()
         if (status.audioTracks.isNotEmpty() || status.durationMs != null || status.state == PlaybackState.ERROR) return status
-        Thread.sleep(40)
+        checks++
+        if (checks >= TRACK_CHECKS && !(patient && status.state == PlaybackState.OPENING)) return null
+        delay(TRACK_CHECK_MS)
     }
     return null
 }
 
-internal suspend fun chooseAudioTrack(player: LuckyPlayer, preferred: String) {
-    val ready = withContext(Dispatchers.IO) { awaitTracks(player) }
+internal suspend fun chooseAudioTrack(player: LuckyPlayer, preferred: String, patient: Boolean) {
+    val ready = withContext(Dispatchers.IO) { awaitTracks(player, patient) }
     val chosen = ready?.let { TrackLanguage.pick(it.audioTracks, preferred) }
     if (chosen != null && chosen.index != ready.selectedAudio) player.selectAudio(chosen.index)
 }
 
 internal class RestoredTracks(val audio: Boolean, val subtitle: Boolean)
 
-internal suspend fun restoreTracks(player: LuckyPlayer, remembered: RememberedTracks): RestoredTracks {
-    val ready = withContext(Dispatchers.IO) { awaitTracks(player) } ?: return RestoredTracks(audio = false, subtitle = false)
+internal suspend fun restoreTracks(player: LuckyPlayer, remembered: RememberedTracks, patient: Boolean): RestoredTracks {
+    val ready = withContext(Dispatchers.IO) { awaitTracks(player, patient) } ?: return RestoredTracks(audio = false, subtitle = false)
     var audioRestored = false
     var subtitleRestored = false
     remembered.audio?.let { saved ->
@@ -221,8 +227,9 @@ internal class NextItemPreloader(private val context: Context, private val scope
             building = player
             setup.apply(player)
             player.beginAudio()
-            val restored = setup.remembered?.let { restoreTracks(player, it) }
-            if (restored?.audio != true) setup.preferredAudio?.let { chooseAudioTrack(player, it) }
+            val patient = TorrentLinks.isTorrent(uri)
+            val restored = setup.remembered?.let { restoreTracks(player, it, patient) }
+            if (restored?.audio != true) setup.preferredAudio?.let { chooseAudioTrack(player, it, patient) }
             resumePosition(item.uri)?.let { player.seekTo(it) }
             val subtitleRestored = restored?.subtitle == true
             if (!setup.autoSubtitles && !subtitleRestored) player.selectSubtitle(null)

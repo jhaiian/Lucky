@@ -30,6 +30,7 @@ object SettingsBackup {
         LuckyPrefs.LIBRARY_FOLDERS,
         LuckyPrefs.LIBRARY_SOURCE,
         LuckyPrefs.NETWORK_STREAMS,
+        LuckyPrefs.TORRENT_NOTICE_SEEN,
         LuckyPrefs.HARDWARE_DECODING,
         LuckyPrefs.SOFTWARE_FALLBACK,
         LuckyPrefs.RENDERER,

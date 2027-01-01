@@ -9,6 +9,7 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.core.content.IntentCompat
+import com.jhaiian.lucky.torrent.TorrentLinks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -26,7 +27,7 @@ data class ExternalExtras(
         get() = userAgent != null || referer != null || headers != null
 }
 
-data class ExternalRequest(val id: Long, val uri: Uri, val extras: ExternalExtras = ExternalExtras())
+data class ExternalRequest(val id: Long, val uri: Uri, val type: String? = null, val extras: ExternalExtras = ExternalExtras())
 
 data class ExternalPlayback(
     val uri: String,
@@ -59,7 +60,7 @@ object ExternalVideo {
             else -> null
         } ?: return null
         if (NetworkStreams.isNetwork(uri)) return NetworkStreams.normalize(uri.toString())?.let(Uri::parse)
-        return uri.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT || it.scheme == ContentResolver.SCHEME_FILE }
+        return uri.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT || it.scheme == ContentResolver.SCHEME_FILE || TorrentLinks.isMagnet(it) }
     }
 
     fun extrasFrom(intent: Intent?): ExternalExtras {
@@ -91,6 +92,12 @@ object ExternalVideo {
 
     private fun Intent.text(key: String): String? =
         runCatching { getStringExtra(key) }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+
+    suspend fun isTorrent(context: Context, request: ExternalRequest): Boolean = when {
+        TorrentLinks.isMagnet(request.uri) || request.type == TorrentLinks.MIME_TYPE -> true
+        NetworkStreams.isNetwork(request.uri) -> false
+        else -> withContext(Dispatchers.IO) { describe(context, request.uri).first?.endsWith(TorrentLinks.FILE_EXTENSION, ignoreCase = true) == true }
+    }
 
     suspend fun resolve(context: Context, uri: Uri, extras: ExternalExtras = ExternalExtras()): ExternalPlayback = withContext(Dispatchers.IO) {
         if (NetworkStreams.isNetwork(uri)) {

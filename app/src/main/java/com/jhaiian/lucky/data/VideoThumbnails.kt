@@ -9,6 +9,7 @@ import android.os.Build
 import android.provider.MediaStore
 import android.util.LruCache
 import android.util.Size
+import com.jhaiian.lucky.torrent.TorrentLinks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -40,7 +41,7 @@ object VideoThumbnails {
 
     @Suppress("DEPRECATION")
     private fun decode(context: Context, uri: Uri, width: Int, height: Int): Bitmap? {
-        if (NetworkStreams.isNetwork(uri)) return null
+        if (NetworkStreams.isNetwork(uri) || TorrentLinks.isTorrent(uri)) return null
         val resolver = context.contentResolver
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             runCatching { resolver.loadThumbnail(uri, Size(width, height), null) }.getOrNull()?.let { return it }

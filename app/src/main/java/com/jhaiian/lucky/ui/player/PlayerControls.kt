@@ -59,6 +59,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -95,6 +96,7 @@ import com.jhaiian.lucky.engine.ScaleFilter
 import com.jhaiian.lucky.engine.StreamKind
 import com.jhaiian.lucky.engine.Upscaler
 import com.jhaiian.lucky.engine.UpscalerLimit
+import com.jhaiian.lucky.torrent.TorrentStreams
 import com.jhaiian.lucky.ui.findActivity
 import com.jhaiian.lucky.ui.glass.GlassPanel
 import com.jhaiian.lucky.ui.glass.GlassSurface
@@ -110,6 +112,8 @@ import com.jhaiian.lucky.ui.settings.motionQualityLabel
 import com.jhaiian.lucky.ui.settings.scaleFilterLabel
 import com.jhaiian.lucky.ui.settings.upscalerLabel
 import com.jhaiian.lucky.ui.theme.LocalLuckyColors
+import com.jhaiian.lucky.ui.torrent.torrentPeopleText
+import com.jhaiian.lucky.ui.torrent.torrentSpeedText
 import kotlinx.coroutines.flow.drop
 
 internal fun seekIcons(stepMs: Long): Pair<ImageVector, ImageVector> = when (stepMs) {
@@ -550,6 +554,15 @@ private fun StatRow(label: String, value: String) {
 }
 
 @Composable
+private fun TorrentStats() {
+    val state by TorrentStreams.state.collectAsState()
+    val status = state.status ?: return
+    StatRow(stringResource(R.string.stats_torrent_download), torrentSpeedText(status.download))
+    StatRow(stringResource(R.string.stats_torrent_upload), torrentSpeedText(status.upload))
+    StatRow(stringResource(R.string.stats_torrent_sharing), torrentPeopleText(status))
+}
+
+@Composable
 internal fun PlayerChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val colors = LocalLuckyColors.current
     FilterChip(
@@ -569,6 +582,7 @@ internal fun PlayerChip(label: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 internal fun StatsPanel(
     status: PlayerStatus,
+    torrent: Boolean,
     media: MediaInfo?,
     speed: Float,
     upscaler: Upscaler,
@@ -647,6 +661,7 @@ internal fun StatsPanel(
             } else if (status.smoothBlending) {
                 StatRow(stringResource(R.string.settings_smooth_motion), stringResource(R.string.stats_smooth_active))
             }
+            if (torrent) TorrentStats()
             if (media != null) {
                 StatRow(stringResource(R.string.video_info_format), media.containerLong ?: media.container.uppercase(java.util.Locale.ROOT))
                 media.sizeBytes?.takeIf { it > 0L }?.let { StatRow(stringResource(R.string.video_info_size), formatSize(context, it)) }

@@ -79,9 +79,10 @@ object VideoScanner {
 
     private fun isVideo(name: String, mime: String?): Boolean {
         if (mime?.startsWith("video/") == true) return true
-        val extension = name.substringAfterLast('.', "").lowercase()
-        return extension in videoExtensions
+        return hasVideoExtension(name)
     }
+
+    fun hasVideoExtension(name: String): Boolean = name.substringAfterLast('.', "").lowercase() in videoExtensions
 
     private suspend fun walk(
         context: Context,
