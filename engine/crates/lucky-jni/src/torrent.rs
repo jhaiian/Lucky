@@ -171,18 +171,12 @@ pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativeTorrentCl
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativeTorrentPath<'caller>(
+pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativeTorrentIdle<'caller>(
     mut unowned_env: EnvUnowned<'caller>,
     _this: JObject<'caller>,
-    hash: JString<'caller>,
-    file: jint,
-) -> JString<'caller> {
+) -> jboolean {
     unowned_env
-        .with_env(|env| -> jni::errors::Result<_> {
-            let hash = hash.try_to_string(env)?;
-            let path = usize::try_from(file).ok().and_then(|file| lucky_torrent::get()?.path(&hash, file));
-            env.new_string(path.unwrap_or_default())
-        })
+        .with_env(|_env| -> jni::errors::Result<_> { Ok(lucky_torrent::get().is_none_or(|torrents| torrents.is_idle())) })
         .resolve::<ThrowRuntimeExAndDefault>()
 }
 

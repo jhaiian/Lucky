@@ -3,7 +3,7 @@ use std::io;
 use std::path::Path;
 use std::str::FromStr;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -29,6 +29,7 @@ pub struct Torrents {
     runtime: Runtime,
     library: Arc<Library>,
     current: Mutex<Option<Arc<Torrent>>>,
+    opened: Mutex<Vec<Weak<Torrent>>>,
     busy: Arc<Mutex<HashSet<String>>>,
     turn: Arc<tokio::sync::Mutex<()>>,
     links: AtomicU64,
@@ -82,6 +83,7 @@ impl Torrents {
             runtime: Builder::new_multi_thread().worker_threads(WORKERS).thread_name("lucky-torrent").enable_all().build()?,
             library: Arc::new(Library::new(root)?),
             current: Mutex::new(None),
+            opened: Mutex::new(Vec::new()),
             busy: Arc::new(Mutex::new(HashSet::new())),
             turn: Arc::new(tokio::sync::Mutex::new(())),
             links: AtomicU64::new(1),
@@ -92,22 +94,27 @@ impl Torrents {
         lock(&self.current).clone()
     }
 
+    fn reuse_or_create(&self, id: Id20, trackers: Vec<String>) -> Arc<Torrent> {
+        let mut opened = lock(&self.opened);
+        opened.retain(|torrent| torrent.strong_count() > 0);
+        if let Some(torrent) = opened.iter().filter_map(Weak::upgrade).find(|torrent| torrent.id == id) {
+            return torrent;
+        }
+        let torrent = Arc::new(Torrent::new(id, trackers));
+        opened.push(Arc::downgrade(&torrent));
+        torrent
+    }
+
     fn switch_to(&self, id: Id20, trackers: Vec<String>, details: Option<Details>) {
         let mut current = lock(&self.current);
-        if let Some(torrent) = current.as_ref().filter(|torrent| torrent.id == id) {
-            if let Some(details) = details {
-                torrent.set_details(details, &self.library);
-            }
-            return;
-        }
-        if let Some(previous) = current.take() {
+        if let Some(previous) = current.take_if(|torrent| torrent.id != id) {
             previous.disconnect();
         }
-        let torrent = Torrent::new(id, trackers);
+        let torrent = current.get_or_insert_with(|| self.reuse_or_create(id, trackers));
         if let Some(details) = details {
+            self.library.touch(&details.hash());
             torrent.set_details(details, &self.library);
         }
-        *current = Some(Arc::new(torrent));
     }
 
     pub fn open_magnet(&self, link: &str) -> Result<Opened, Failure> {
@@ -182,6 +189,10 @@ impl Torrents {
         }
     }
 
+    pub fn is_idle(&self) -> bool {
+        lock(&self.busy).is_empty()
+    }
+
     pub fn close(&self) {
         if let Some(torrent) = lock(&self.current).take() {
             torrent.disconnect();
@@ -195,11 +206,6 @@ impl Torrents {
         let path = self.library.data(hash).join(&entry.path);
         let length = entry.length;
         Some(TorrentReader::new(torrent, file, path, length))
-    }
-
-    pub fn path(&self, hash: &str, file: usize) -> Option<String> {
-        let details = self.current().filter(|torrent| torrent.hash() == hash)?.details()?;
-        Some(self.library.data(hash).join(&details.files.get(file)?.path).to_string_lossy().into_owned())
     }
 
     pub fn saved(&self) -> Vec<Saved> {

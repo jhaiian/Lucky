@@ -2,6 +2,7 @@ use std::fs;
 use std::io;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 
@@ -21,6 +22,7 @@ pub struct Library {
 pub struct Saved {
     pub hash: String,
     pub bytes: u64,
+    pub used_at: u64,
 }
 
 fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
@@ -80,6 +82,24 @@ impl Library {
         replace(&self.details_file(&details.hash()), &details.encode(&details.trackers))
     }
 
+    pub fn touch(&self, hash: &str) {
+        let touched = fs::File::options()
+            .write(true)
+            .open(self.details_file(hash))
+            .and_then(|file| file.set_modified(SystemTime::now()));
+        if let Err(error) = touched {
+            log::warn!("cannot mark the torrent as used: {error}");
+        }
+    }
+
+    fn used_at(&self, hash: &str) -> u64 {
+        fs::metadata(self.details_file(hash))
+            .and_then(|meta| meta.modified())
+            .ok()
+            .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+            .map_or(0, |elapsed| elapsed.as_secs())
+    }
+
     pub fn pieces(&self, hash: &str) -> Vec<u8> {
         if self.data(hash).is_dir() { fs::read(self.pieces_file(hash)).unwrap_or_default() } else { Vec::new() }
     }
@@ -121,7 +141,10 @@ impl Library {
         };
         entries
             .flatten()
-            .filter_map(|entry| Some(Saved { hash: entry.file_name().into_string().ok()?, bytes: size_on_disk(&entry.path()) }))
+            .filter_map(|entry| {
+                let hash = entry.file_name().into_string().ok()?;
+                Some(Saved { bytes: size_on_disk(&entry.path()), used_at: self.used_at(&hash), hash })
+            })
             .collect()
     }
 }
