@@ -71,12 +71,13 @@ import kotlinx.coroutines.delay
 
 private const val OPENING_DELAY_MS = 300L
 
-private enum class TorrentStep { FAILED, NOTICE, MOBILE_DATA, ALONE, VIDEOS, OPENING }
+private enum class TorrentStep { FAILED, NOTICE, MOBILE_DATA, STORAGE, ALONE, VIDEOS, OPENING }
 
 private fun TorrentState.step(): TorrentStep? = when {
     failure != null -> TorrentStep.FAILED
     gate == TorrentGate.NOTICE -> TorrentStep.NOTICE
     asksForMobileData -> TorrentStep.MOBILE_DATA
+    gate == TorrentGate.STORAGE -> TorrentStep.STORAGE
     quiet -> TorrentStep.ALONE
     !opening || launch != null -> null
     details != null && video == null -> TorrentStep.VIDEOS
@@ -143,6 +144,7 @@ fun TorrentHost(playing: String?, onPlay: (TorrentLaunch) -> Unit, onStop: () ->
                     size = shown.videos.firstOrNull { it.index == shown.video }?.length,
                     onDecline = { if (state.opening) close() else TorrentStreams.declineMobileData() }
                 )
+                TorrentStep.STORAGE -> StorageCard(state = shown, onCancel = close)
                 TorrentStep.ALONE -> AloneCard(onClose = close)
                 TorrentStep.VIDEOS -> VideosCard(videos = shown.videos, onClose = close)
                 TorrentStep.OPENING -> OpeningCard(state = shown, onCancel = close)
@@ -230,6 +232,27 @@ private fun MobileDataCard(size: Long?, onDecline: () -> Unit) {
 }
 
 @Composable
+private fun StorageCard(state: TorrentState, onCancel: () -> Unit) {
+    val context = LocalContext.current
+    val size = state.videos.firstOrNull { it.index == state.video }?.length ?: 0L
+    val room = (state.room ?: 0L).coerceAtLeast(0L)
+    TorrentCard(Icons.Rounded.Storage, stringResource(R.string.torrent_storage_title), onCancel) {
+        Column(
+            Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+        ) {
+            CardText(stringResource(R.string.torrent_storage_message, formatSize(context, size), formatSize(context, room)))
+            CardText(stringResource(R.string.torrent_storage_hint))
+        }
+        DialogActions {
+            LuckyTextButton(stringResource(R.string.settings_action_cancel), onCancel, DialogButtonRole.SECONDARY)
+            LuckyTextButton(stringResource(R.string.torrent_storage_play), TorrentStreams::acceptRoom)
+        }
+    }
+}
+
+@Composable
 private fun AloneCard(onClose: () -> Unit) {
     TorrentCard(Icons.Rounded.Groups, stringResource(R.string.torrent_alone_title), TorrentStreams::keepWaiting) {
         CardText(stringResource(R.string.torrent_alone_message))
@@ -294,7 +317,6 @@ private fun VideosCard(videos: List<TorrentFile>, onClose: () -> Unit) {
 private fun VideoRow(video: TorrentFile, onClick: () -> Unit) {
     val context = LocalContext.current
     val colors = LocalLuckyColors.current
-    val folder = video.path.substringBeforeLast('/', "").substringAfterLast('/')
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -312,7 +334,7 @@ private fun VideoRow(video: TorrentFile, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                listOf(folder, formatSize(context, video.length)).filter { it.isNotEmpty() }.joinToString(" · "),
+                listOf(video.folder, formatSize(context, video.length)).filter { it.isNotEmpty() }.joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.secondaryText,
                 maxLines = 2,

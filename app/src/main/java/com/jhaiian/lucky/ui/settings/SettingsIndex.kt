@@ -51,6 +51,7 @@ val SettingsIndex: List<SettingsEntry> = buildList {
     page(SettingsPage.PROFILES, R.string.settings_profiles_summary)
     page(SettingsPage.LIBRARY, R.string.settings_library_summary)
     page(SettingsPage.WATCH_HISTORY)
+    page(SettingsPage.TORRENTS, R.string.settings_torrents_summary)
     page(SettingsPage.UPDATES, R.string.update_settings_summary)
     page(SettingsPage.CRASH_LOGS, R.string.crash_log_summary)
     page(SettingsPage.ABOUT, R.string.settings_about_summary)
@@ -250,6 +251,11 @@ val SettingsIndex: List<SettingsEntry> = buildList {
     section(SettingsPage.WATCH_HISTORY, "history_main", note = R.string.settings_history_note) {
         row(R.string.settings_remember_progress, R.string.settings_remember_progress_summary)
         row(R.string.settings_clear_history)
+    }
+
+    section(SettingsPage.TORRENTS, "torrents_main", note = R.string.settings_torrents_note) {
+        row(R.string.torrent_mobile_always, R.string.torrent_mobile_always_summary)
+        row(R.string.torrent_vpn_only_title, R.string.torrent_vpn_only_summary)
     }
 
     section(SettingsPage.UPDATES, "update_main", R.string.update_section_updates) {

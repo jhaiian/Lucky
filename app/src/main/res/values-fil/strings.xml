@@ -281,6 +281,8 @@
     <string name="settings_watch_history">History ng panonood</string>
     <string name="settings_watch_history_on">Tinatandaan kung saan ka huminto</string>
     <string name="settings_watch_history_off">Naka-off, hindi sine-save ang progreso</string>
+    <string name="settings_torrents">Mga torrent</string>
+    <string name="settings_torrents_summary">Mobile data at VPN</string>
     <string name="settings_about">Tungkol sa App</string>
     <string name="settings_about_summary">Bersyon %1$s, lisensya, at mga library</string>
     <string name="settings_preview_label">Preview</string>
@@ -484,6 +486,7 @@
     <string name="settings_clear_history_message">Mabubura ang lahat ng naka-save na progreso at mawawalan ng laman ang Ituloy ang panonood. Hindi na ito maibabalik.</string>
     <string name="settings_clear_history_done">Nabura na ang history ng panonood</string>
     <string name="settings_history_note">Nasa device mo lang ang history ng panonood mo at hindi ito kailanman ibinabahagi.</string>
+    <string name="settings_torrents_note">Habang nakabukas ang video, ina-upload din ito ng Lucky sa iba. Kapag isinara mo ito, hihinto ang pag-upload at mabubura ang video sa device na ito.</string>
     <string name="settings_action_cancel">Kanselahin</string>
     <string name="settings_action_clear">Burahin</string>
     <string name="settings_action_reset">I-reset</string>
@@ -1291,6 +1294,7 @@
     <string name="stream_recent_title">Mga kamakailang stream</string>
     <string name="stream_recent_clear">I-clear</string>
     <string name="stream_recent_remove">Alisin sa mga kamakailang stream</string>
+    <string name="stream_recent_torrent">Torrent</string>
     <string name="stream_play">I-play</string>
     <string name="stream_error_message">Hindi makakonekta sa stream na ito. Tingnan ang link at ang internet mo, saka subukan ulit.</string>
     <string name="torrent_open_file">Magbukas ng .torrent file</string>
@@ -1312,9 +1316,14 @@
     <string name="torrent_mobile_message">Sabay na nagda-download at nag-a-upload ang torrent, kaya malakas ito sa data.</string>
     <string name="torrent_mobile_size">%1$s ang buong video.</string>
     <string name="torrent_mobile_always">Laging payagan ang mobile data</string>
+    <string name="torrent_mobile_always_summary">Mag-stream nang hindi na nagtatanong kapag wala sa Wi-Fi</string>
     <string name="torrent_mobile_allow">I-stream</string>
     <string name="torrent_mobile_decline">Huwag muna</string>
     <string name="torrent_use_mobile_data">Gamitin ang mobile data</string>
+    <string name="torrent_storage_title">Baka hindi magkasya ang video na ito</string>
+    <string name="torrent_storage_message">%1$s ang laki nito, pero %2$s na lang ang bakante sa device na ito.</string>
+    <string name="torrent_storage_hint">Itinatabi ng Lucky ang mga na-load na hanggang sa isara mo ang video. Kapag naubos ang espasyo, hihinto ito sa kalagitnaan.</string>
+    <string name="torrent_storage_play">I-play pa rin</string>
     <string name="torrent_alone_title">Walang nagse-share nito ngayon</string>
     <string name="torrent_alone_message">Wala pang nahanap ang Lucky na may ganitong video. Baka may mag-online mamaya, kaya puwede kang maghintay o bumalik na lang sa ibang oras.</string>
     <string name="torrent_alone_wait">Maghintay pa</string>
@@ -1457,5 +1466,6 @@
         <item>suporta, suportahan, donasyon, mag-donate, kape, bilhan ng kape, tip, ambag, tumulong</item>
         <item>salamin, glass, liquid, frosted, makintab, malabo, blur, transparent, aninag</item>
         <item>intro, opening, credits, ending, outro, episode, palabas, serye</item>
+        <item>torrent, torrents, magnet, bittorrent, p2p, seed, upload, vpn, mobile data, data, load</item>
     </string-array>
 </resources>

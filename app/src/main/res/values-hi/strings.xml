@@ -281,6 +281,8 @@
     <string name="settings_watch_history">देखने का इतिहास</string>
     <string name="settings_watch_history_on">याद रखता है कि आपने कहां रोका था</string>
     <string name="settings_watch_history_off">बंद है, प्रोग्रेस सेव नहीं होती</string>
+    <string name="settings_torrents">टोरेंट</string>
+    <string name="settings_torrents_summary">मोबाइल डेटा और VPN</string>
     <string name="settings_about">ऐप के बारे में</string>
     <string name="settings_about_summary">वर्शन %1$s, लाइसेंस और लाइब्रेरी</string>
     <string name="settings_preview_label">झलक</string>
@@ -484,6 +486,7 @@
     <string name="settings_clear_history_message">सेव की गई सारी प्रोग्रेस हट जाएगी और “देखना जारी रखें” खाली हो जाएगा। इसे वापस नहीं लाया जा सकता।</string>
     <string name="settings_clear_history_done">देखने का इतिहास मिटा दिया गया</string>
     <string name="settings_history_note">आपके देखने का इतिहास सिर्फ़ इसी डिवाइस पर रहता है और कभी शेयर नहीं किया जाता।</string>
+    <string name="settings_torrents_note">जब तक वीडियो खुला रहता है, Lucky उसे दूसरों को अपलोड भी करता है। वीडियो बंद करते ही अपलोड रुक जाता है और वीडियो इस डिवाइस से हट जाता है।</string>
     <string name="settings_action_cancel">रद्द करें</string>
     <string name="settings_action_clear">मिटाएं</string>
     <string name="settings_action_reset">रीसेट करें</string>
@@ -1291,6 +1294,7 @@
     <string name="stream_recent_title">हाल की स्ट्रीम</string>
     <string name="stream_recent_clear">साफ़ करें</string>
     <string name="stream_recent_remove">हाल की स्ट्रीम से हटाएं</string>
+    <string name="stream_recent_torrent">टोरेंट</string>
     <string name="stream_play">चलाएं</string>
     <string name="stream_error_message">इस स्ट्रीम से कनेक्ट नहीं हो सका। लिंक और अपना इंटरनेट कनेक्शन जांचें, फिर दोबारा कोशिश करें।</string>
     <string name="torrent_open_file">.torrent फ़ाइल खोलें</string>
@@ -1312,9 +1316,14 @@
     <string name="torrent_mobile_message">टोरेंट एक साथ डाउनलोड और अपलोड करते हैं, इसलिए काफ़ी डेटा खर्च हो सकता है।</string>
     <string name="torrent_mobile_size">पूरा वीडियो %1$s का है।</string>
     <string name="torrent_mobile_always">मोबाइल डेटा की हमेशा अनुमति दें</string>
+    <string name="torrent_mobile_always_summary">Wi-Fi न होने पर बिना पूछे चलाएं</string>
     <string name="torrent_mobile_allow">चलाएं</string>
     <string name="torrent_mobile_decline">अभी नहीं</string>
     <string name="torrent_use_mobile_data">मोबाइल डेटा इस्तेमाल करें</string>
+    <string name="torrent_storage_title">शायद यह वीडियो पूरा न आ पाए</string>
+    <string name="torrent_storage_message">इसका साइज़ %1$s है और इस डिवाइस में %2$s जगह खाली है।</string>
+    <string name="torrent_storage_hint">वीडियो बंद होने तक Lucky लोड किया हुआ हिस्सा सेव रखता है। जगह खत्म होने पर वीडियो बीच में रुक जाएगा।</string>
+    <string name="torrent_storage_play">फिर भी चलाएं</string>
     <string name="torrent_alone_title">अभी इसे कोई शेयर नहीं कर रहा</string>
     <string name="torrent_alone_message">Lucky को अब तक ऐसा कोई नहीं मिला जिसके पास यह वीडियो हो। हो सकता है कोई बाद में ऑनलाइन आए, इसलिए आप इंतज़ार कर सकते हैं या बाद में फिर देख सकते हैं।</string>
     <string name="torrent_alone_wait">इंतज़ार करें</string>
@@ -1457,5 +1466,6 @@
         <item>सपोर्ट, डोनेट, डोनेशन, दान, कॉफ़ी, चंदा, योगदान, मदद, स्पॉन्सर</item>
         <item>कांच, काँच, शीशा, ग्लास, लिक्विड, धुंधला, ब्लर, पारदर्शी, ग्लॉसी</item>
         <item>इंट्रो, ओपनिंग, क्रेडिट, एंडिंग, आउट्रो, एपिसोड, सीरीज़, सीरियल</item>
+        <item>टोरेंट, torrent, magnet, मैग्नेट, bittorrent, p2p, सीड, अपलोड, vpn, वीपीएन, मोबाइल डेटा, डेटा</item>
     </string-array>
 </resources>

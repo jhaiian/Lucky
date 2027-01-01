@@ -7,12 +7,11 @@ import android.os.Build
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import com.jhaiian.lucky.data.VideoScanner
 import java.io.File
 import java.util.Locale
 
 private const val EXTERNAL_STORAGE_AUTHORITY = "com.android.externalstorage.documents"
-
-private val SubtitleExtensions = setOf("srt", "ass", "ssa", "vtt", "sub", "smi", "sup", "ttml", "lrc")
 
 data class SidecarSubtitle(val uri: Uri, val name: String)
 
@@ -34,8 +33,7 @@ private fun matchSidecars(videoName: String, siblings: List<SidecarSubtitle>): L
     val videoStem = stem(videoName)
     if (videoStem.isEmpty()) return emptyList()
     return siblings.filter { sibling ->
-        val extension = sibling.name.substringAfterLast('.', "").lowercase(Locale.ROOT)
-        if (extension !in SubtitleExtensions) return@filter false
+        if (!VideoScanner.hasSubtitleExtension(sibling.name)) return@filter false
         val subtitleStem = stem(sibling.name)
         subtitleStem == videoStem || subtitleStem.startsWith("$videoStem.") || subtitleStem.startsWith("${videoStem}_")
     }.sortedBy { it.name.lowercase(Locale.ROOT) }

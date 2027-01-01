@@ -24,7 +24,6 @@ pub struct Details {
     pub trackers: Vec<String>,
     pub files: Vec<TorrentFile>,
     pub piece_length: u64,
-    pub total_length: u64,
     info: Vec<u8>,
 }
 
@@ -79,7 +78,6 @@ impl Details {
             trackers,
             files,
             piece_length: valid.lengths().default_piece_length() as u64,
-            total_length: valid.lengths().total_length(),
             info,
         })
     }

@@ -7,8 +7,11 @@ import android.net.Uri
 import android.os.SystemClock
 import androidx.core.content.edit
 import com.jhaiian.lucky.data.LuckyPrefs
+import com.jhaiian.lucky.data.NetworkStream
+import com.jhaiian.lucky.data.NetworkStreams
 import com.jhaiian.lucky.data.PlayQueue
 import com.jhaiian.lucky.engine.LuckyEngine
+import com.jhaiian.lucky.util.LocaleHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -24,7 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
 
-enum class TorrentGate { NOTICE, VPN, OFFLINE, MOBILE_DATA }
+enum class TorrentGate { NOTICE, VPN, OFFLINE, MOBILE_DATA, STORAGE }
 
 data class TorrentLaunch(val uri: String, val title: String, val external: Boolean, val startPositionMs: Long?)
 
@@ -35,6 +38,8 @@ data class TorrentState(
     val videos: List<TorrentFile> = emptyList(),
     val video: Int? = null,
     val status: TorrentStatus? = null,
+    val room: Long? = null,
+    val roomAccepted: Boolean = false,
     val opening: Boolean = false,
     val external: Boolean = false,
     val startPositionMs: Long? = null,
@@ -46,6 +51,13 @@ data class TorrentState(
 ) {
     val needsNetwork: Boolean
         get() = details == null || video != null && status?.isComplete(video) != true
+
+    val lacksRoom: Boolean
+        get() {
+            val wanted = videos.firstOrNull { it.index == video } ?: return false
+            val missing = wanted.length - (status?.have(wanted.index) ?: 0L)
+            return opening && !roomAccepted && room != null && missing > room
+        }
 
     val asksForMobileData: Boolean
         get() = gate == TorrentGate.MOBILE_DATA && !declined
@@ -77,6 +89,8 @@ object TorrentStreams {
     private val current = MutableStateFlow(TorrentState())
     private val awake = MutableStateFlow(true)
     private val allowedOnMobile = mutableSetOf<String>()
+    private val watched = mutableSetOf<Int>()
+    private val subtitleFiles = mutableMapOf<Int, List<TorrentFile>>()
 
     private lateinit var app: Context
     private var work: Job? = null
@@ -111,7 +125,7 @@ object TorrentStreams {
         val known = current.value
         if (known.opening) return
         if (uri == null || !TorrentLinks.isTorrent(uri)) {
-            close()
+            if (work == null) scope.launch(engine) { TorrentStorage.clearLeftovers(context.applicationContext) } else close()
             return
         }
         val source = Uri.parse(uri)
@@ -129,6 +143,9 @@ object TorrentStreams {
         network = null
         durationMs = 0L
         aloneSince = 0L
+        val previous = current.value
+        if (previous.hash == null || previous.hash != TorrentLinks.hashOf(source)) watched.clear() else previous.video?.let(watched::add)
+        subtitleFiles.clear()
         current.value = initial
         work = scope.launch {
             val opened = withContext(engine) {
@@ -146,7 +163,7 @@ object TorrentStreams {
                     settle()
                 }
             }
-            launch(engine) { TorrentStorage.trim(keep = opened.hash) }
+            if (!initial.opening) launch(engine) { tidy(keep = opened.hash) }
             while (isActive) {
                 awake.first { it }
                 refresh()
@@ -172,12 +189,14 @@ object TorrentStreams {
             if (details != null && details.hash == hash) learn(details)
         }
         val index = current.value.video ?: NO_VIDEO
-        val polled = withContext(engine) { readStatus(hash, index) }
-        val recovered = polled?.failure == TorrentFailure.STORAGE_FULL && withContext(engine) { makeRoom(hash) }
+        val (polled, room) = withContext(engine) { readStatus(hash, index) to TorrentStorage.room(app, hash) }
+        val recovered = polled?.failure == TorrentFailure.STORAGE_FULL && dropWatched(hash)
         if (current.value.hash != hash || index != (current.value.video ?: NO_VIDEO)) return
-        val status = if (recovered) polled?.copy(failure = null) else polled
-        update { copy(status = status, failure = failure ?: status?.failure) }
+        val status = if (recovered) polled.copy(failure = null) else polled
+        update { copy(status = status, room = room, failure = failure ?: status?.failure) }
         settle()
+        val reach = network
+        if (status?.isComplete(index) == true && reach != null && reach.online && !reach.metered) dropWatched(hash)
     }
 
     private fun readStatus(hash: String, index: Int): TorrentStatus? {
@@ -187,9 +206,21 @@ object TorrentStreams {
         return parseStatus(LuckyEngine.torrentStatus(index))
     }
 
-    private fun makeRoom(hash: String): Boolean {
-        travel(null, emptyList())
-        return TorrentStorage.makeRoom(hash)
+    private suspend fun dropWatched(hash: String): Boolean {
+        val known = current.value
+        val next = known.videos.getOrNull(known.videos.indexOfFirst { it.index == known.video } + 1)?.index
+        val finished = watched.filter { it != known.video && it != next }
+        if (finished.isEmpty()) return false
+        watched -= finished.toSet()
+        return withContext(engine) {
+            travel(null, emptyList())
+            LuckyEngine.forgetTorrentFiles(hash, finished.toIntArray())
+        }
+    }
+
+    private fun tidy(keep: String?) {
+        LuckyEngine.clearTorrents(keep)
+        TorrentStorage.dropUnlistedDetails(app, keep)
     }
 
     private fun learn(details: TorrentDetails) {
@@ -216,6 +247,7 @@ object TorrentStreams {
             vpnOnly && reach.vpn == null -> TorrentGate.VPN
             !reach.online -> TorrentGate.OFFLINE
             reach.metered && hash !in allowedOnMobile && !LuckyPrefs.torrentMobileData(app) -> TorrentGate.MOBILE_DATA
+            current.value.lacksRoom -> TorrentGate.STORAGE
             else -> null
         }
         update {
@@ -237,10 +269,14 @@ object TorrentStreams {
 
     private fun launchWhenReady(hash: String) {
         val ready = current.value
-        val held = ready.gate == TorrentGate.NOTICE || ready.gate == TorrentGate.MOBILE_DATA || ready.failure != null
-        if (!ready.opening || ready.launch != null || held) return
+        val asking = ready.gate == TorrentGate.NOTICE || ready.gate == TorrentGate.MOBILE_DATA || ready.gate == TorrentGate.STORAGE
+        if (!ready.opening || ready.launch != null || asking || ready.failure != null) return
         val video = ready.videos.firstOrNull { it.index == ready.video } ?: return
         PlayQueue.set(TorrentVideos.queue(hash, ready.videos))
+        if (LuckyPrefs.watchHistoryEnabled(app)) {
+            val name = ready.details?.name?.ifBlank { null } ?: ready.title
+            NetworkStreams.remember(app, NetworkStream(TorrentLinks.torrentUri(hash), name))
+        }
         update { copy(launch = TorrentLaunch(TorrentLinks.videoUri(hash, video.index), video.title, external, startPositionMs)) }
     }
 
@@ -280,23 +316,57 @@ object TorrentStreams {
         val position = known.videos.indexOfFirst { it.index == known.video }
         if (position < 0) return
         val video = known.videos[position]
-        val files = when {
-            metered -> emptyList()
-            known.status?.isComplete(video.index) == true -> listOfNotNull(video, known.videos.getOrNull(position + 1))
-            else -> listOf(video)
-        }
+        val next = known.videos.getOrNull(position + 1)?.takeIf { !metered && canPrefetch(it) }
+        val wanted = listOfNotNull(video, next)
+        val files = if (metered) emptyList() else wanted
+        val subtitles = wanted.flatMap(::subtitlesOf)
         val planned = if (durationMs > 0L) video.length * AHEAD_MS / durationMs else 0L
         val ahead = if (metered) maxOf(planned, MIN_AHEAD_BYTES) else WHOLE_FILE
-        scope.launch(engine) { LuckyEngine.chooseTorrentFiles(files.map { it.index }.toIntArray(), ahead) }
+        scope.launch(engine) { LuckyEngine.chooseTorrentFiles(indicesOf(files), indicesOf(subtitles), ahead) }
+    }
+
+    private fun canPrefetch(next: TorrentFile): Boolean {
+        val known = current.value
+        val status = known.status ?: return false
+        val video = known.video ?: return false
+        return status.isComplete(video) && next.length - status.have(next.index) < (known.room ?: 0L)
+    }
+
+    private fun indicesOf(files: List<TorrentFile>): IntArray = files.map { it.index }.toIntArray()
+
+    private fun subtitlesOf(video: TorrentFile): List<TorrentFile> {
+        val known = current.value
+        val details = known.details ?: return emptyList()
+        return subtitleFiles.getOrPut(video.index) {
+            TorrentSubtitles.of(details, known.videos, video, LocaleHelper.resolveEffectiveLocale(app))
+        }
+    }
+
+    internal suspend fun subtitles(uri: Uri): List<TorrentFile> {
+        val hash = TorrentLinks.hashOf(uri)
+        val index = TorrentLinks.indexOf(uri)
+        val ready = current.first { it.hash == hash && it.details != null }
+        return ready.videos.firstOrNull { it.index == index }?.let(::subtitlesOf).orEmpty()
+    }
+
+    internal suspend fun fetched(uri: Uri, file: TorrentFile): Uri {
+        val hash = TorrentLinks.hashOf(uri)
+        val ready = current.first { it.hash == hash && it.status?.isComplete(file.index) == true }
+        return Uri.fromFile(TorrentStorage.file(app, ready.hash.orEmpty(), file.path))
     }
 
     fun pick(index: Int?) {
         durationMs = 0L
+        current.value.video?.takeIf { it != index }?.let(watched::add)
         update { copy(video = index, status = null) }
         scope.launch { refresh() }
     }
 
-    fun launched() = update { copy(opening = false, launch = null) }
+    fun launched() {
+        update { copy(opening = false, launch = null) }
+        val hash = current.value.hash
+        scope.launch(engine) { tidy(keep = hash) }
+    }
 
     fun cancel(context: Context, playing: String?) {
         if (!current.value.opening) return
@@ -315,6 +385,11 @@ object TorrentStreams {
     fun allowMobileData(always: Boolean) {
         current.value.hash?.let(allowedOnMobile::add)
         if (always) LuckyPrefs.get(app).edit { putBoolean(LuckyPrefs.TORRENT_MOBILE_DATA, true) }
+        settle()
+    }
+
+    fun acceptRoom() {
+        update { copy(roomAccepted = true) }
         settle()
     }
 
@@ -364,11 +439,12 @@ object TorrentStreams {
         restTimer?.cancel()
         network = null
         allowedOnMobile.clear()
+        watched.clear()
         current.value = TorrentState()
         scope.launch(engine) {
             travel(null, emptyList())
             LuckyEngine.closeTorrent()
-            TorrentStorage.trim()
+            tidy(keep = null)
         }
     }
 }

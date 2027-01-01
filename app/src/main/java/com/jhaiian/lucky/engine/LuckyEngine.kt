@@ -83,7 +83,7 @@ object LuckyEngine {
 
     internal fun connectTorrent(trackers: String, relay: String?) = nativeTorrentConnect(trackers, relay)
 
-    internal fun chooseTorrentFiles(files: IntArray, ahead: Long) = nativeTorrentChoose(files, ahead)
+    internal fun chooseTorrentFiles(files: IntArray, subtitles: IntArray, ahead: Long) = nativeTorrentChoose(files, subtitles, ahead)
 
     internal fun disconnectTorrent() = nativeTorrentDisconnect()
 
@@ -93,9 +93,11 @@ object LuckyEngine {
 
     internal fun isTorrentIdle(): Boolean = nativeTorrentIdle()
 
-    internal fun savedTorrents(): String = if (isAvailable) nativeTorrentSaved() else ""
+    internal fun forgetTorrentFiles(hash: String, files: IntArray): Boolean = nativeTorrentForget(hash, files)
 
-    internal fun removeTorrent(hash: String, keepDetails: Boolean): Boolean = nativeTorrentRemove(hash, keepDetails)
+    internal fun clearTorrents(keep: String?) {
+        if (isAvailable) nativeTorrentClear(keep)
+    }
 
     internal fun createThumbnailer(detachedFd: Int): Long {
         if (!isAvailable) {
@@ -322,7 +324,7 @@ object LuckyEngine {
     private external fun nativeTorrentConnect(trackers: String, relay: String?)
 
     @JvmStatic
-    private external fun nativeTorrentChoose(files: IntArray, ahead: Long)
+    private external fun nativeTorrentChoose(files: IntArray, subtitles: IntArray, ahead: Long)
 
     @JvmStatic
     private external fun nativeTorrentDisconnect()
@@ -334,10 +336,10 @@ object LuckyEngine {
     private external fun nativeTorrentIdle(): Boolean
 
     @JvmStatic
-    private external fun nativeTorrentSaved(): String
+    private external fun nativeTorrentForget(hash: String, files: IntArray): Boolean
 
     @JvmStatic
-    private external fun nativeTorrentRemove(hash: String, keepDetails: Boolean): Boolean
+    private external fun nativeTorrentClear(keep: String?)
 
     @JvmStatic
     private external fun nativePlayerPlay(handle: Long)

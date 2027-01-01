@@ -273,7 +273,7 @@ fun NetworkStreamDialog(visible: Boolean, onDismiss: () -> Unit, onPlay: (Networ
                     recent.take(RECENT_SHOWN).forEach { stream ->
                         RecentStreamRow(
                             stream = stream,
-                            onClick = { onPlay(stream) },
+                            onClick = { if (TorrentLinks.isTorrent(stream.url)) onTorrent(Uri.parse(stream.url)) else onPlay(stream) },
                             onRemove = { NetworkStreams.remove(context, stream.url) }
                         )
                     }
@@ -422,7 +422,7 @@ private fun RecentStreamRow(stream: NetworkStream, onClick: () -> Unit, onRemove
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                stream.url.substringAfter("://"),
+                if (TorrentLinks.isTorrent(stream.url)) stringResource(R.string.stream_recent_torrent) else stream.url.substringAfter("://"),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.secondaryText,
                 maxLines = 1,

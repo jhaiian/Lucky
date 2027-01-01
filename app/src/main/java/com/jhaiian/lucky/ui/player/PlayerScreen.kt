@@ -200,7 +200,7 @@ private class ViewMemory {
     var ready = false
 }
 
-private class SavedExternal(val uri: String, val name: String)
+private class SavedExternal(val uri: String?, val name: String)
 
 private class GestureScratch {
     var startPosition = 0L
@@ -762,6 +762,7 @@ private fun PlayerSessionState.PlayerSession(
             status = handoff.status()
             statusKey = uriKey
             player = handoff
+            if (isTorrent) job = scope.launch { addTorrentSubtitles(context, handoff, autoSubtitles, remembered?.subtitle) }
         } else {
             job = scope.launch {
                 var owned: LuckyPlayer? = null
@@ -806,6 +807,7 @@ private fun PlayerSessionState.PlayerSession(
                         autoSubtitles && !subtitleRestored,
                         remembered?.subtitle?.takeIf { !subtitleRestored }
                     ) { id, sidecarUri, name -> externalSubtitles[id] = SavedExternal(sidecarUri, name) }
+                    if (isTorrent) addTorrentSubtitles(context, opened, autoSubtitles && !subtitleRestored, remembered?.subtitle)
                 } finally {
                     owned?.let { closeInBackground(it) }
                 }
@@ -1099,7 +1101,8 @@ private fun PlayerSessionState.PlayerSession(
 
     val lowRam = remember(context) { isLowRamDevice(context) }
     val preloadTarget = next?.takeIf {
-        !lowRam && !power.saver && ui.repeat != RepeatMode.ONE && (config.autoplayNext || ui.repeat == RepeatMode.ALL) && ui.sleepTimer?.endOfVideo != true
+        !lowRam && !power.saver && ui.repeat != RepeatMode.ONE && (config.autoplayNext || ui.repeat == RepeatMode.ALL) && ui.sleepTimer?.endOfVideo != true &&
+            TorrentLinks.canPreload(it.uri, uriKey)
     }
     LaunchedEffect(player, preloadTarget) {
         val active = player ?: return@LaunchedEffect
@@ -2446,6 +2449,13 @@ private fun PlayerSessionState.PlayerSession(
         onLoopClear = clearLoop,
         onScreenshot = { takeScreenshot() }
     )
+}
+
+private suspend fun PlayerSessionState.addTorrentSubtitles(context: Context, target: LuckyPlayer, automatic: Boolean, remembered: SavedSubtitle?) {
+    val chosen = trackMemory.subtitle
+    attachTorrentSubtitles(context, target, uri, automatic, remembered, canSelect = { trackMemory.subtitle == chosen }) { id, name ->
+        externalSubtitles[id] = SavedExternal(null, name)
+    }
 }
 
 @Composable

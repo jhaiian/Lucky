@@ -288,6 +288,8 @@
     <string name="settings_watch_history">Histórico de exibição</string>
     <string name="settings_watch_history_on">Lembra onde você parou</string>
     <string name="settings_watch_history_off">Desativado, o progresso não é salvo</string>
+    <string name="settings_torrents">Torrents</string>
+    <string name="settings_torrents_summary">Dados móveis e VPN</string>
     <string name="settings_about">Sobre</string>
     <string name="settings_about_summary">Versão %1$s, licença e bibliotecas</string>
     <string name="settings_preview_label">Prévia</string>
@@ -493,6 +495,7 @@
     <string name="settings_clear_history_message">Todo o progresso salvo será apagado e Continuar assistindo vai ficar vazio. Não dá para desfazer.</string>
     <string name="settings_clear_history_done">Histórico de exibição limpo</string>
     <string name="settings_history_note">Seu histórico fica neste aparelho e nunca é compartilhado.</string>
+    <string name="settings_torrents_note">Enquanto um vídeo está aberto, o Lucky também o envia para outras pessoas. Quando você fecha, o envio para e o vídeo é apagado deste aparelho.</string>
     <string name="settings_action_cancel">Cancelar</string>
     <string name="settings_action_clear">Limpar</string>
     <string name="settings_action_reset">Redefinir</string>
@@ -1306,6 +1309,7 @@
     <string name="stream_recent_title">Transmissões recentes</string>
     <string name="stream_recent_clear">Limpar</string>
     <string name="stream_recent_remove">Remover das recentes</string>
+    <string name="stream_recent_torrent">Torrent</string>
     <string name="stream_play">Reproduzir</string>
     <string name="stream_error_message">Não foi possível conectar a esta transmissão. Confira o link e sua conexão com a internet e tente de novo.</string>
     <string name="torrent_open_file">Abrir um arquivo .torrent</string>
@@ -1327,9 +1331,14 @@
     <string name="torrent_mobile_message">Os torrents baixam e enviam ao mesmo tempo, então podem gastar muitos dados.</string>
     <string name="torrent_mobile_size">O vídeo inteiro tem %1$s.</string>
     <string name="torrent_mobile_always">Sempre permitir dados móveis</string>
+    <string name="torrent_mobile_always_summary">Assistir sem perguntar quando você estiver fora do Wi-Fi</string>
     <string name="torrent_mobile_allow">Assistir</string>
     <string name="torrent_mobile_decline">Agora não</string>
     <string name="torrent_use_mobile_data">Usar dados móveis</string>
+    <string name="torrent_storage_title">Talvez este vídeo não caiba</string>
+    <string name="torrent_storage_message">Ele tem %1$s, e este aparelho tem %2$s livres.</string>
+    <string name="torrent_storage_hint">O Lucky guarda o que já carregou até você fechar o vídeo. Se o espaço acabar, a reprodução para no meio.</string>
+    <string name="torrent_storage_play">Assistir mesmo assim</string>
     <string name="torrent_alone_title">Ninguém está compartilhando isso agora</string>
     <string name="torrent_alone_message">O Lucky ainda não encontrou ninguém com este vídeo. Alguém pode ficar online mais tarde, então você pode continuar esperando ou voltar outra hora.</string>
     <string name="torrent_alone_wait">Continuar esperando</string>
@@ -1478,5 +1487,6 @@
         <item>apoiar, apoio, doar, doação, café, me pague um café, gorjeta, contribuir, patrocinar</item>
         <item>vidro, líquido, fosco, desfoque, transparente, transparência, translúcido</item>
         <item>abertura, aberturas, intro, introdução, créditos, encerramento, episódio, episódios, série, séries</item>
+        <item>torrent, torrents, magnet, bittorrent, p2p, seed, enviar, upload, vpn, dados móveis, dados, internet móvel</item>
     </string-array>
 </resources>

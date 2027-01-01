@@ -18,7 +18,7 @@ use url::form_urlencoded::byte_serialize;
 use crate::Failure;
 use crate::details::Details;
 use crate::library::Library;
-use crate::torrent::{Connection, Torrent, unchecked_bytes};
+use crate::torrent::{Choice, Connection, Torrent, unchecked_bytes};
 
 const PEER_LIMIT: usize = 80;
 const DISK_WORKERS: usize = 16;
@@ -158,8 +158,8 @@ async fn add(
         .ok_or(Failure::Broken)
 }
 
-async fn steer(torrent: &Torrent, handle: &Arc<ManagedTorrent>, ahead: Option<u64>, hints: &mut Vec<Hint>) {
-    let wanted = torrent.hints(ahead);
+async fn steer(torrent: &Torrent, handle: &Arc<ManagedTorrent>, choice: &Choice, hints: &mut Vec<Hint>) {
+    let wanted = torrent.hints(choice);
     hints.truncate(wanted.len());
     for (slot, (file, position)) in wanted.into_iter().enumerate() {
         if hints.get(slot).is_none_or(|hint| hint.file != file) {
@@ -231,7 +231,7 @@ async fn follow(torrent: &Torrent, library: &Library, options: &Connection, sess
             return Err(failure);
         }
         refresh(torrent, &api, &handle);
-        steer(torrent, &handle, choice.ahead, &mut hints).await;
+        steer(torrent, &handle, &choice, &mut hints).await;
         let waiting = torrent.is_waiting();
         if waiting && !was_waiting {
             mark_unchecked(torrent, &handle);

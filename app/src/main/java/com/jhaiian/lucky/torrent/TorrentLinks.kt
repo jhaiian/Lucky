@@ -19,7 +19,12 @@ object TorrentLinks {
 
     fun isTorrent(uri: Uri): Boolean = uri.scheme == SCHEME
 
-    fun videoUri(hash: String, index: Int): String = "$SCHEME://$hash/$index"
+    fun torrentUri(hash: String): String = "$SCHEME://$hash"
+
+    fun videoUri(hash: String, index: Int): String = "${torrentUri(hash)}/$index"
+
+    fun canPreload(next: String, playing: String): Boolean =
+        !isTorrent(next) || next.substringBeforeLast('/') == playing.substringBeforeLast('/')
 
     fun hashOf(uri: Uri): String? = uri.takeIf { isTorrent(it) }?.host
 

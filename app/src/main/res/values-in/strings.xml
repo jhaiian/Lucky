@@ -274,6 +274,8 @@
     <string name="settings_watch_history">Riwayat tontonan</string>
     <string name="settings_watch_history_on">Mengingat posisi terakhir yang Anda tonton</string>
     <string name="settings_watch_history_off">Nonaktif, progres tidak disimpan</string>
+    <string name="settings_torrents">Torrent</string>
+    <string name="settings_torrents_summary">Data seluler dan VPN</string>
     <string name="settings_about">Tentang</string>
     <string name="settings_about_summary">Versi %1$s, lisensi, dan library</string>
     <string name="settings_preview_label">Pratinjau</string>
@@ -475,6 +477,7 @@
     <string name="settings_clear_history_message">Semua progres yang tersimpan akan dihapus dan Lanjutkan menonton akan kosong. Tindakan ini tidak bisa dibatalkan.</string>
     <string name="settings_clear_history_done">Riwayat tontonan dihapus</string>
     <string name="settings_history_note">Riwayat tontonan Anda tetap di perangkat ini dan tidak pernah dibagikan.</string>
+    <string name="settings_torrents_note">Selama video terbuka, Lucky juga mengunggahnya ke orang lain. Saat ditutup, unggahan berhenti dan video dihapus dari perangkat ini.</string>
     <string name="settings_action_cancel">Batal</string>
     <string name="settings_action_clear">Hapus</string>
     <string name="settings_action_reset">Atur ulang</string>
@@ -1276,6 +1279,7 @@
     <string name="stream_recent_title">Streaming terakhir</string>
     <string name="stream_recent_clear">Hapus</string>
     <string name="stream_recent_remove">Hapus dari streaming terakhir</string>
+    <string name="stream_recent_torrent">Torrent</string>
     <string name="stream_play">Putar</string>
     <string name="stream_error_message">Tidak dapat terhubung ke streaming ini. Periksa link dan koneksi internet Anda, lalu coba lagi.</string>
     <string name="torrent_open_file">Buka file .torrent</string>
@@ -1297,9 +1301,14 @@
     <string name="torrent_mobile_message">Torrent mengunduh sekaligus mengunggah, jadi bisa menghabiskan banyak kuota.</string>
     <string name="torrent_mobile_size">Ukuran seluruh video %1$s.</string>
     <string name="torrent_mobile_always">Selalu izinkan data seluler</string>
+    <string name="torrent_mobile_always_summary">Langsung streaming tanpa bertanya saat tidak memakai Wi-Fi</string>
     <string name="torrent_mobile_allow">Streaming</string>
     <string name="torrent_mobile_decline">Nanti saja</string>
     <string name="torrent_use_mobile_data">Pakai data seluler</string>
+    <string name="torrent_storage_title">Video ini mungkin tidak muat</string>
+    <string name="torrent_storage_message">Ukurannya %1$s, sedangkan ruang kosong di perangkat ini %2$s.</string>
+    <string name="torrent_storage_hint">Lucky menyimpan bagian yang sudah dimuat sampai video ditutup. Kalau ruang habis, pemutaran akan berhenti di tengah jalan.</string>
+    <string name="torrent_storage_play">Tetap putar</string>
     <string name="torrent_alone_title">Belum ada yang membagikan ini</string>
     <string name="torrent_alone_message">Lucky belum menemukan siapa pun yang punya video ini. Mungkin nanti ada yang online, jadi Anda bisa terus menunggu atau mencoba lagi lain waktu.</string>
     <string name="torrent_alone_wait">Tetap tunggu</string>
@@ -1436,5 +1445,6 @@
         <item>dukung, dukungan, donasi, berdonasi, traktir kopi, kopi, tip, sumbangan, kontribusi, sponsor</item>
         <item>kaca, cair, buram, mengilap, blur, transparan, transparansi, tembus, bening</item>
         <item>intro, pembuka, opening, kredit, penutup, ending, outro, episode, serial, seri</item>
+        <item>torrent, magnet, bittorrent, p2p, seed, unggah, upload, vpn, data seluler, kuota</item>
     </string-array>
 </resources>

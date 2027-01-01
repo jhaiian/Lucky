@@ -9,7 +9,6 @@ mod torrent;
 use serde::Serialize;
 
 pub use engine::{Entry, Listing, Opened, Torrents, get, prepare};
-pub use library::Saved;
 pub use reader::TorrentReader;
 pub use torrent::{Connection, FileStatus, Phase, Status};
 

@@ -295,6 +295,8 @@
     <string name="settings_watch_history">История просмотра</string>
     <string name="settings_watch_history_on">Запоминает, где вы остановились</string>
     <string name="settings_watch_history_off">Выключено, прогресс не сохраняется</string>
+    <string name="settings_torrents">Торренты</string>
+    <string name="settings_torrents_summary">Мобильный интернет и VPN</string>
     <string name="settings_about">О приложении</string>
     <string name="settings_about_summary">Версия %1$s, лицензия и библиотеки</string>
     <string name="settings_preview_label">Предпросмотр</string>
@@ -502,6 +504,7 @@
     <string name="settings_clear_history_message">Весь сохранённый прогресс будет удалён, а раздел «Продолжить просмотр» опустеет. Это действие нельзя отменить.</string>
     <string name="settings_clear_history_done">История просмотра очищена</string>
     <string name="settings_history_note">История просмотра хранится только на этом устройстве и никуда не передаётся.</string>
+    <string name="settings_torrents_note">Пока видео открыто, Lucky ещё и раздаёт его другим. Когда вы его закрываете, раздача прекращается, а видео удаляется с устройства.</string>
     <string name="settings_action_cancel">Отмена</string>
     <string name="settings_action_clear">Очистить</string>
     <string name="settings_action_reset">Сбросить</string>
@@ -1321,6 +1324,7 @@
     <string name="stream_recent_title">Недавние трансляции</string>
     <string name="stream_recent_clear">Очистить</string>
     <string name="stream_recent_remove">Убрать из недавних</string>
+    <string name="stream_recent_torrent">Торрент</string>
     <string name="stream_play">Смотреть</string>
     <string name="stream_error_message">Не удалось подключиться к трансляции. Проверьте ссылку и подключение к интернету и попробуйте ещё раз.</string>
     <string name="torrent_open_file">Открыть файл .torrent</string>
@@ -1342,9 +1346,14 @@
     <string name="torrent_mobile_message">Торренты одновременно загружают и раздают, поэтому могут израсходовать много трафика.</string>
     <string name="torrent_mobile_size">Размер всего видео: %1$s.</string>
     <string name="torrent_mobile_always">Всегда разрешать мобильный интернет</string>
+    <string name="torrent_mobile_always_summary">Не спрашивать, если нет Wi-Fi</string>
     <string name="torrent_mobile_allow">Смотреть</string>
     <string name="torrent_mobile_decline">Не сейчас</string>
     <string name="torrent_use_mobile_data">Использовать мобильный интернет</string>
+    <string name="torrent_storage_title">Видео может не поместиться</string>
+    <string name="torrent_storage_message">Его размер: %1$s, а на устройстве свободно %2$s.</string>
+    <string name="torrent_storage_hint">Lucky хранит загруженное, пока вы не закроете видео. Если место закончится, воспроизведение прервётся на середине.</string>
+    <string name="torrent_storage_play">Всё равно смотреть</string>
     <string name="torrent_alone_title">Сейчас это никто не раздаёт</string>
     <string name="torrent_alone_message">Lucky пока не нашёл никого, у кого есть это видео. Возможно, кто-то появится в сети позже: можно подождать или вернуться в другой раз.</string>
     <string name="torrent_alone_wait">Подождать ещё</string>
@@ -1499,5 +1508,6 @@
         <item>поддержка, поддержать, донат, пожертвование, кофе, угостить кофе, чаевые, спонсор, помочь</item>
         <item>стекло, стеклянный, жидкое, матовое, размытие, блюр, прозрачность, прозрачный, полупрозрачный</item>
         <item>заставка, заставки, интро, опенинг, титры, эндинг, концовка, серия, серии, сериал, эпизод</item>
+        <item>торрент, торренты, torrent, magnet, магнет, bittorrent, p2p, раздача, сиды, vpn, впн, мобильный интернет, трафик</item>
     </string-array>
 </resources>

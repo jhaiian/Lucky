@@ -1,7 +1,6 @@
 use std::collections::HashSet;
 use std::io;
 use std::path::Path;
-use std::str::FromStr;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 use std::thread;
@@ -13,7 +12,7 @@ use tokio::runtime::{Builder, Runtime};
 
 use crate::Failure;
 use crate::details::{Details, Magnet};
-use crate::library::{Library, Saved};
+use crate::library::Library;
 use crate::reader::TorrentReader;
 use crate::session;
 use crate::torrent::{Choice, Connection, Status, Torrent};
@@ -112,7 +111,6 @@ impl Torrents {
         }
         let torrent = current.get_or_insert_with(|| self.reuse_or_create(id, trackers));
         if let Some(details) = details {
-            self.library.touch(&details.hash());
             torrent.set_details(details, &self.library);
         }
     }
@@ -173,9 +171,9 @@ impl Torrents {
         });
     }
 
-    pub fn choose(&self, files: Vec<usize>, ahead: Option<u64>) {
+    pub fn choose(&self, files: Vec<usize>, subtitles: Vec<usize>, ahead: Option<u64>) {
         if let Some(torrent) = self.current() {
-            torrent.choose(Choice { files, ahead });
+            torrent.choose(Choice { files, subtitles, ahead });
         }
     }
 
@@ -208,10 +206,6 @@ impl Torrents {
         Some(TorrentReader::new(torrent, file, path, length))
     }
 
-    pub fn saved(&self) -> Vec<Saved> {
-        self.library.saved()
-    }
-
     fn released(&self, hash: &str) -> bool {
         if self.current().is_some_and(|torrent| torrent.hash() == hash && torrent.is_online()) {
             return false;
@@ -238,17 +232,18 @@ impl Torrents {
         forgotten.is_ok()
     }
 
-    pub fn remove(&self, hash: &str, keep_details: bool) -> bool {
-        if Id20::from_str(hash).is_err() || !self.released(hash) {
-            return false;
+    pub fn clear(&self, keep: Option<&str>) {
+        for hash in self.library.saved() {
+            if Some(hash.as_str()) != keep && self.released(&hash) {
+                self.library.remove(&hash);
+                self.reload(&hash);
+            }
         }
-        self.library.remove(hash, keep_details);
-        self.reload(hash);
-        true
     }
 
     fn reload(&self, hash: &str) {
-        if let Some(torrent) = self.current().filter(|torrent| torrent.hash() == hash) {
+        let known = lock(&self.opened).iter().filter_map(Weak::upgrade).find(|torrent| torrent.hash() == hash);
+        if let Some(torrent) = known {
             torrent.load_pieces(&self.library);
         }
     }

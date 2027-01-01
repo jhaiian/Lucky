@@ -14,6 +14,7 @@ import com.jhaiian.lucky.engine.PlaybackState
 import com.jhaiian.lucky.engine.PlayerStatus
 import com.jhaiian.lucky.engine.RendererPreference
 import com.jhaiian.lucky.torrent.TorrentLinks
+import com.jhaiian.lucky.torrent.TorrentStreams
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -132,6 +133,29 @@ internal suspend fun attachSidecars(
             } ?: sidecars.first()
             player.selectSubtitle(preferred.id)
         }
+    }
+}
+
+internal suspend fun attachTorrentSubtitles(
+    context: Context,
+    player: LuckyPlayer,
+    video: Uri,
+    autoSubtitles: Boolean,
+    remembered: SavedSubtitle?,
+    canSelect: () -> Boolean,
+    onAttached: (Int, String) -> Unit
+) {
+    val files = TorrentStreams.subtitles(video)
+    if (files.isEmpty()) return
+    val ready = withContext(Dispatchers.IO) { awaitTracks(player, patient = true) } ?: return
+    val saved = files.firstOrNull { it.name == remembered?.externalName }
+    val automatic = files.first().takeIf { autoSubtitles && remembered?.off != true && ready.selectedSubtitle == null }
+    val preferred = saved ?: automatic
+    for (file in files) {
+        val source = TorrentStreams.fetched(video, file)
+        val id = withContext(Dispatchers.IO) { player.addSubtitle(context, source, file.name) } ?: continue
+        onAttached(id, file.name)
+        if (file == preferred && canSelect()) player.selectSubtitle(id)
     }
 }
 

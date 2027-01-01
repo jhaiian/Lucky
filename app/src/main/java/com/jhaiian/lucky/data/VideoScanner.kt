@@ -13,6 +13,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import java.util.Locale
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.coroutineContext
@@ -57,6 +58,7 @@ object VideoScanner {
         "mp4", "m4v", "mkv", "webm", "mov", "avi", "ts", "m2ts", "mts", "3gp", "3g2", "flv", "wmv", "asf",
         "mpg", "mpeg", "vob", "ogv", "rm", "rmvb", "divx", "f4v", "mxf"
     )
+    private val subtitleExtensions = setOf("srt", "ass", "ssa", "vtt", "sub", "smi", "sup", "ttml", "lrc")
 
     private data class Found(
         val uri: Uri,
@@ -82,7 +84,11 @@ object VideoScanner {
         return hasVideoExtension(name)
     }
 
-    fun hasVideoExtension(name: String): Boolean = name.substringAfterLast('.', "").lowercase() in videoExtensions
+    fun hasVideoExtension(name: String): Boolean = extensionOf(name) in videoExtensions
+
+    fun hasSubtitleExtension(name: String): Boolean = extensionOf(name) in subtitleExtensions
+
+    private fun extensionOf(name: String): String = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
 
     private suspend fun walk(
         context: Context,

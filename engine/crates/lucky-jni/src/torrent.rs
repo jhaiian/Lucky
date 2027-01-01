@@ -24,6 +24,10 @@ fn opened_json(result: Option<Result<Opened, Failure>>) -> String {
     }
 }
 
+fn optional(env: &jni::Env<'_>, text: &JString<'_>) -> jni::errors::Result<Option<String>> {
+    if text.as_raw().is_null() { Ok(None) } else { text.try_to_string(env).map(Some) }
+}
+
 fn indices(env: &jni::Env<'_>, files: &JIntArray<'_>) -> jni::errors::Result<Vec<usize>> {
     let mut values = vec![0i32; files.len(env)?];
     files.get_region(env, 0, &mut values)?;
@@ -99,7 +103,7 @@ pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativeTorrentCo
     unowned_env
         .with_env(|env| -> jni::errors::Result<_> {
             let trackers = trackers.try_to_string(env)?.lines().map(str::to_owned).collect();
-            let relay = if relay.as_raw().is_null() { None } else { Some(relay.try_to_string(env)?) };
+            let relay = optional(env, &relay)?;
             if let Some(torrents) = lucky_torrent::get() {
                 torrents.connect(Connection { trackers, relay });
             }
@@ -113,13 +117,15 @@ pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativeTorrentCh
     mut unowned_env: EnvUnowned<'caller>,
     _this: JObject<'caller>,
     files: JIntArray<'caller>,
+    subtitles: JIntArray<'caller>,
     ahead: jlong,
 ) {
     unowned_env
         .with_env(|env| -> jni::errors::Result<_> {
             let files = indices(env, &files)?;
+            let subtitles = indices(env, &subtitles)?;
             if let Some(torrents) = lucky_torrent::get() {
-                torrents.choose(files, u64::try_from(ahead).ok());
+                torrents.choose(files, subtitles, u64::try_from(ahead).ok());
             }
             Ok(())
         })
@@ -181,16 +187,6 @@ pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativeTorrentId
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativeTorrentSaved<'caller>(
-    mut unowned_env: EnvUnowned<'caller>,
-    _this: JObject<'caller>,
-) -> JString<'caller> {
-    unowned_env
-        .with_env(|env| -> jni::errors::Result<_> { env.new_string(to_json(lucky_torrent::get().map(|torrents| torrents.saved()))) })
-        .resolve::<ThrowRuntimeExAndDefault>()
-}
-
-#[unsafe(no_mangle)]
 pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativeTorrentForget<'caller>(
     mut unowned_env: EnvUnowned<'caller>,
     _this: JObject<'caller>,
@@ -207,16 +203,18 @@ pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativeTorrentFo
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativeTorrentRemove<'caller>(
+pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativeTorrentClear<'caller>(
     mut unowned_env: EnvUnowned<'caller>,
     _this: JObject<'caller>,
-    hash: JString<'caller>,
-    keep_details: jboolean,
-) -> jboolean {
+    keep: JString<'caller>,
+) {
     unowned_env
         .with_env(|env| -> jni::errors::Result<_> {
-            let hash = hash.try_to_string(env)?;
-            Ok(lucky_torrent::get().is_some_and(|torrents| torrents.remove(&hash, keep_details)))
+            let keep = optional(env, &keep)?;
+            if let Some(torrents) = lucky_torrent::get() {
+                torrents.clear(keep.as_deref());
+            }
+            Ok(())
         })
         .resolve::<ThrowRuntimeExAndDefault>()
 }

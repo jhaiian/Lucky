@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import android.os.Build
 import com.jhaiian.lucky.BuildConfig
+import com.jhaiian.lucky.torrent.TorrentLinks
+import com.jhaiian.lucky.torrent.TorrentStorage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -88,11 +90,18 @@ object NetworkStreams {
     fun remove(context: Context, url: String) {
         ensureLoaded(context)
         update(context) { current -> current.filterNot { it.url == url } }
+        forgetTorrent(context, url)
     }
 
     fun clear(context: Context) {
         ensureLoaded(context)
+        val cleared = state.value
         update(context) { emptyList() }
+        cleared.forEach { forgetTorrent(context, it.url) }
+    }
+
+    private fun forgetTorrent(context: Context, url: String) {
+        TorrentLinks.hashOf(Uri.parse(url))?.let { TorrentStorage.forgetDetails(context, it) }
     }
 
     private fun update(context: Context, change: (List<NetworkStream>) -> List<NetworkStream>) {

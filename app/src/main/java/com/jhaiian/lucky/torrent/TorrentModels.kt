@@ -8,6 +8,8 @@ data class TorrentFile(val index: Int, val path: String, val length: Long) {
         get() = path.substringAfterLast('/')
     val title: String
         get() = name.substringBeforeLast('.').ifBlank { name }
+    val folder: String
+        get() = path.substringBeforeLast('/', "").substringAfterLast('/')
 }
 
 data class TorrentDetails(
@@ -67,11 +69,11 @@ data class TorrentStatus(
     val files: List<TorrentFileProgress>
 ) {
     fun isComplete(index: Int): Boolean = files.any { it.index == index && it.complete }
+
+    fun have(index: Int): Long = files.firstOrNull { it.index == index }?.have ?: 0L
 }
 
 internal data class TorrentOpening(val hash: String, val name: String?, val failure: TorrentFailure?)
-
-internal data class SavedTorrent(val hash: String, val bytes: Long, val usedAt: Long)
 
 private inline fun <T> JSONArray.mapObjects(transform: (JSONObject) -> T): List<T> = List(length()) { transform(getJSONObject(it)) }
 
@@ -115,9 +117,4 @@ internal fun parseStatus(json: String): TorrentStatus? {
             TorrentFileProgress(file.getInt("index"), file.getLong("have"), file.getLong("length"))
         }
     )
-}
-
-internal fun parseSaved(json: String): List<SavedTorrent> {
-    if (json.isEmpty()) return emptyList()
-    return JSONArray(json).mapObjects { SavedTorrent(it.getString("hash"), it.getLong("bytes"), it.getLong("usedAt")) }
 }

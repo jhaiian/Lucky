@@ -8,7 +8,7 @@ use tokio::sync::{Notify, watch};
 use tokio_util::sync::CancellationToken;
 
 use crate::Failure;
-use crate::details::Details;
+use crate::details::{Details, TorrentFile};
 use crate::library::Library;
 use crate::pieces;
 
@@ -26,6 +26,7 @@ pub(crate) struct Cursor {
 #[derive(Clone, PartialEq, Eq)]
 pub(crate) struct Choice {
     pub files: Vec<usize>,
+    pub subtitles: Vec<usize>,
     pub ahead: Option<u64>,
 }
 
@@ -180,28 +181,32 @@ impl Torrent {
         self.choice.subscribe()
     }
 
-    pub(crate) fn hints(&self, ahead: Option<u64>) -> Vec<(usize, u64)> {
+    pub(crate) fn hints(&self, choice: &Choice) -> Vec<(usize, u64)> {
         let Some(details) = self.details.get() else {
             return Vec::new();
         };
         let bits = self.bits();
+        let gap = |file: &TorrentFile, from: u64| {
+            let at = from + pieces::ready(details, &bits, file, from, u64::MAX);
+            (at < file.length).then_some(at)
+        };
         let mut hints = Vec::new();
         for cursor in lock(&self.cursors).iter().rev() {
             let Some(file) = details.files.get(cursor.file) else {
                 continue;
             };
-            let gap = |from: u64| {
-                let at = from + pieces::ready(details, &bits, file, from, u64::MAX);
-                (at < file.length).then_some(at)
-            };
             let position = cursor.position.load(Ordering::Acquire);
-            if let Some(at) = gap(position).filter(|at| ahead.is_none_or(|ahead| at - position < ahead)) {
+            if let Some(at) = gap(file, position).filter(|at| choice.ahead.is_none_or(|ahead| at - position < ahead)) {
                 hints.push((cursor.file, at));
             }
             let tail = file.length.saturating_sub(TAIL_SPAN);
-            if let Some(at) = gap(tail).filter(|_| tail > position + HINT_SPAN) {
+            if let Some(at) = gap(file, tail).filter(|_| tail > position + HINT_SPAN) {
                 hints.push((cursor.file, at));
             }
+        }
+        if !self.is_waiting() {
+            let missing = |index: &usize| details.files.get(*index).and_then(|file| gap(file, 0)).map(|at| (*index, at));
+            hints.extend(choice.subtitles.iter().filter_map(missing));
         }
         hints.truncate(MAX_HINTS);
         hints
@@ -296,7 +301,8 @@ impl Torrent {
     fn describe_files(&self, details: &Details, file: usize, unchecked: u64, status: &mut Status) {
         let bits = self.bits();
         let cursors = lock(&self.cursors).clone();
-        let mut shown: Vec<usize> = self.choice.borrow().as_ref().map(|choice| choice.files.clone()).unwrap_or_default();
+        let chosen = self.choice.borrow().clone();
+        let mut shown: Vec<usize> = chosen.map(|choice| [choice.files, choice.subtitles].concat()).unwrap_or_default();
         shown.push(file);
         shown.extend(cursors.iter().map(|cursor| cursor.file));
         shown.sort_unstable();

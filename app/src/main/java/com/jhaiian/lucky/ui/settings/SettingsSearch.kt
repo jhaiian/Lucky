@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.BubbleChart
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeviceHub
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.SettingsSuggest
@@ -364,6 +365,7 @@ private fun iconFor(page: SettingsPage): ImageVector = when (page) {
     SettingsPage.SCREEN_CALIBRATION -> Icons.Rounded.Tune
     SettingsPage.LIBRARY -> Icons.Rounded.VideoLibrary
     SettingsPage.WATCH_HISTORY -> Icons.Rounded.History
+    SettingsPage.TORRENTS -> Icons.Rounded.DeviceHub
     SettingsPage.UPDATES -> Icons.Rounded.SystemUpdate
     SettingsPage.CRASH_LOGS -> Icons.Rounded.BugReport
     SettingsPage.ABOUT -> Icons.Rounded.Info

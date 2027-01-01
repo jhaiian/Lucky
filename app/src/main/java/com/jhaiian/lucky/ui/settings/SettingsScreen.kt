@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.DeviceHub
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Info
@@ -33,7 +34,7 @@ import com.jhaiian.lucky.ui.components.section
 import com.jhaiian.lucky.update.UpdateChecker
 
 enum class SettingsPage {
-    LOOK_AND_FEEL, PLAYBACK, AUDIO, PLAYER, PROFILES, LIBRARY, WATCH_HISTORY, UPDATES, CRASH_LOGS, ABOUT, PLAYER_LOOK, GESTURES, SCREEN_CALIBRATION, CUSTOM_THEMES, LIQUID_GLASS, SUPPORT;
+    LOOK_AND_FEEL, PLAYBACK, AUDIO, PLAYER, PROFILES, LIBRARY, WATCH_HISTORY, TORRENTS, UPDATES, CRASH_LOGS, ABOUT, PLAYER_LOOK, GESTURES, SCREEN_CALIBRATION, CUSTOM_THEMES, LIQUID_GLASS, SUPPORT;
 
     val parent: SettingsPage?
         get() = when (this) {
@@ -52,6 +53,7 @@ enum class SettingsPage {
             PROFILES -> R.string.settings_profiles_page
             LIBRARY -> R.string.settings_library
             WATCH_HISTORY -> R.string.settings_watch_history
+            TORRENTS -> R.string.settings_torrents
             UPDATES -> R.string.update_settings_title
             CRASH_LOGS -> R.string.crash_log_title
             ABOUT -> R.string.settings_about
@@ -160,6 +162,13 @@ fun SettingsScreen(onOpenPage: (SettingsPage) -> Unit, modifier: Modifier = Modi
                     subtitle = stringResource(if (history.value) R.string.settings_watch_history_on else R.string.settings_watch_history_off),
                     onClick = { onOpenPage(SettingsPage.WATCH_HISTORY) }
                 )
+                RowDivider()
+                SettingsRow(
+                    icon = Icons.Rounded.DeviceHub,
+                    title = stringResource(R.string.settings_torrents),
+                    subtitle = stringResource(R.string.settings_torrents_summary),
+                    onClick = { onOpenPage(SettingsPage.TORRENTS) }
+                )
             }
             section(key = "settings_more", title = null) {
                 if (UpdateChecker.supported) {
@@ -237,6 +246,7 @@ private fun SettingsPageContent(
         SettingsPage.GESTURES -> GesturesSettings(onBack = onBack, modifier = modifier)
         SettingsPage.LIBRARY -> LibrarySettings(onBack = onBack, onManageFolders = onManageFolders, modifier = modifier)
         SettingsPage.WATCH_HISTORY -> WatchHistorySettings(onBack = onBack, modifier = modifier)
+        SettingsPage.TORRENTS -> TorrentSettings(onBack = onBack, modifier = modifier)
         SettingsPage.UPDATES -> UpdateSettings(onBack = onBack, modifier = modifier)
         SettingsPage.CRASH_LOGS -> CrashLogSettings(onBack = onBack, modifier = modifier)
         SettingsPage.ABOUT -> AboutSettings(onBack = onBack, modifier = modifier)
