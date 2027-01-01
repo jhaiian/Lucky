@@ -182,6 +182,7 @@ internal val LanguageOptions = listOf(
     LabeledOption(LocaleHelper.LANGUAGE_SYSTEM, R.string.settings_language_system),
     LabeledOption(LocaleHelper.LANGUAGE_ENGLISH, R.string.language_name_english),
     LabeledOption(LocaleHelper.LANGUAGE_CHINESE_SIMPLIFIED, R.string.language_name_chinese_simplified),
+    LabeledOption(LocaleHelper.LANGUAGE_CHINESE_TRADITIONAL, R.string.language_name_chinese_traditional),
     LabeledOption(LocaleHelper.LANGUAGE_INDONESIAN, R.string.language_name_indonesian),
     LabeledOption(LocaleHelper.LANGUAGE_SPANISH, R.string.language_name_spanish),
     LabeledOption(LocaleHelper.LANGUAGE_FILIPINO, R.string.language_name_filipino),
