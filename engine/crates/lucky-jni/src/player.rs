@@ -132,6 +132,39 @@ pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativePlayerCre
 }
 
 #[unsafe(no_mangle)]
+#[allow(clippy::too_many_arguments)]
+pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativePlayerCreateTorrent<'caller>(
+    mut unowned_env: EnvUnowned<'caller>,
+    _this: JObject<'caller>,
+    hash: JString<'caller>,
+    file: jint,
+    sink: JObject<'caller>,
+    prefer_hardware: jboolean,
+    renderer: jint,
+    autoplay: jboolean,
+    preload: jboolean,
+) -> jlong {
+    unowned_env
+        .with_env(|env| -> jni::errors::Result<_> {
+            crate::init();
+            let hash = hash.try_to_string(env)?;
+            let reader = usize::try_from(file).ok().and_then(|file| lucky_torrent::get()?.reader(&hash, file));
+            let Some(reader) = reader else {
+                return Ok(0);
+            };
+            let audio: Option<Box<dyn AudioOutput>> = if sink.as_raw().is_null() {
+                None
+            } else {
+                let vm = env.get_java_vm()?;
+                let global = env.new_global_ref(&sink)?;
+                Some(Box::new(JniAudioOutput::new(vm, global)))
+            };
+            Ok(launch_player(MediaSource::Reader(Box::new(reader)), audio, prefer_hardware, renderer, autoplay, preload))
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativePlayerPlay<'caller>(
     mut unowned_env: EnvUnowned<'caller>,
     _this: JObject<'caller>,

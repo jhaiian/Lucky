@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use lucky_ffmpeg_sys as sys;
 
 use crate::error::{Error, Result, check};
-use crate::io::{self, FdSource};
+use crate::io::{self, ByteSource, MediaReader};
 use crate::network::{self, NetworkHook, NetworkSource};
 use crate::packet::Packet;
 use crate::util::{c_str, dict_get, rescale_to_ms};
@@ -18,7 +18,7 @@ const IO_BUFFER_SIZE: usize = 256 * 1024;
 pub struct Input {
     context: *mut sys::AVFormatContext,
     avio: *mut sys::AVIOContext,
-    source: *mut FdSource,
+    source: *mut ByteSource,
     hook: *mut NetworkHook,
     interrupt: *mut Arc<AtomicBool>,
 }
@@ -39,7 +39,17 @@ impl Input {
     }
 
     pub fn open_fd_with_interrupt(fd: OwnedFd, interrupt: Arc<AtomicBool>) -> Result<Self> {
-        let source = FdSource::new(fd)?;
+        Self::open_source(ByteSource::from_fd(fd)?, interrupt)
+    }
+
+    pub fn open_reader(reader: Box<dyn MediaReader>, interrupt: Arc<AtomicBool>) -> Result<Self> {
+        let mut source = ByteSource::from_reader(reader);
+        let stop = interrupt.clone();
+        source.set_abort(Some(Box::new(move || stop.load(Ordering::Acquire))));
+        Self::open_source(source, interrupt)
+    }
+
+    fn open_source(source: ByteSource, interrupt: Arc<AtomicBool>) -> Result<Self> {
         let seekable = source.seekable();
         let mut input = Input {
             context: ptr::null_mut(),
@@ -124,6 +134,19 @@ impl Input {
 
     pub fn is_network(&self) -> bool {
         self.source.is_null()
+    }
+
+    pub fn is_reader(&self) -> bool {
+        !self.source.is_null() && unsafe { (*self.source).is_reader() }
+    }
+
+    pub fn clear_read_error(&mut self) {
+        if !self.avio.is_null() {
+            unsafe {
+                (*self.avio).error = 0;
+                (*self.avio).eof_reached = 0;
+            }
+        }
     }
 
     fn segmented(&self) -> bool {

@@ -30,7 +30,7 @@ pub use resample::{ChannelLayout, Resampler, channel};
 pub use scale::Scaler;
 pub use subtitle::{DecodedSubtitle, SubtitleBitmap, SubtitleContent, SubtitleDecoder};
 pub use input::{Attachment, Chapter, Input};
-pub use io::FdSource;
+pub use io::{ByteSource, MediaReader};
 pub use log_bridge::install_log_bridge;
 pub use network::NetworkSource;
 pub use lucky_ffmpeg_sys as sys;

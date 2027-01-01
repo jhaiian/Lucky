@@ -12,6 +12,8 @@ use serde::Serialize;
 mod audio_sink;
 #[cfg(target_os = "android")]
 mod player;
+#[cfg(target_os = "android")]
+mod torrent;
 
 static INIT: Once = Once::new();
 

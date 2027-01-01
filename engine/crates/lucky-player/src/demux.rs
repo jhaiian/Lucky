@@ -351,6 +351,16 @@ fn initial_subtitle(tracks: &[TrackEntry]) -> Option<usize> {
         .map(|t| t.index as usize)
 }
 
+fn guard_reads(input: &mut Input, shared: &Arc<Shared>, stop_on_seek: bool) {
+    if !input.is_reader() {
+        return;
+    }
+    let shared = shared.clone();
+    input.set_abort_check(Some(Box::new(move || {
+        shared.aborted() || (stop_on_seek && shared.seek_pending.load(Ordering::Acquire))
+    })));
+}
+
 pub fn run_demuxer(
     shared: Arc<Shared>,
     source: MediaSource,
@@ -529,6 +539,7 @@ pub fn run_demuxer(
     let start_us = input.start_time_us();
     let mut serial = shared.current_serial();
     let mut reached_end = false;
+    guard_reads(&mut input, &shared, true);
     while !shared.aborted() {
         if shared.seek_pending.swap(false, Ordering::AcqRel) {
             let request = shared.seek.lock().unwrap_or_else(|e| e.into_inner()).take();
@@ -575,9 +586,14 @@ pub fn run_demuxer(
                     stream,
                     mode: subtitles.mode,
                 }));
+                guard_reads(&mut input, &shared, false);
+                if input.is_reader() {
+                    input.clear_read_error();
+                }
                 if let Err(error) = input.seek(request.target_us) {
                     log::warn!("seek to {} us failed: {error}", request.target_us);
                 }
+                guard_reads(&mut input, &shared, true);
                 serial = request.serial;
                 let target = request.exact.then_some(request.target_us);
                 shared.video_packets.flush(serial, target);
@@ -633,6 +649,9 @@ pub fn run_demuxer(
             Err(error) => {
                 if shared.aborted() {
                     break;
+                }
+                if input.is_reader() && shared.seek_pending.load(Ordering::Acquire) {
+                    continue;
                 }
                 if !error.is_eof() {
                     log::warn!("demuxer stopped: {error}");

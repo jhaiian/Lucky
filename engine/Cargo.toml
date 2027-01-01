@@ -6,7 +6,7 @@ members = ["crates/*"]
 version = "1.0.3"
 edition = "2024"
 license = "GPL-3.0-or-later"
-rust-version = "1.85"
+rust-version = "1.88"
 publish = false
 
 [workspace.dependencies]
@@ -16,6 +16,7 @@ lucky-player = { path = "crates/lucky-player" }
 lucky-render = { path = "crates/lucky-render" }
 lucky-android = { path = "crates/lucky-android" }
 lucky-ass = { path = "crates/lucky-ass" }
+lucky-torrent = { path = "crates/lucky-torrent" }
 jni = "0.22"
 log = "0.4"
 android_logger = "0.15"
@@ -23,6 +24,11 @@ libc = "0.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
+librqbit = { version = "9.1", default-features = false }
+librqbit-core = { version = "9.1", default-features = false, features = ["sha1-ring"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"] }
+tokio-util = "0.7"
+url = "2"
 bindgen = "0.73"
 cc = "1"
 glow = "0.18"

@@ -1,0 +1,17 @@
+[package]
+name = "lucky-torrent"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+lucky-ffmpeg.workspace = true
+librqbit.workspace = true
+librqbit-core.workspace = true
+log.workspace = true
+serde.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+url.workspace = true
