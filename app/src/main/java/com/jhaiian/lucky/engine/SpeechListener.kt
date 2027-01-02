@@ -5,6 +5,8 @@ import android.net.Uri
 
 data class SubtitleTiming(val offsetMs: Long, val speed: Double) {
     fun subtitleTime(positionMs: Long): Long = ((positionMs - offsetMs) / speed).toLong()
+
+    fun videoTime(subtitleMs: Long): Long = (subtitleMs * speed).toLong() + offsetMs
 }
 
 class SpeechListener private constructor(private val handle: Long) : AutoCloseable {

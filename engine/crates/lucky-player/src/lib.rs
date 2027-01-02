@@ -16,6 +16,7 @@ mod preroll;
 mod queue;
 mod render;
 mod screenshot;
+mod script;
 mod shared;
 mod source;
 mod spectrum;
@@ -46,6 +47,7 @@ pub use render::{
 };
 pub use lucky_ass::{RenderOutcome, Rendered, SubtitleStyle};
 pub use screenshot::{Screenshot, ScreenshotPoll};
+pub use script::{ScriptBatch, ScriptLine, ScriptReader};
 pub use source::MediaSource;
 pub use speech::{Alignment, Line, SpeechListener};
 pub use lucky_ffmpeg::NetworkSource;
@@ -229,9 +231,17 @@ impl<W: Send + 'static> Player<W> {
     }
 
     pub fn subtitle_lines(&self, id: i32) -> Vec<Line> {
+        self.with_external(id, external::ExternalSubtitle::spoken_lines)
+    }
+
+    pub fn subtitle_script(&self, id: i32) -> Vec<ScriptLine> {
+        self.with_external(id, external::ExternalSubtitle::script)
+    }
+
+    fn with_external<T: Default>(&self, id: i32, action: impl FnOnce(&external::ExternalSubtitle) -> T) -> T {
         let externals = self.shared.externals.lock().unwrap_or_else(|e| e.into_inner());
         let position = usize::try_from(id).ok().and_then(|id| id.checked_sub(external::EXTERNAL_BASE));
-        position.and_then(|position| externals.get(position)).map(external::ExternalSubtitle::spoken_lines).unwrap_or_default()
+        position.and_then(|position| externals.get(position)).map(action).unwrap_or_default()
     }
 
     pub fn render_subtitles(&self, time_ms: i64, width: i32, height: i32, scale: f64, lift: f64, force: bool) -> RenderOutcome {

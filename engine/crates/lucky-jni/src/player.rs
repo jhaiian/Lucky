@@ -8,7 +8,8 @@ use jni::sys::{jboolean, jfloat, jint, jlong};
 use lucky_android::MediaCodecFactory;
 use lucky_player::{
     AudioEffects, AudioOutput, DisplayLuminance, DisplayOptions, DownscalerMode, EQ_BANDS, Fingerprinter, FitMode, HardwareDecoderFactory, MediaSource,
-    MotionSettings, NetworkSource, Player, RenderOutcome, ScalerMode, ScreenshotPoll, SpeechListener, SubtitleStyle, Thumbnailer, ViewTransform, shared_run,
+    MotionSettings, NetworkSource, Player, RenderOutcome, ScalerMode, ScreenshotPoll, ScriptReader, SpeechListener, SubtitleStyle, Thumbnailer,
+    ViewTransform, shared_run,
 };
 
 use crate::audio_sink::JniAudioOutput;
@@ -804,6 +805,21 @@ pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativePlayerSub
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativePlayerSubtitleScript<'caller>(
+    mut unowned_env: EnvUnowned<'caller>,
+    _this: JObject<'caller>,
+    handle: jlong,
+    id: jint,
+) -> JString<'caller> {
+    unowned_env
+        .with_env(|env| -> jni::errors::Result<_> {
+            let lines = with_player(handle, |player| player.subtitle_script(id));
+            env.new_string(serde_json::to_string(&lines).unwrap_or_else(|_| "[]".to_string()))
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
 pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativePlayerRenderSubtitles<'caller>(
     mut unowned_env: EnvUnowned<'caller>,
@@ -1175,6 +1191,88 @@ pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativeSpeechLis
         .with_env(|_env| -> jni::errors::Result<_> {
             if handle != 0 {
                 drop(unsafe { Box::from_raw(handle as *mut SpeechListener) });
+            }
+            Ok(())
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativeScriptReaderCreate<'caller>(
+    mut unowned_env: EnvUnowned<'caller>,
+    _this: JObject<'caller>,
+    fd: jint,
+    track: jint,
+    position_ms: jlong,
+) -> jlong {
+    unowned_env
+        .with_env(|_env| -> jni::errors::Result<_> {
+            crate::init();
+            if fd < 0 {
+                return Ok(0);
+            }
+            let owned = unsafe { OwnedFd::from_raw_fd(fd) };
+            let Ok(track) = usize::try_from(track) else {
+                return Ok(0);
+            };
+            match ScriptReader::open(owned, track, position_ms) {
+                Ok(reader) => Ok(Box::into_raw(Box::new(reader)) as jlong),
+                Err(error) => {
+                    log::info!("the subtitle lines cannot be listed: {error}");
+                    Ok(0)
+                }
+            }
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativeScriptReaderRead<'caller>(
+    mut unowned_env: EnvUnowned<'caller>,
+    _this: JObject<'caller>,
+    handle: jlong,
+) -> JString<'caller> {
+    unowned_env
+        .with_env(|env| -> jni::errors::Result<_> {
+            if handle == 0 {
+                return Ok(JString::default());
+            }
+            let reader = unsafe { &*(handle as *const ScriptReader) };
+            match reader.read().and_then(|batch| serde_json::to_string(&batch).ok()) {
+                Some(json) => env.new_string(json),
+                None => Ok(JString::default()),
+            }
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativeScriptReaderStop<'caller>(
+    mut unowned_env: EnvUnowned<'caller>,
+    _this: JObject<'caller>,
+    handle: jlong,
+) {
+    unowned_env
+        .with_env(|_env| -> jni::errors::Result<_> {
+            if handle != 0 {
+                let reader = unsafe { &*(handle as *const ScriptReader) };
+                reader.stop();
+            }
+            Ok(())
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_jhaiian_lucky_engine_LuckyEngine_nativeScriptReaderRelease<'caller>(
+    mut unowned_env: EnvUnowned<'caller>,
+    _this: JObject<'caller>,
+    handle: jlong,
+) {
+    unowned_env
+        .with_env(|_env| -> jni::errors::Result<_> {
+            if handle != 0 {
+                drop(unsafe { Box::from_raw(handle as *mut ScriptReader) });
             }
             Ok(())
         })

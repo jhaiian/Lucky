@@ -142,6 +142,20 @@ object LuckyEngine {
 
     internal fun releaseSpeechListener(handle: Long) = nativeSpeechListenerRelease(handle)
 
+    internal fun createScriptReader(detachedFd: Int, track: Int, positionMs: Long): Long {
+        if (!isAvailable) {
+            ParcelFileDescriptor.adoptFd(detachedFd).close()
+            return 0L
+        }
+        return nativeScriptReaderCreate(detachedFd, track, positionMs)
+    }
+
+    internal fun scriptReaderRead(handle: Long): String? = nativeScriptReaderRead(handle)
+
+    internal fun stopScriptReader(handle: Long) = nativeScriptReaderStop(handle)
+
+    internal fun releaseScriptReader(handle: Long) = nativeScriptReaderRelease(handle)
+
     internal fun play(handle: Long) = nativePlayerPlay(handle)
 
     internal fun activate(handle: Long) = nativePlayerActivate(handle)
@@ -248,6 +262,8 @@ object LuckyEngine {
     internal fun addSubtitle(handle: Long, fd: Int, name: String): Int = nativePlayerAddSubtitle(handle, fd, name)
 
     internal fun subtitleLines(handle: Long, id: Int): IntArray? = nativePlayerSubtitleLines(handle, id)
+
+    internal fun subtitleScript(handle: Long, id: Int): String? = nativePlayerSubtitleScript(handle, id)
 
     internal fun renderSubtitles(handle: Long, timeMs: Long, width: Int, height: Int, scale: Float, lift: Float, force: Boolean): IntArray? =
         nativePlayerRenderSubtitles(handle, timeMs, width, height, scale, lift, force)
@@ -478,6 +494,9 @@ object LuckyEngine {
     private external fun nativePlayerSubtitleLines(handle: Long, id: Int): IntArray?
 
     @JvmStatic
+    private external fun nativePlayerSubtitleScript(handle: Long, id: Int): String?
+
+    @JvmStatic
     private external fun nativePlayerRenderSubtitles(
         handle: Long,
         timeMs: Long,
@@ -545,4 +564,16 @@ object LuckyEngine {
 
     @JvmStatic
     private external fun nativeSpeechListenerRelease(handle: Long)
+
+    @JvmStatic
+    private external fun nativeScriptReaderCreate(fd: Int, track: Int, positionMs: Long): Long
+
+    @JvmStatic
+    private external fun nativeScriptReaderRead(handle: Long): String?
+
+    @JvmStatic
+    private external fun nativeScriptReaderStop(handle: Long)
+
+    @JvmStatic
+    private external fun nativeScriptReaderRelease(handle: Long)
 }

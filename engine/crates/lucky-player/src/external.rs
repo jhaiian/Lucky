@@ -2,6 +2,7 @@ use std::os::fd::OwnedFd;
 
 use lucky_ffmpeg::{CodecParameters, DecodedSubtitle, Input, Packet, SubtitleContent, SubtitleDecoder, c_str, sys};
 
+use crate::script::{ScriptLine, script_line, without_tags};
 use crate::speech::Line;
 use crate::status::TrackEntry;
 
@@ -40,22 +41,17 @@ impl ExternalSubtitle {
             .filter(|(start_ms, end_ms)| end_ms > start_ms)
             .collect()
     }
+
+    pub fn script(&self) -> Vec<ScriptLine> {
+        self.cues.iter().filter_map(|cue| script_line(cue, 0, self.ass_header.is_some())).collect()
+    }
 }
 
 fn is_spoken(text: &str) -> bool {
     if ["\\pos(", "\\move(", "\\p1"].iter().any(|drawn| text.contains(drawn)) {
         return false;
     }
-    let mut tagged = false;
-    let visible: String = text
-        .replace("\\N", " ")
-        .chars()
-        .filter(|&letter| {
-            let shown = !tagged && letter != '{';
-            tagged = letter == '{' || (tagged && letter != '}');
-            shown
-        })
-        .collect();
+    let visible = without_tags(text).replace("\\N", " ");
     let line = visible.trim();
     let described = (line.starts_with('[') && line.ends_with(']')) || (line.starts_with('(') && line.ends_with(')'));
     !line.is_empty() && !described && !line.starts_with(['♪', '♫', '#'])
