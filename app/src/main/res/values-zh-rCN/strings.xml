@@ -159,7 +159,9 @@
     <string name="library_category_recently_added">最近添加</string>
     <string name="library_category_continue">继续观看</string>
     <string name="library_category_history">历史记录</string>
+    <string name="library_category_moments">精彩瞬间</string>
     <string name="library_category_empty">暂无内容</string>
+    <string name="library_moments_empty">还没有保存的瞬间。观看视频时，打开“播放器设置”，点按“保存瞬间”即可。</string>
     <string name="library_folders_button">文件夹</string>
     <string name="library_add_folder_button">添加文件夹</string>
     <string name="library_menu">更多选项</string>
@@ -251,6 +253,9 @@
     </plurals>
     <plurals name="library_folder_count">
         <item quantity="other">%d 个文件夹</item>
+    </plurals>
+    <plurals name="library_moment_count">
+        <item quantity="other">%d 个瞬间</item>
     </plurals>
     <plurals name="library_scan_found">
         <item quantity="other">目前已找到 %d 个视频…</item>
@@ -539,6 +544,9 @@
     <string name="player_screenshot_share_title">分享截图</string>
     <string name="player_screenshot_failed">无法截图</string>
     <string name="player_screenshot_permission">保存截图需要存储权限</string>
+    <string name="player_moment_save">保存瞬间</string>
+    <string name="player_moment_saved">瞬间已保存</string>
+    <string name="player_moment_unavailable">Lucky 之后无法再次打开此视频，因此不能保存瞬间</string>
     <string name="player_button_rotate">旋转屏幕</string>
     <string name="player_button_speed">倍速</string>
     <string name="player_fit_fill">裁剪填充</string>
@@ -780,6 +788,7 @@
     <string name="player_script_repeat">重复这一句</string>
     <string name="player_script_next">下一句</string>
     <string name="player_script_screenshot">截图并附上这句台词</string>
+    <string name="player_script_moment">将这句台词保存为瞬间</string>
     <string name="player_script_choose">选择字幕</string>
     <string name="player_script_none">开启一条字幕后，全部台词会显示在这里。</string>
     <string name="player_script_pictures">此字幕以图片形式保存，没有可显示的文字。请换一条字幕，或加载字幕文件。</string>
@@ -1240,6 +1249,11 @@
     <string name="video_rename_title">重命名视频</string>
     <string name="video_delete_title">要删除此视频吗？</string>
     <string name="video_delete_message">“%1$s”将从设备中永久删除。此操作无法撤销。</string>
+    <string name="moment_note_add">添加备注</string>
+    <string name="moment_note_edit">编辑备注</string>
+    <string name="moment_note_hint">最棒的一幕、经典台词…</string>
+    <string name="moment_delete_title">要删除这个瞬间吗？</string>
+    <string name="moment_delete_message">保存的画面和备注将被永久删除，视频本身不会被删除。</string>
     <string name="video_error_delete_title">无法删除此视频</string>
     <string name="video_error_rename_title">无法重命名此视频</string>
     <string name="video_error_share_title">无法分享此视频</string>
@@ -1462,5 +1476,6 @@
         <item>片头, 片头曲, 片尾, 片尾曲, 开场, 剧集, 连续剧, 追剧</item>
         <item>bt, 种子, 磁力, 磁力链接, torrent, magnet, p2p, 做种, 上传, vpn, 移动数据, 流量</item>
         <item>台词, 对白, 脚本, script</item>
+        <item>瞬间, 书签, 场景, 备注, 收藏, bookmark</item>
     </string-array>
 </resources>

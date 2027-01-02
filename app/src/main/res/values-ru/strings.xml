@@ -161,7 +161,9 @@
     <string name="library_category_recently_added">Недавно добавленные</string>
     <string name="library_category_continue">Продолжить просмотр</string>
     <string name="library_category_history">История</string>
+    <string name="library_category_moments">Моменты</string>
     <string name="library_category_empty">Здесь пока пусто</string>
+    <string name="library_moments_empty">Моментов пока нет. Во время просмотра откройте «Настройки плеера» и нажмите «Сохранить момент».</string>
     <string name="library_folders_button">Папки</string>
     <string name="library_add_folder_button">Добавить папку</string>
     <string name="library_menu">Другие действия</string>
@@ -259,6 +261,12 @@
         <item quantity="few">%d папки</item>
         <item quantity="many">%d папок</item>
         <item quantity="other">%d папки</item>
+    </plurals>
+    <plurals name="library_moment_count">
+        <item quantity="one">%d момент</item>
+        <item quantity="few">%d момента</item>
+        <item quantity="many">%d моментов</item>
+        <item quantity="other">%d момента</item>
     </plurals>
     <plurals name="library_scan_found">
         <item quantity="one">Найдено %d видео…</item>
@@ -565,6 +573,9 @@
     <string name="player_screenshot_share_title">Поделиться скриншотом</string>
     <string name="player_screenshot_failed">Не удалось сделать скриншот</string>
     <string name="player_screenshot_permission">Для сохранения скриншотов нужно разрешение на доступ к памяти</string>
+    <string name="player_moment_save">Сохранить момент</string>
+    <string name="player_moment_saved">Момент сохранён</string>
+    <string name="player_moment_unavailable">Lucky не сможет снова открыть это видео, поэтому сохранить момент нельзя</string>
     <string name="player_button_rotate">Повернуть экран</string>
     <string name="player_button_speed">Скорость</string>
     <string name="player_fit_fill">Обрезать по экрану</string>
@@ -812,6 +823,7 @@
     <string name="player_script_repeat">Повторять реплику</string>
     <string name="player_script_next">Следующая реплика</string>
     <string name="player_script_screenshot">Скриншот с этой репликой</string>
+    <string name="player_script_moment">Сохранить реплику как момент</string>
     <string name="player_script_choose">Выбрать субтитры</string>
     <string name="player_script_none">Включите субтитры, и здесь появятся все реплики.</string>
     <string name="player_script_pictures">Эти субтитры хранятся в виде картинок, поэтому текста в них нет. Выберите другую дорожку или загрузите файл субтитров.</string>
@@ -1284,6 +1296,11 @@
     <string name="video_rename_title">Переименовать видео</string>
     <string name="video_delete_title">Удалить это видео?</string>
     <string name="video_delete_message">Файл «%1$s» будет навсегда удалён с устройства. Это действие нельзя отменить.</string>
+    <string name="moment_note_add">Добавить заметку</string>
+    <string name="moment_note_edit">Изменить заметку</string>
+    <string name="moment_note_hint">Лучшая сцена, яркая реплика…</string>
+    <string name="moment_delete_title">Удалить этот момент?</string>
+    <string name="moment_delete_message">Сохранённая сцена и заметка к ней будут удалены навсегда. Само видео не удалится.</string>
     <string name="video_error_delete_title">Не удалось удалить видео</string>
     <string name="video_error_rename_title">Не удалось переименовать видео</string>
     <string name="video_error_share_title">Не удалось поделиться видео</string>
@@ -1524,5 +1541,6 @@
         <item>заставка, заставки, интро, опенинг, титры, эндинг, концовка, серия, серии, сериал, эпизод</item>
         <item>торрент, торренты, torrent, magnet, магнет, bittorrent, p2p, раздача, сиды, vpn, впн, мобильный интернет, трафик</item>
         <item>реплики, диалоги, сценарий, расшифровка, script</item>
+        <item>момент, закладка, сцена, заметка, избранное, bookmark</item>
     </string-array>
 </resources>

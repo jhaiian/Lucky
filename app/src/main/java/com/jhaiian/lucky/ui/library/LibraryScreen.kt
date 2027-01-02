@@ -94,6 +94,8 @@ import com.jhaiian.lucky.data.LibraryScanState
 import com.jhaiian.lucky.data.LibrarySource
 import com.jhaiian.lucky.data.LibraryStore
 import com.jhaiian.lucky.data.LuckyPrefs
+import com.jhaiian.lucky.data.Moment
+import com.jhaiian.lucky.data.Moments
 import com.jhaiian.lucky.data.NetworkStreams
 import com.jhaiian.lucky.data.PlayQueue
 import com.jhaiian.lucky.data.QueueItem
@@ -162,7 +164,7 @@ private fun categoryItems(category: LibraryCategory, videos: List<VideoItem>, hi
         LibraryCategory.RECENTLY_ADDED -> videos.sortedByDescending { it.modified }
         LibraryCategory.CONTINUE -> history.values.filter { it.resumable }.sortedByDescending { it.updatedAt }.map { byUri[it.uri] ?: it.asVideo() }
         LibraryCategory.HISTORY -> history.values.sortedByDescending { it.updatedAt }.map { byUri[it.uri] ?: it.asVideo() }
-        LibraryCategory.FOLDERS -> emptyList()
+        LibraryCategory.FOLDERS, LibraryCategory.MOMENTS -> emptyList()
     }
 }
 
@@ -230,6 +232,7 @@ fun LibraryScreen(
     route: LibraryRoute,
     onRouteChange: (LibraryRoute) -> Unit,
     onPlay: (String, String?) -> Unit,
+    onPlayMoment: (Moment) -> Unit,
     onManageFolders: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -263,6 +266,7 @@ fun LibraryScreen(
                     onSwitch = { onRouteChange(LibraryRoute(it)) },
                     onOpenFolder = { onRouteChange(LibraryRoute(LibraryCategory.FOLDERS, it)) },
                     onPlay = onPlay,
+                    onPlayMoment = onPlayMoment,
                     onManageFolders = onManageFolders
                 )
             }
@@ -308,6 +312,7 @@ private fun LibraryHome(
     val colors = LocalLuckyColors.current
     val prefs = rememberPreferences()
     val history by WatchHistory.entries(context).collectAsState()
+    val moments by Moments.entries(context).collectAsState()
     val videos = LibraryStore.videos
     val hidden = prefs.getStringSet(LuckyPrefs.HOME_HIDDEN_SECTIONS, emptySet()) ?: emptySet()
     val cornerScale = LuckyPrefs.cornerScale(prefs.getString(LuckyPrefs.LIBRARY_CORNERS, "rounded") ?: "rounded")
@@ -472,7 +477,7 @@ private fun LibraryHome(
                     }
                 }
             }
-            if (videos.isNotEmpty() || history.isNotEmpty()) {
+            if (videos.isNotEmpty() || history.isNotEmpty() || moments.isNotEmpty()) {
                 item(key = "browse") {
                     HomeSection(stringResource(R.string.library_section_browse)) {
                         CategoryRow(LibraryCategory.VIDEOS, pluralStringResource(R.plurals.library_video_count, videos.size, videos.size), onOpenCategory)
@@ -488,6 +493,8 @@ private fun LibraryHome(
                         CategoryRow(LibraryCategory.CONTINUE, pluralStringResource(R.plurals.library_video_count, resumable, resumable), onOpenCategory)
                         RowDivider()
                         CategoryRow(LibraryCategory.HISTORY, pluralStringResource(R.plurals.library_video_count, history.size, history.size), onOpenCategory)
+                        RowDivider()
+                        CategoryRow(LibraryCategory.MOMENTS, pluralStringResource(R.plurals.library_moment_count, moments.size, moments.size), onOpenCategory)
                     }
                 }
             }
@@ -746,6 +753,7 @@ private fun CategoryScreen(
     onSwitch: (LibraryCategory) -> Unit,
     onOpenFolder: (String) -> Unit,
     onPlay: (String, String?) -> Unit,
+    onPlayMoment: (Moment) -> Unit,
     onManageFolders: () -> Unit
 ) {
     val context = LocalContext.current
@@ -755,6 +763,7 @@ private fun CategoryScreen(
     val haptics = rememberHaptics()
     val prefs = rememberPreferences()
     val history by WatchHistory.entries(context).collectAsState()
+    val moments by Moments.entries(context).collectAsState()
     val videos = LibraryStore.videos
     val viewKey = LuckyPrefs.LIBRARY_VIEW_MODE_PREFIX + (if (folderId != null) "folder" else category.key)
     val viewMode = ViewMode.fromKey(prefs.getString(viewKey, null), if (category == LibraryCategory.FOLDERS && folderId == null) ViewMode.LIST_SMALL else ViewMode.LIST)
@@ -774,11 +783,12 @@ private fun CategoryScreen(
         }
     }
     val showingFolders = category == LibraryCategory.FOLDERS && folderId == null
-    val tiles = remember(showingFolders, groups, items, history, category, folder, showDuration, showBadges, resources) {
-        if (showingFolders) {
-            folderTiles(resources, groups)
-        } else {
-            videoTiles(context, items, history, category, folder != null, showDuration, showBadges)
+    val showingMoments = category == LibraryCategory.MOMENTS
+    val tiles = remember(showingFolders, groups, items, moments, history, category, folder, showDuration, showBadges, resources) {
+        when {
+            showingFolders -> folderTiles(resources, groups)
+            showingMoments -> momentTiles(moments)
+            else -> videoTiles(context, items, history, category, folder != null, showDuration, showBadges)
         }
     }
     val count = tiles.size
@@ -807,25 +817,32 @@ private fun CategoryScreen(
     var showViewMode by remember { mutableStateOf(false) }
     var showFolderProfile by remember { mutableStateOf(false) }
     var actionTarget by remember { mutableStateOf<VideoItem?>(null) }
+    var momentTarget by remember { mutableStateOf<Moment?>(null) }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottom = LocalBottomContentPadding.current
     val countText = when {
         showingFolders -> pluralStringResource(R.plurals.library_folder_count, count, count)
+        showingMoments -> pluralStringResource(R.plurals.library_moment_count, count, count)
         else -> pluralStringResource(R.plurals.library_video_count, count, count)
     }
     val onTileClick: (Int) -> Unit = { index ->
-        if (showingFolders) {
-            groups.getOrNull(index)?.let { onOpenFolder(it.id) }
-        } else {
-            items.getOrNull(index)?.let {
+        when {
+            showingFolders -> groups.getOrNull(index)?.let { onOpenFolder(it.id) }
+            showingMoments -> moments.getOrNull(index)?.let(onPlayMoment)
+            else -> items.getOrNull(index)?.let {
                 PlayQueue.set(items.map { item -> QueueItem(item.uri, item.title) })
                 onPlay(it.uri, it.title)
             }
         }
     }
     val onTileLongClick: (Int) -> Unit = { index ->
-        if (!showingFolders) {
-            items.getOrNull(index)?.let {
+        when {
+            showingFolders -> Unit
+            showingMoments -> moments.getOrNull(index)?.let {
+                haptics.longPress()
+                momentTarget = it
+            }
+            else -> items.getOrNull(index)?.let {
                 haptics.longPress()
                 actionTarget = it
             }
@@ -873,7 +890,7 @@ private fun CategoryScreen(
         val morphing = morph.session != null
 
         SideEffect {
-            morph.pinchEnabled = !showMenu && !showSort && !showViewMode && !showSwitcher && actionTarget == null && count > 0
+            morph.pinchEnabled = !showMenu && !showSort && !showViewMode && !showSwitcher && actionTarget == null && momentTarget == null && count > 0
             morph.currentMode = { viewMode }
             morph.onStep = { haptics.tick() }
             morph.captureSession = capture@{
@@ -935,7 +952,7 @@ private fun CategoryScreen(
                                 .combinedClickable(onLongClick = { onTileLongClick(index) }) { onTileClick(index) }
                         )
                     }
-                    if (count == 0) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { EmptyCategory() }
+                    if (count == 0) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { EmptyCategory(category) }
                 }
             } else {
                 LazyColumn(
@@ -960,7 +977,7 @@ private fun CategoryScreen(
                                 .combinedClickable(onLongClick = { onTileLongClick(index) }) { onTileClick(index) }
                         )
                     }
-                    if (count == 0) item(key = "empty") { EmptyCategory() }
+                    if (count == 0) item(key = "empty") { EmptyCategory(category) }
                 }
             }
         }
@@ -996,7 +1013,7 @@ private fun CategoryScreen(
         }
     }
 
-    val categoryCounts = LibraryCategory.entries.associateWith { categoryCount(it, videos, history, groups.size) }
+    val categoryCounts = LibraryCategory.entries.associateWith { categoryCount(it, videos, history, groups.size, moments.size) }
     CategorySwitcherDialog(
         visible = showSwitcher,
         current = category,
@@ -1045,21 +1062,29 @@ private fun CategoryScreen(
             onPlay(video.uri, video.title)
         }
     )
+    MomentActionsHost(target = momentTarget, onDismiss = { momentTarget = null }, onPlay = onPlayMoment)
 }
 
 @Composable
-private fun categoryCount(category: LibraryCategory, videos: List<VideoItem>, history: Map<String, WatchEntry>, folders: Int): String = when (category) {
+private fun categoryCount(
+    category: LibraryCategory,
+    videos: List<VideoItem>,
+    history: Map<String, WatchEntry>,
+    folders: Int,
+    moments: Int
+): String = when (category) {
     LibraryCategory.FOLDERS -> pluralStringResource(R.plurals.library_folder_count, folders, folders)
     LibraryCategory.CONTINUE -> history.values.count { it.resumable }.let { pluralStringResource(R.plurals.library_video_count, it, it) }
     LibraryCategory.HISTORY -> pluralStringResource(R.plurals.library_video_count, history.size, history.size)
+    LibraryCategory.MOMENTS -> pluralStringResource(R.plurals.library_moment_count, moments, moments)
     else -> pluralStringResource(R.plurals.library_video_count, videos.size, videos.size)
 }
 
 @Composable
-private fun EmptyCategory() {
+private fun EmptyCategory(category: LibraryCategory) {
     val colors = LocalLuckyColors.current
     Text(
-        stringResource(R.string.library_category_empty),
+        stringResource(if (category == LibraryCategory.MOMENTS) R.string.library_moments_empty else R.string.library_category_empty),
         style = MaterialTheme.typography.bodyMedium,
         color = colors.secondaryText,
         textAlign = TextAlign.Center,

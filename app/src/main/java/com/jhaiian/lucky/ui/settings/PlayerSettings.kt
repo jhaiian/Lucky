@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Audiotrack
 import androidx.compose.material.icons.rounded.AutoAwesomeMotion
+import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.BorderStyle
 import androidx.compose.material.icons.rounded.Brightness4
@@ -146,7 +147,8 @@ private val QuickButtonIcons: Map<QuickButton, ImageVector> = mapOf(
     QuickButton.MOTION to Icons.Rounded.AutoAwesomeMotion,
     QuickButton.LOOP to Icons.Rounded.Loop,
     QuickButton.SCREENSHOT to Icons.Rounded.PhotoCamera,
-    QuickButton.SCRIPT to Icons.AutoMirrored.Rounded.ListAlt
+    QuickButton.SCRIPT to Icons.AutoMirrored.Rounded.ListAlt,
+    QuickButton.MOMENT to Icons.Rounded.BookmarkAdd
 )
 
 private val TopButtonIcons: Map<TopButton, ImageVector> = mapOf(

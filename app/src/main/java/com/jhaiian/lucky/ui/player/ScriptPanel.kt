@@ -34,6 +34,7 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ClosedCaption
 import androidx.compose.material.icons.rounded.ClosedCaptionDisabled
@@ -122,6 +123,7 @@ internal fun ScriptPanel(
     onLine: (ScriptRow) -> Unit,
     onRepeat: (ScriptRow) -> Unit,
     onScreenshot: ((ScriptRow) -> Unit)?,
+    onMoment: (ScriptRow) -> Unit,
     onChooseSubtitles: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -180,7 +182,7 @@ internal fun ScriptPanel(
                     }
                     if (!typing) {
                         HorizontalDivider(color = colors.divider)
-                        LineControls(rows, current, repeating, onLine, onRepeat, onScreenshot)
+                        LineControls(rows, current, repeating, onLine, onRepeat, onScreenshot, onMoment)
                     }
                 }
             }
@@ -417,7 +419,8 @@ private fun LineControls(
     repeating: Boolean,
     onLine: (ScriptRow) -> Unit,
     onRepeat: (ScriptRow) -> Unit,
-    onScreenshot: ((ScriptRow) -> Unit)?
+    onScreenshot: ((ScriptRow) -> Unit)?,
+    onMoment: (ScriptRow) -> Unit
 ) {
     val previous = remember(rows, current) { current?.let { now -> rows.lastOrNull { it.startMs < now.startMs } } }
     val next = remember(rows, current) { rows.firstOrNull { it.startMs > (current?.startMs ?: Long.MIN_VALUE) } }
@@ -433,6 +436,7 @@ private fun LineControls(
         if (onScreenshot != null) {
             LineButton(Icons.Rounded.PhotoCamera, stringResource(R.string.player_script_screenshot), current, onScreenshot)
         }
+        LineButton(Icons.Rounded.BookmarkAdd, stringResource(R.string.player_script_moment), current, onMoment)
     }
 }
 

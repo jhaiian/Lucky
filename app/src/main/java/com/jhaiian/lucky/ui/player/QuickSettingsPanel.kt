@@ -157,6 +157,7 @@ class QuickSettingsActions(
     val onLoopEnd: () -> Unit,
     val onLoopClear: () -> Unit,
     val onScreenshot: () -> Unit,
+    val onMoment: () -> Unit,
     val onAudioOnly: () -> Unit
 )
 
@@ -605,6 +606,11 @@ private fun PlaybackTab(
             ChipFlow {
                 PlayerChip(stringResource(R.string.player_screenshot_take), false) { actions.onScreenshot() }
             }
+        }
+    }
+    SheetSection(stringResource(R.string.library_category_moments)) {
+        ChipFlow {
+            PlayerChip(stringResource(R.string.player_moment_save), false) { actions.onMoment() }
         }
     }
 }

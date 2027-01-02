@@ -160,7 +160,9 @@
     <string name="library_category_recently_added">Añadidos recientemente</string>
     <string name="library_category_continue">Seguir viendo</string>
     <string name="library_category_history">Historial</string>
+    <string name="library_category_moments">Momentos</string>
     <string name="library_category_empty">Aún no hay nada aquí</string>
+    <string name="library_moments_empty">Aún no hay momentos. Mientras ves un video, abre Ajustes del reproductor y toca Guardar momento.</string>
     <string name="library_folders_button">Carpetas</string>
     <string name="library_add_folder_button">Añadir una carpeta</string>
     <string name="library_menu">Más opciones</string>
@@ -256,6 +258,11 @@
         <item quantity="one">%d carpeta</item>
         <item quantity="many">%d de carpetas</item>
         <item quantity="other">%d carpetas</item>
+    </plurals>
+    <plurals name="library_moment_count">
+        <item quantity="one">%d momento</item>
+        <item quantity="many">%d de momentos</item>
+        <item quantity="other">%d momentos</item>
     </plurals>
     <plurals name="library_scan_found">
         <item quantity="one">%d video encontrado hasta ahora…</item>
@@ -556,6 +563,9 @@
     <string name="player_screenshot_share_title">Compartir captura</string>
     <string name="player_screenshot_failed">No se pudo hacer la captura</string>
     <string name="player_screenshot_permission">Se necesita permiso de almacenamiento para guardar capturas</string>
+    <string name="player_moment_save">Guardar momento</string>
+    <string name="player_moment_saved">Momento guardado</string>
+    <string name="player_moment_unavailable">Lucky no podrá volver a abrir este video más adelante, así que no se pueden guardar momentos</string>
     <string name="player_button_rotate">Girar pantalla</string>
     <string name="player_button_speed">Velocidad</string>
     <string name="player_fit_fill">Recortar para llenar</string>
@@ -801,6 +811,7 @@
     <string name="player_script_repeat">Repetir frase</string>
     <string name="player_script_next">Frase siguiente</string>
     <string name="player_script_screenshot">Captura con esta frase</string>
+    <string name="player_script_moment">Guardar esta frase como momento</string>
     <string name="player_script_choose">Elegir subtítulos</string>
     <string name="player_script_none">Activa una pista de subtítulos para ver aquí todas sus frases.</string>
     <string name="player_script_pictures">Estos subtítulos están guardados como imágenes, así que no hay texto que mostrar. Prueba con otra pista o carga un archivo de subtítulos.</string>
@@ -1269,6 +1280,11 @@
     <string name="video_rename_title">Cambiar el nombre del video</string>
     <string name="video_delete_title">¿Eliminar este video?</string>
     <string name="video_delete_message">“%1$s” se eliminará de tu dispositivo para siempre. Esto no se puede deshacer.</string>
+    <string name="moment_note_add">Añadir nota</string>
+    <string name="moment_note_edit">Editar nota</string>
+    <string name="moment_note_hint">La mejor escena, una gran frase…</string>
+    <string name="moment_delete_title">¿Eliminar este momento?</string>
+    <string name="moment_delete_message">La escena guardada y su nota se eliminarán para siempre. El video no se borrará.</string>
     <string name="video_error_delete_title">No se pudo eliminar el video</string>
     <string name="video_error_rename_title">No se pudo cambiar el nombre del video</string>
     <string name="video_error_share_title">No se pudo compartir el video</string>
@@ -1503,5 +1519,6 @@
         <item>intro, intros, introducción, opening, créditos, ending, outro, episodio, episodios, capítulo, serie, series</item>
         <item>torrent, torrents, magnet, bittorrent, p2p, semillas, compartir, subir, vpn, datos móviles, datos</item>
         <item>diálogos, guion, transcripción, script</item>
+        <item>momento, marcador, escena, nota, favorito, bookmark</item>
     </string-array>
 </resources>

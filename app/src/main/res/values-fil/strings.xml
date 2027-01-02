@@ -159,7 +159,9 @@
     <string name="library_category_recently_added">Bagong dagdag</string>
     <string name="library_category_continue">Ituloy ang panonood</string>
     <string name="library_category_history">History</string>
+    <string name="library_category_moments">Mga moment</string>
     <string name="library_category_empty">Wala pang laman dito</string>
+    <string name="library_moments_empty">Wala pang moment. Habang nanonood, buksan ang Mga setting ng player at i-tap ang I-save ang moment.</string>
     <string name="library_folders_button">Mga folder</string>
     <string name="library_add_folder_button">Magdagdag ng folder</string>
     <string name="library_menu">Iba pang opsyon</string>
@@ -253,6 +255,10 @@
     <plurals name="library_folder_count">
         <item quantity="one">%d folder</item>
         <item quantity="other">%d na folder</item>
+    </plurals>
+    <plurals name="library_moment_count">
+        <item quantity="one">%d moment</item>
+        <item quantity="other">%d na moment</item>
     </plurals>
     <plurals name="library_scan_found">
         <item quantity="one">Nakahanap na ng %d video…</item>
@@ -547,6 +553,9 @@
     <string name="player_screenshot_share_title">I-share ang screenshot</string>
     <string name="player_screenshot_failed">Hindi nakuha ang screenshot</string>
     <string name="player_screenshot_permission">Kailangan ng pahintulot sa storage para ma-save ang mga screenshot</string>
+    <string name="player_moment_save">I-save ang moment</string>
+    <string name="player_moment_saved">Na-save ang moment</string>
+    <string name="player_moment_unavailable">Hindi na mabubuksan ulit ng Lucky ang video na ito kaya hindi makakapag-save ng moment</string>
     <string name="player_button_rotate">I-rotate ang screen</string>
     <string name="player_button_speed">Bilis</string>
     <string name="player_fit_fill">I-crop para mapuno</string>
@@ -790,6 +799,7 @@
     <string name="player_script_repeat">Ulitin ang linya</string>
     <string name="player_script_next">Susunod na linya</string>
     <string name="player_script_screenshot">Screenshot na may linyang ito</string>
+    <string name="player_script_moment">I-save ang linyang ito bilang moment</string>
     <string name="player_script_choose">Pumili ng subtitle</string>
     <string name="player_script_none">Mag-on ng subtitle para makita rito ang lahat ng linya nito.</string>
     <string name="player_script_pictures">Naka-save bilang larawan ang subtitle na ito kaya walang text na maipapakita. Subukan ang ibang track o mag-load ng subtitle file.</string>
@@ -1254,6 +1264,11 @@
     <string name="video_rename_title">Palitan ang pangalan ng video</string>
     <string name="video_delete_title">Burahin ang video na ito?</string>
     <string name="video_delete_message">Tuluyang mabubura ang “%1$s” sa device mo. Hindi na ito maibabalik.</string>
+    <string name="moment_note_add">Magdagdag ng note</string>
+    <string name="moment_note_edit">I-edit ang note</string>
+    <string name="moment_note_hint">Pinakamagandang eksena, astig na linya…</string>
+    <string name="moment_delete_title">Burahin ang moment na ito?</string>
+    <string name="moment_delete_message">Tuluyang mabubura ang na-save na eksena at ang note nito. Hindi mabubura ang mismong video.</string>
     <string name="video_error_delete_title">Hindi mabura ang video</string>
     <string name="video_error_rename_title">Hindi mapalitan ang pangalan ng video</string>
     <string name="video_error_share_title">Hindi ma-share ang video</string>
@@ -1482,5 +1497,6 @@
         <item>intro, opening, credits, ending, outro, episode, palabas, serye</item>
         <item>torrent, torrents, magnet, bittorrent, p2p, seed, upload, vpn, mobile data, data, load</item>
         <item>script, transcript, dayalogo</item>
+        <item>moment, bookmark, eksena, note, paborito</item>
     </string-array>
 </resources>

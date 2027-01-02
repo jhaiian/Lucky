@@ -58,7 +58,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.jhaiian.lucky.data.ExternalRequest
 import com.jhaiian.lucky.data.ExternalVideo
+import com.jhaiian.lucky.data.Moment
 import com.jhaiian.lucky.data.PlayQueue
+import com.jhaiian.lucky.data.QueueItem
+import com.jhaiian.lucky.playback.NowPlaying
 import com.jhaiian.lucky.torrent.TorrentLinks
 import com.jhaiian.lucky.torrent.TorrentStreams
 import com.jhaiian.lucky.ui.components.LocalBottomContentPadding
@@ -97,7 +100,8 @@ private data class PlayRequest(
     val title: String?,
     val external: Boolean = false,
     val transient: Boolean = false,
-    val startPositionMs: Long? = null
+    val startPositionMs: Long? = null,
+    val fromMoment: Boolean = false
 )
 
 private val PlayRequestSaver: Saver<PlayRequest?, String> = Saver(
@@ -108,18 +112,20 @@ private val PlayRequestSaver: Saver<PlayRequest?, String> = Saver(
                 it.title.orEmpty(),
                 if (it.external) "1" else "0",
                 if (it.transient) "1" else "0",
-                it.startPositionMs?.toString().orEmpty()
+                it.startPositionMs?.toString().orEmpty(),
+                if (it.fromMoment) "1" else "0"
             ).joinToString("\u001F")
         }
     },
     restore = { saved ->
-        val parts = saved.split('\u001F', limit = 5)
+        val parts = saved.split('\u001F', limit = 6)
         PlayRequest(
             uri = parts[0],
             title = parts.getOrNull(1)?.ifEmpty { null },
             external = parts.getOrNull(2) == "1",
             transient = parts.getOrNull(3) == "1",
-            startPositionMs = parts.getOrNull(4)?.toLongOrNull()
+            startPositionMs = parts.getOrNull(4)?.toLongOrNull(),
+            fromMoment = parts.getOrNull(5) == "1"
         )
     }
 )
@@ -181,6 +187,25 @@ private fun LuckyShell(glass: AppGlass?, external: ExternalRequest?, onExternalH
         } else {
             playerMinimized = false
             playRequest = PlayRequest(uri, title)
+        }
+    }
+    val playMoment: (Moment) -> Unit = { moment ->
+        val start = moment.positionMs.coerceAtLeast(1L)
+        val controls = NowPlaying.controls
+        when {
+            playRequest?.uri == moment.uri && controls != null -> {
+                controls.play()
+                controls.seekTo(start)
+                playerMinimized = false
+            }
+            TorrentLinks.isTorrent(moment.uri) -> {
+                TorrentStreams.open(context, Uri.parse(moment.uri), moment.title, startPositionMs = start, fromMoment = true)
+            }
+            else -> {
+                PlayQueue.set(listOf(QueueItem(moment.uri, moment.title)))
+                playerMinimized = false
+                playRequest = PlayRequest(moment.uri, moment.title, startPositionMs = start, fromMoment = true)
+            }
         }
     }
     val closePlayer: () -> Unit = {
@@ -277,6 +302,7 @@ private fun LuckyShell(glass: AppGlass?, external: ExternalRequest?, onExternalH
                                         route = libraryRoute,
                                         onRouteChange = { libraryRoute = it },
                                         onPlay = play,
+                                        onPlayMoment = playMoment,
                                         onManageFolders = manageFolders
                                     )
                                     AppTab.SEARCH -> SearchScreen(
@@ -352,6 +378,7 @@ private fun LuckyShell(glass: AppGlass?, external: ExternalRequest?, onExternalH
                 title = request.title,
                 recordHistory = !request.transient,
                 startPositionMs = request.startPositionMs,
+                fromMoment = request.fromMoment,
                 minimized = playerMinimized,
                 onMinimize = if (request.external) null else ({ playerMinimized = true }),
                 onClose = closePlayer,
@@ -366,7 +393,13 @@ private fun LuckyShell(glass: AppGlass?, external: ExternalRequest?, onExternalH
                 playing = request?.uri,
                 onPlay = { launch ->
                     playerMinimized = false
-                    playRequest = PlayRequest(launch.uri, launch.title, external = launch.external, startPositionMs = launch.startPositionMs)
+                    playRequest = PlayRequest(
+                        launch.uri,
+                        launch.title,
+                        external = launch.external,
+                        startPositionMs = launch.startPositionMs,
+                        fromMoment = launch.fromMoment
+                    )
                 },
                 onStop = closePlayer,
                 onLeave = { context.findActivity()?.moveTaskToBack(true) }

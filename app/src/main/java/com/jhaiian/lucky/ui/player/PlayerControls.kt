@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Audiotrack
 import androidx.compose.material.icons.rounded.AutoAwesomeMotion
+import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.ClosedCaption
 import androidx.compose.material.icons.rounded.FastForward
@@ -456,6 +457,7 @@ internal fun PlayerQuickButtons(
     onLoop: () -> Unit,
     onScreenshot: () -> Unit,
     onScript: () -> Unit,
+    onMoment: () -> Unit,
     modifier: Modifier = Modifier,
     alignment: Alignment = Alignment.CenterEnd
 ) {
@@ -500,6 +502,7 @@ internal fun PlayerQuickButtons(
                         )
                         QuickButton.SCREENSHOT -> PlayerButton(Icons.Rounded.PhotoCamera, description, onClick = onScreenshot)
                         QuickButton.SCRIPT -> PlayerButton(Icons.AutoMirrored.Rounded.ListAlt, description, onClick = onScript)
+                        QuickButton.MOMENT -> PlayerButton(Icons.Rounded.BookmarkAdd, description, onClick = onMoment)
                         QuickButton.LOCK -> Unit
                     }
                 }

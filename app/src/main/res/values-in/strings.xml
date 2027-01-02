@@ -158,7 +158,9 @@
     <string name="library_category_recently_added">Baru ditambahkan</string>
     <string name="library_category_continue">Lanjutkan menonton</string>
     <string name="library_category_history">Riwayat</string>
+    <string name="library_category_moments">Momen</string>
     <string name="library_category_empty">Belum ada apa-apa di sini</string>
+    <string name="library_moments_empty">Belum ada momen. Saat menonton, buka Setelan pemutar lalu ketuk Simpan momen.</string>
     <string name="library_folders_button">Folder</string>
     <string name="library_add_folder_button">Tambahkan folder</string>
     <string name="library_menu">Opsi lainnya</string>
@@ -250,6 +252,9 @@
     </plurals>
     <plurals name="library_folder_count">
         <item quantity="other">%d folder</item>
+    </plurals>
+    <plurals name="library_moment_count">
+        <item quantity="other">%d momen</item>
     </plurals>
     <plurals name="library_scan_found">
         <item quantity="other">%d video ditemukan sejauh ini…</item>
@@ -538,6 +543,9 @@
     <string name="player_screenshot_share_title">Bagikan tangkapan layar</string>
     <string name="player_screenshot_failed">Tidak bisa mengambil tangkapan layar</string>
     <string name="player_screenshot_permission">Izin penyimpanan diperlukan untuk menyimpan tangkapan layar</string>
+    <string name="player_moment_save">Simpan momen</string>
+    <string name="player_moment_saved">Momen disimpan</string>
+    <string name="player_moment_unavailable">Lucky tidak bisa membuka lagi video ini nanti, jadi momennya tidak bisa disimpan</string>
     <string name="player_button_rotate">Putar layar</string>
     <string name="player_button_speed">Kecepatan</string>
     <string name="player_fit_fill">Potong untuk memenuhi</string>
@@ -779,6 +787,7 @@
     <string name="player_script_repeat">Ulangi dialog</string>
     <string name="player_script_next">Dialog berikutnya</string>
     <string name="player_script_screenshot">Tangkapan layar dengan dialog ini</string>
+    <string name="player_script_moment">Simpan dialog ini sebagai momen</string>
     <string name="player_script_choose">Pilih subtitel</string>
     <string name="player_script_none">Aktifkan salah satu subtitel untuk melihat semua dialognya di sini.</string>
     <string name="player_script_pictures">Subtitel ini tersimpan sebagai gambar, jadi tidak ada teks yang bisa ditampilkan. Coba trek lain atau muat file subtitel.</string>
@@ -1239,6 +1248,11 @@
     <string name="video_rename_title">Ganti nama video</string>
     <string name="video_delete_title">Hapus video ini?</string>
     <string name="video_delete_message">“%1$s” akan dihapus permanen dari perangkat Anda. Tindakan ini tidak bisa dibatalkan.</string>
+    <string name="moment_note_add">Tambah catatan</string>
+    <string name="moment_note_edit">Edit catatan</string>
+    <string name="moment_note_hint">Adegan terbaik, dialog keren…</string>
+    <string name="moment_delete_title">Hapus momen ini?</string>
+    <string name="moment_delete_message">Adegan yang disimpan beserta catatannya akan dihapus permanen. Videonya tidak ikut terhapus.</string>
     <string name="video_error_delete_title">Tidak dapat menghapus video</string>
     <string name="video_error_rename_title">Tidak dapat mengganti nama video</string>
     <string name="video_error_share_title">Tidak dapat membagikan video</string>
@@ -1461,5 +1475,6 @@
         <item>intro, pembuka, opening, kredit, penutup, ending, outro, episode, serial, seri</item>
         <item>torrent, magnet, bittorrent, p2p, seed, unggah, upload, vpn, data seluler, kuota</item>
         <item>dialog, naskah, transkrip, script</item>
+        <item>momen, penanda, adegan, catatan, favorit, bookmark</item>
     </string-array>
 </resources>

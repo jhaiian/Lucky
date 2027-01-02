@@ -1,8 +1,10 @@
 package com.jhaiian.lucky.data
 
+import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
@@ -42,6 +44,7 @@ object VideoThumbnails {
     @Suppress("DEPRECATION")
     private fun decode(context: Context, uri: Uri, width: Int, height: Int): Bitmap? {
         if (NetworkStreams.isNetwork(uri) || TorrentLinks.isTorrent(uri)) return null
+        if (uri.scheme == ContentResolver.SCHEME_FILE) BitmapFactory.decodeFile(uri.path)?.let { return it }
         val resolver = context.contentResolver
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             runCatching { resolver.loadThumbnail(uri, Size(width, height), null) }.getOrNull()?.let { return it }

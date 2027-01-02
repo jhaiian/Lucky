@@ -171,7 +171,9 @@
     <string name="library_category_recently_added">Recently added</string>
     <string name="library_category_continue">Continue watching</string>
     <string name="library_category_history">History</string>
+    <string name="library_category_moments">Moments</string>
     <string name="library_category_empty">Nothing here yet</string>
+    <string name="library_moments_empty">No moments yet. While a video plays, open Player settings and tap Save moment.</string>
     <string name="library_folders_button">Folders</string>
     <string name="library_add_folder_button">Add a folder</string>
     <string name="library_menu">More options</string>
@@ -265,6 +267,10 @@
     <plurals name="library_folder_count">
         <item quantity="one">%d folder</item>
         <item quantity="other">%d folders</item>
+    </plurals>
+    <plurals name="library_moment_count">
+        <item quantity="one">%d moment</item>
+        <item quantity="other">%d moments</item>
     </plurals>
     <plurals name="library_scan_found">
         <item quantity="one">Found %d video so far…</item>
@@ -598,6 +604,9 @@
     <string name="player_screenshot_share_title">Share screenshot</string>
     <string name="player_screenshot_failed">Couldn’t take the screenshot</string>
     <string name="player_screenshot_permission">Storage permission is needed to save screenshots</string>
+    <string name="player_moment_save">Save moment</string>
+    <string name="player_moment_saved">Moment saved</string>
+    <string name="player_moment_unavailable">Lucky can’t reopen this video later, so you can’t save moments from it</string>
     <string name="player_button_rotate">Rotate screen</string>
     <string name="player_button_speed">Speed</string>
     <string name="player_fit_fill">Crop to fill</string>
@@ -841,6 +850,7 @@
     <string name="player_script_repeat">Repeat line</string>
     <string name="player_script_next">Next line</string>
     <string name="player_script_screenshot">Screenshot with this line</string>
+    <string name="player_script_moment">Save this line as a moment</string>
     <string name="player_script_choose">Choose subtitles</string>
     <string name="player_script_none">Turn on a subtitle track to see all its lines here.</string>
     <string name="player_script_pictures">These subtitles are stored as pictures, so there’s no text to list. Try another track or load a subtitle file.</string>
@@ -1307,6 +1317,11 @@
     <string name="video_rename_title">Rename video</string>
     <string name="video_delete_title">Delete this video?</string>
     <string name="video_delete_message">“%1$s” will be permanently deleted from your device. This can’t be undone.</string>
+    <string name="moment_note_add">Add note</string>
+    <string name="moment_note_edit">Edit note</string>
+    <string name="moment_note_hint">Best scene, great line…</string>
+    <string name="moment_delete_title">Delete this moment?</string>
+    <string name="moment_delete_message">The saved scene and its note will be gone for good. The video itself won’t be deleted.</string>
     <string name="video_error_delete_title">Couldn’t delete this video</string>
     <string name="video_error_rename_title">Couldn’t rename this video</string>
     <string name="video_error_share_title">Couldn’t share this video</string>
@@ -1539,5 +1554,6 @@
         <item>intro, intros, opening, credits, ending, outro, episode, episodes, series</item>
         <item>torrent, torrents, magnet, bittorrent, p2p, peer, seed, upload, vpn, mobile data, cellular</item>
         <item>script, transcript, dialogue</item>
+        <item>moment, bookmark, scene, note, favorite</item>
     </string-array>
 </resources>

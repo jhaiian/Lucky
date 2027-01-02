@@ -47,6 +47,35 @@ internal fun ScreenshotNoticeCard(
     onShare: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    SavedNoticeCard(
+        title = stringResource(R.string.player_screenshot_saved),
+        detail = stringResource(R.string.player_screenshot_location, ScreenshotStore.DISPLAY_PATH),
+        firstAction = stringResource(R.string.player_screenshot_open),
+        onFirstAction = onOpen,
+        secondAction = stringResource(R.string.player_screenshot_share),
+        onSecondAction = onShare,
+        modifier = modifier
+    ) { picture ->
+        Image(
+            bitmap = notice.preview.asImageBitmap(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = picture.clip(RoundedCornerShape(10.dp))
+        )
+    }
+}
+
+@Composable
+internal fun SavedNoticeCard(
+    title: String,
+    detail: String,
+    firstAction: String,
+    onFirstAction: () -> Unit,
+    secondAction: String,
+    onSecondAction: () -> Unit,
+    modifier: Modifier = Modifier,
+    picture: @Composable (Modifier) -> Unit
+) {
     val colors = LocalLuckyColors.current
     GlassPanel(
         surface = GlassSurface.PLAYER_CONTROLS,
@@ -58,18 +87,11 @@ internal fun ScreenshotNoticeCard(
     ) {
         Column(Modifier.padding(start = 12.dp, top = 12.dp, end = 4.dp, bottom = 4.dp)) {
             Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Image(
-                    bitmap = notice.preview.asImageBitmap(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                )
+                picture(Modifier.size(64.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        stringResource(R.string.player_screenshot_saved),
+                        title,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.onSurface,
@@ -77,7 +99,7 @@ internal fun ScreenshotNoticeCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        stringResource(R.string.player_screenshot_location, ScreenshotStore.DISPLAY_PATH),
+                        detail,
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.secondaryText,
                         maxLines = 2,
@@ -86,11 +108,11 @@ internal fun ScreenshotNoticeCard(
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onOpen) {
-                    Text(stringResource(R.string.player_screenshot_open), color = colors.primary, fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = onFirstAction) {
+                    Text(firstAction, color = colors.primary, fontWeight = FontWeight.SemiBold)
                 }
-                TextButton(onClick = onShare) {
-                    Text(stringResource(R.string.player_screenshot_share), color = colors.primary, fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = onSecondAction) {
+                    Text(secondAction, color = colors.primary, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

@@ -1,6 +1,7 @@
 package com.jhaiian.lucky.ui.library
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.NewReleases
@@ -20,7 +21,8 @@ enum class LibraryCategory(val key: String, val titleRes: Int, val icon: ImageVe
     FOLDERS("folders", R.string.library_category_folders, Icons.Rounded.Folder, true, false),
     RECENTLY_ADDED("recently_added", R.string.library_category_recently_added, Icons.Rounded.NewReleases, false, false),
     CONTINUE("continue", R.string.library_category_continue, Icons.Rounded.PlayCircle, false, false),
-    HISTORY("history", R.string.library_category_history, Icons.Rounded.History, false, false);
+    HISTORY("history", R.string.library_category_history, Icons.Rounded.History, false, false),
+    MOMENTS("moments", R.string.library_category_moments, Icons.Rounded.Bookmark, false, false);
 
     companion object {
         fun fromKey(key: String?) = entries.firstOrNull { it.key == key }

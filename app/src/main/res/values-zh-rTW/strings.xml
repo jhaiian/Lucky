@@ -159,7 +159,9 @@
     <string name="library_category_recently_added">最近新增</string>
     <string name="library_category_continue">繼續觀看</string>
     <string name="library_category_history">歷史紀錄</string>
+    <string name="library_category_moments">精彩瞬間</string>
     <string name="library_category_empty">沒有內容</string>
+    <string name="library_moments_empty">還沒有儲存的瞬間。觀看影片時，開啟「播放器設定」，點一下「儲存瞬間」即可。</string>
     <string name="library_folders_button">資料夾</string>
     <string name="library_add_folder_button">新增資料夾</string>
     <string name="library_menu">更多選項</string>
@@ -251,6 +253,9 @@
     </plurals>
     <plurals name="library_folder_count">
         <item quantity="other">%d 個資料夾</item>
+    </plurals>
+    <plurals name="library_moment_count">
+        <item quantity="other">%d 個瞬間</item>
     </plurals>
     <plurals name="library_scan_found">
         <item quantity="other">目前已找到 %d 個影片…</item>
@@ -539,6 +544,9 @@
     <string name="player_screenshot_share_title">分享截圖</string>
     <string name="player_screenshot_failed">無法截圖</string>
     <string name="player_screenshot_permission">儲存截圖需要儲存權限</string>
+    <string name="player_moment_save">儲存瞬間</string>
+    <string name="player_moment_saved">瞬間已儲存</string>
+    <string name="player_moment_unavailable">Lucky 之後無法再次開啟此影片，因此不能儲存瞬間</string>
     <string name="player_button_rotate">旋轉螢幕</string>
     <string name="player_button_speed">倍速</string>
     <string name="player_fit_fill">裁切並填滿</string>
@@ -780,6 +788,7 @@
     <string name="player_script_repeat">重複這一句</string>
     <string name="player_script_next">下一句</string>
     <string name="player_script_screenshot">截圖並附上這句台詞</string>
+    <string name="player_script_moment">將這句台詞儲存為瞬間</string>
     <string name="player_script_choose">選擇字幕</string>
     <string name="player_script_none">開啟一個字幕後，所有台詞都會顯示在這裡。</string>
     <string name="player_script_pictures">此字幕以圖片形式儲存，沒有可顯示的文字。請換一個字幕，或載入字幕檔案。</string>
@@ -1240,6 +1249,11 @@
     <string name="video_rename_title">重新命名影片</string>
     <string name="video_delete_title">要刪除此影片嗎？</string>
     <string name="video_delete_message">「%1$s」將從裝置中永久刪除。此操作無法復原。</string>
+    <string name="moment_note_add">新增備註</string>
+    <string name="moment_note_edit">編輯備註</string>
+    <string name="moment_note_hint">最棒的一幕、經典台詞…</string>
+    <string name="moment_delete_title">要刪除這個瞬間嗎？</string>
+    <string name="moment_delete_message">儲存的畫面和備註將永久刪除，影片本身不會被刪除。</string>
     <string name="video_error_delete_title">無法刪除此影片</string>
     <string name="video_error_rename_title">無法重新命名此影片</string>
     <string name="video_error_share_title">無法分享此影片</string>
@@ -1462,5 +1476,6 @@
         <item>片頭, 片頭曲, 片尾, 片尾曲, 開場, 劇集, 連續劇, 影集</item>
         <item>bt, 種子, 磁力, 磁力連結, torrent, magnet, p2p, 做種, 上傳, vpn, 行動數據, 流量</item>
         <item>台詞, 對白, 腳本, script</item>
+        <item>瞬間, 書籤, 場景, 備註, 收藏, bookmark</item>
     </string-array>
 </resources>

@@ -159,7 +159,9 @@
     <string name="library_category_recently_added">हाल ही में जोड़े गए</string>
     <string name="library_category_continue">देखना जारी रखें</string>
     <string name="library_category_history">इतिहास</string>
+    <string name="library_category_moments">यादगार पल</string>
     <string name="library_category_empty">यहां अभी कुछ नहीं है</string>
+    <string name="library_moments_empty">अभी कोई पल सेव नहीं है। वीडियो देखते समय प्लेयर सेटिंग खोलें और “पल सेव करें” पर टैप करें।</string>
     <string name="library_folders_button">फ़ोल्डर</string>
     <string name="library_add_folder_button">फ़ोल्डर जोड़ें</string>
     <string name="library_menu">ज़्यादा विकल्प</string>
@@ -253,6 +255,10 @@
     <plurals name="library_folder_count">
         <item quantity="one">%d फ़ोल्डर</item>
         <item quantity="other">%d फ़ोल्डर</item>
+    </plurals>
+    <plurals name="library_moment_count">
+        <item quantity="one">%d पल</item>
+        <item quantity="other">%d पल</item>
     </plurals>
     <plurals name="library_scan_found">
         <item quantity="one">अब तक %d वीडियो मिला…</item>
@@ -547,6 +553,9 @@
     <string name="player_screenshot_share_title">स्क्रीनशॉट शेयर करें</string>
     <string name="player_screenshot_failed">स्क्रीनशॉट नहीं लिया जा सका</string>
     <string name="player_screenshot_permission">स्क्रीनशॉट सेव करने के लिए स्टोरेज की अनुमति चाहिए</string>
+    <string name="player_moment_save">पल सेव करें</string>
+    <string name="player_moment_saved">पल सेव हो गया</string>
+    <string name="player_moment_unavailable">Lucky इस वीडियो को बाद में दोबारा नहीं खोल पाएगा, इसलिए इसके पल सेव नहीं किए जा सकते</string>
     <string name="player_button_rotate">स्क्रीन घुमाएं</string>
     <string name="player_button_speed">स्पीड</string>
     <string name="player_fit_fill">काटकर भरें</string>
@@ -790,6 +799,7 @@
     <string name="player_script_repeat">लाइन दोहराएं</string>
     <string name="player_script_next">अगली लाइन</string>
     <string name="player_script_screenshot">इस लाइन के साथ स्क्रीनशॉट</string>
+    <string name="player_script_moment">इस लाइन को पल के तौर पर सेव करें</string>
     <string name="player_script_choose">सबटाइटल चुनें</string>
     <string name="player_script_none">कोई सबटाइटल चालू करें, उसकी सारी लाइनें यहां दिखेंगी।</string>
     <string name="player_script_pictures">ये सबटाइटल तस्वीरों के रूप में हैं, इसलिए दिखाने के लिए कोई टेक्स्ट नहीं है। कोई दूसरा ट्रैक आज़माएं या सबटाइटल फ़ाइल लोड करें।</string>
@@ -1254,6 +1264,11 @@
     <string name="video_rename_title">वीडियो का नाम बदलें</string>
     <string name="video_delete_title">यह वीडियो मिटाएँ?</string>
     <string name="video_delete_message">“%1$s” आपके डिवाइस से हमेशा के लिए मिट जाएगा। इसे वापस नहीं लाया जा सकता।</string>
+    <string name="moment_note_add">नोट जोड़ें</string>
+    <string name="moment_note_edit">नोट बदलें</string>
+    <string name="moment_note_hint">सबसे अच्छा सीन, शानदार डायलॉग…</string>
+    <string name="moment_delete_title">यह पल मिटाएँ?</string>
+    <string name="moment_delete_message">सेव किया गया सीन और उसका नोट हमेशा के लिए मिट जाएगा। वीडियो नहीं मिटेगा।</string>
     <string name="video_error_delete_title">वीडियो मिटाया नहीं जा सका</string>
     <string name="video_error_rename_title">वीडियो का नाम नहीं बदला जा सका</string>
     <string name="video_error_share_title">वीडियो शेयर नहीं किया जा सका</string>
@@ -1482,5 +1497,6 @@
         <item>इंट्रो, ओपनिंग, क्रेडिट, एंडिंग, आउट्रो, एपिसोड, सीरीज़, सीरियल</item>
         <item>टोरेंट, torrent, magnet, मैग्नेट, bittorrent, p2p, सीड, अपलोड, vpn, वीपीएन, मोबाइल डेटा, डेटा</item>
         <item>डायलॉग, संवाद, ट्रांसक्रिप्ट, script</item>
+        <item>पल, बुकमार्क, सीन, नोट, पसंदीदा, bookmark</item>
     </string-array>
 </resources>

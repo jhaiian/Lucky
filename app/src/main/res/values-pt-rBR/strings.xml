@@ -160,7 +160,9 @@
     <string name="library_category_recently_added">Adicionados recentemente</string>
     <string name="library_category_continue">Continuar assistindo</string>
     <string name="library_category_history">Histórico</string>
+    <string name="library_category_moments">Momentos</string>
     <string name="library_category_empty">Nada por aqui ainda</string>
+    <string name="library_moments_empty">Nenhum momento por aqui ainda. Durante o vídeo, abra Configurações do player e toque em Salvar momento.</string>
     <string name="library_folders_button">Pastas</string>
     <string name="library_add_folder_button">Adicionar pasta</string>
     <string name="library_menu">Mais opções</string>
@@ -256,6 +258,11 @@
         <item quantity="one">%d pasta</item>
         <item quantity="many">%d de pastas</item>
         <item quantity="other">%d pastas</item>
+    </plurals>
+    <plurals name="library_moment_count">
+        <item quantity="one">%d momento</item>
+        <item quantity="many">%d de momentos</item>
+        <item quantity="other">%d momentos</item>
     </plurals>
     <plurals name="library_scan_found">
         <item quantity="one">%d vídeo encontrado até agora…</item>
@@ -556,6 +563,9 @@
     <string name="player_screenshot_share_title">Compartilhar captura</string>
     <string name="player_screenshot_failed">Não foi possível capturar a tela</string>
     <string name="player_screenshot_permission">É preciso permitir o acesso ao armazenamento para salvar capturas</string>
+    <string name="player_moment_save">Salvar momento</string>
+    <string name="player_moment_saved">Momento salvo</string>
+    <string name="player_moment_unavailable">O Lucky não vai conseguir reabrir este vídeo depois, então não dá para salvar momentos dele</string>
     <string name="player_button_rotate">Girar tela</string>
     <string name="player_button_speed">Velocidade</string>
     <string name="player_fit_fill">Cortar para preencher</string>
@@ -801,6 +811,7 @@
     <string name="player_script_repeat">Repetir fala</string>
     <string name="player_script_next">Próxima fala</string>
     <string name="player_script_screenshot">Capturar tela com esta fala</string>
+    <string name="player_script_moment">Salvar esta fala como momento</string>
     <string name="player_script_choose">Escolher legenda</string>
     <string name="player_script_none">Ative uma legenda para ver todas as falas aqui.</string>
     <string name="player_script_pictures">Esta legenda é formada por imagens, então não há texto para listar. Tente outra faixa ou carregue um arquivo de legenda.</string>
@@ -1269,6 +1280,11 @@
     <string name="video_rename_title">Renomear vídeo</string>
     <string name="video_delete_title">Excluir este vídeo?</string>
     <string name="video_delete_message">“%1$s” será excluído do seu dispositivo para sempre. Não dá para desfazer.</string>
+    <string name="moment_note_add">Adicionar nota</string>
+    <string name="moment_note_edit">Editar nota</string>
+    <string name="moment_note_hint">Melhor cena, fala marcante…</string>
+    <string name="moment_delete_title">Excluir este momento?</string>
+    <string name="moment_delete_message">A cena salva e a nota serão excluídas para sempre. O vídeo não será apagado.</string>
     <string name="video_error_delete_title">Não foi possível excluir o vídeo</string>
     <string name="video_error_rename_title">Não foi possível renomear o vídeo</string>
     <string name="video_error_share_title">Não foi possível compartilhar o vídeo</string>
@@ -1503,5 +1519,6 @@
         <item>abertura, aberturas, intro, introdução, créditos, encerramento, episódio, episódios, série, séries</item>
         <item>torrent, torrents, magnet, bittorrent, p2p, seed, enviar, upload, vpn, dados móveis, dados, internet móvel</item>
         <item>diálogos, falas, roteiro, transcrição, script</item>
+        <item>momento, marcador, cena, nota, favorito, bookmark</item>
     </string-array>
 </resources>

@@ -29,7 +29,7 @@ import java.util.concurrent.Executors
 
 enum class TorrentGate { NOTICE, VPN, OFFLINE, MOBILE_DATA, STORAGE }
 
-data class TorrentLaunch(val uri: String, val title: String, val external: Boolean, val startPositionMs: Long?)
+data class TorrentLaunch(val uri: String, val title: String, val external: Boolean, val startPositionMs: Long?, val fromMoment: Boolean)
 
 data class TorrentState(
     val hash: String? = null,
@@ -43,6 +43,7 @@ data class TorrentState(
     val opening: Boolean = false,
     val external: Boolean = false,
     val startPositionMs: Long? = null,
+    val fromMoment: Boolean = false,
     val gate: TorrentGate? = null,
     val declined: Boolean = false,
     val quiet: Boolean = false,
@@ -110,13 +111,21 @@ object TorrentStreams {
         current.value = current.value.change()
     }
 
-    fun open(context: Context, source: Uri, title: String? = null, external: Boolean = false, startPositionMs: Long? = null) {
+    fun open(
+        context: Context,
+        source: Uri,
+        title: String? = null,
+        external: Boolean = false,
+        startPositionMs: Long? = null,
+        fromMoment: Boolean = false
+    ) {
         val opening = TorrentState(
             title = title,
             video = TorrentLinks.indexOf(source),
             opening = true,
             external = external,
-            startPositionMs = startPositionMs
+            startPositionMs = startPositionMs,
+            fromMoment = fromMoment
         )
         start(context, opening, source)
     }
@@ -277,7 +286,7 @@ object TorrentStreams {
             val name = ready.details?.name?.ifBlank { null } ?: ready.title
             NetworkStreams.remember(app, NetworkStream(TorrentLinks.torrentUri(hash), name))
         }
-        update { copy(launch = TorrentLaunch(TorrentLinks.videoUri(hash, video.index), video.title, external, startPositionMs)) }
+        update { copy(launch = TorrentLaunch(TorrentLinks.videoUri(hash, video.index), video.title, external, startPositionMs, fromMoment)) }
     }
 
     private fun travelTo(target: Route?) {

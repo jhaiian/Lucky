@@ -69,7 +69,8 @@ enum class QuickButton(val key: String, val labelRes: Int) {
     MOTION("motion", R.string.player_button_motion),
     LOOP("loop", R.string.player_button_ab_repeat),
     SCREENSHOT("screenshot", R.string.player_button_screenshot),
-    SCRIPT("script", R.string.player_script);
+    SCRIPT("script", R.string.player_script),
+    MOMENT("moment", R.string.player_moment_save);
 
     companion object {
         val defaults: Set<String> = setOf(LOCK.key, ASPECT.key, ROTATE.key, SPEED.key, PIP.key, BACKGROUND.key, MOTION.key)
