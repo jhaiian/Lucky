@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.automirrored.rounded.NoteAdd
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -21,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -104,11 +106,36 @@ private fun ColorDot(color: androidx.compose.ui.graphics.Color, selected: Boolea
 }
 
 @Composable
+private fun SheetAction(icon: ImageVector, title: String, detail: String? = null, onClick: () -> Unit) {
+    val colors = LocalLuckyColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = colors.primary)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = colors.primary
+            )
+            if (detail != null) Text(text = detail, style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
+        }
+    }
+}
+
+@Composable
 internal fun SubtitlesSheet(
     tracks: List<TrackInfo>,
     selected: Int?,
     onSelect: (Int?) -> Unit,
     onAddFile: (() -> Unit)?,
+    onScript: () -> Unit,
     controls: SubtitleControls,
     onDismiss: () -> Unit
 ) {
@@ -118,22 +145,15 @@ internal fun SubtitlesSheet(
         TrackSectionTitle(stringResource(R.string.player_section_track))
         TrackList(tracks, selected, allowOff = true, onSelect = onSelect)
         if (onAddFile != null) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onAddFile)
-                    .padding(horizontal = 24.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.AutoMirrored.Rounded.NoteAdd, contentDescription = null, tint = colors.primary)
-                Spacer(Modifier.width(16.dp))
-                Text(
-                    text = stringResource(R.string.tracks_load_file),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = colors.primary
-                )
-            }
+            SheetAction(Icons.AutoMirrored.Rounded.NoteAdd, stringResource(R.string.tracks_load_file), onClick = onAddFile)
+        }
+        if (tracks.isNotEmpty()) {
+            SheetAction(
+                Icons.AutoMirrored.Rounded.ListAlt,
+                stringResource(R.string.player_script),
+                detail = stringResource(R.string.player_script_summary),
+                onClick = onScript
+            )
         }
         HorizontalDivider(color = colors.divider, modifier = Modifier.padding(vertical = 8.dp))
         SheetSection(stringResource(R.string.player_section_timing)) {

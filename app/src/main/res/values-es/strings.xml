@@ -792,6 +792,20 @@
     <string name="tracks_external">Desde archivo</string>
     <string name="player_subtitle_load_failed">No se pudo leer ese archivo de subtítulos</string>
     <string name="player_chapters">Capítulos</string>
+    <string name="player_script">Diálogos</string>
+    <string name="player_script_summary">Lee todas las frases, búscalas y salta a cualquier escena</string>
+    <string name="player_script_search">Buscar en los diálogos</string>
+    <string name="player_script_reading">Leyendo los subtítulos…</string>
+    <string name="player_script_current">Ir a la frase actual</string>
+    <string name="player_script_previous">Frase anterior</string>
+    <string name="player_script_repeat">Repetir frase</string>
+    <string name="player_script_next">Frase siguiente</string>
+    <string name="player_script_screenshot">Captura con esta frase</string>
+    <string name="player_script_choose">Elegir subtítulos</string>
+    <string name="player_script_none">Activa una pista de subtítulos para ver aquí todas sus frases.</string>
+    <string name="player_script_pictures">Estos subtítulos están guardados como imágenes, así que no hay texto que mostrar. Prueba con otra pista o carga un archivo de subtítulos.</string>
+    <string name="player_script_online">Lucky no puede mostrar los subtítulos incluidos en una transmisión o un torrent porque antes tendría que descargar todo el video. Carga un archivo de subtítulos.</string>
+    <string name="player_script_unreadable">No se pudo leer ninguna frase de esta pista. Prueba con otra o carga un archivo de subtítulos.</string>
     <string name="player_chapter_number">Capítulo %1$d</string>
     <string name="settings_hdr_color">HDR y color</string>
     <string name="settings_hdr_color_note">El HDR real necesita una pantalla compatible con HDR10. En otras pantallas, Lucky convierte el HDR a SDR para que se siga viendo bien.</string>
@@ -1488,5 +1502,6 @@
         <item>cristal, vidrio, líquido, esmerilado, desenfoque, transparente, transparencia, translúcido</item>
         <item>intro, intros, introducción, opening, créditos, ending, outro, episodio, episodios, capítulo, serie, series</item>
         <item>torrent, torrents, magnet, bittorrent, p2p, semillas, compartir, subir, vpn, datos móviles, datos</item>
+        <item>diálogos, guion, transcripción, script</item>
     </string-array>
 </resources>

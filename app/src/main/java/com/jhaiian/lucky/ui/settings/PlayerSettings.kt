@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AspectRatio
@@ -144,7 +145,8 @@ private val QuickButtonIcons: Map<QuickButton, ImageVector> = mapOf(
     QuickButton.BACKGROUND to Icons.Rounded.Headphones,
     QuickButton.MOTION to Icons.Rounded.AutoAwesomeMotion,
     QuickButton.LOOP to Icons.Rounded.Loop,
-    QuickButton.SCREENSHOT to Icons.Rounded.PhotoCamera
+    QuickButton.SCREENSHOT to Icons.Rounded.PhotoCamera,
+    QuickButton.SCRIPT to Icons.AutoMirrored.Rounded.ListAlt
 )
 
 private val TopButtonIcons: Map<TopButton, ImageVector> = mapOf(

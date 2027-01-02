@@ -66,6 +66,8 @@ internal class SubtitleSync(private val context: Context, private val uri: Strin
 
     fun subtitleTime(positionMs: Long, delayMs: Long): Long = timing?.subtitleTime(positionMs) ?: (positionMs - delayMs)
 
+    fun videoTime(subtitleMs: Long, delayMs: Long): Long = timing?.videoTime(subtitleMs) ?: (subtitleMs + delayMs)
+
     fun select(name: String?) {
         if (name == subtitle) return
         cancel()

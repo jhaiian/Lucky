@@ -106,7 +106,7 @@ private val combiningMarks = Regex("\\p{Mn}+")
 private val formatArgs = Regex("%(\\d+\\$)?[sdf]")
 private val spaces = Regex(" +")
 
-private fun fold(source: String): SearchFolded {
+internal fun fold(source: String): SearchFolded {
     val out = StringBuilder(source.length)
     val map = ArrayList<Int>(source.length)
     var index = 0

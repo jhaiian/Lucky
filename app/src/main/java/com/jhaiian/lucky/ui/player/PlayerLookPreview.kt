@@ -182,6 +182,7 @@ internal fun PlayerLookPreview(
                             onMotion = {},
                             onLoop = {},
                             onScreenshot = {},
+                            onScript = {},
                             modifier = rowModifier,
                             alignment = rowAlignment
                         )

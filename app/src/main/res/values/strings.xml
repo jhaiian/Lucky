@@ -832,6 +832,20 @@
     <string name="tracks_external">From file</string>
     <string name="player_subtitle_load_failed">Couldn’t read that subtitle file</string>
     <string name="player_chapters">Chapters</string>
+    <string name="player_script">Script</string>
+    <string name="player_script_summary">Read every line, search them and jump to any scene</string>
+    <string name="player_script_search">Search lines</string>
+    <string name="player_script_reading">Reading the subtitles…</string>
+    <string name="player_script_current">Go to current line</string>
+    <string name="player_script_previous">Previous line</string>
+    <string name="player_script_repeat">Repeat line</string>
+    <string name="player_script_next">Next line</string>
+    <string name="player_script_screenshot">Screenshot with this line</string>
+    <string name="player_script_choose">Choose subtitles</string>
+    <string name="player_script_none">Turn on a subtitle track to see all its lines here.</string>
+    <string name="player_script_pictures">These subtitles are stored as pictures, so there’s no text to list. Try another track or load a subtitle file.</string>
+    <string name="player_script_online">Lucky can’t list subtitles built into a stream or torrent, because it would have to download the whole video first. Load a subtitle file instead.</string>
+    <string name="player_script_unreadable">Couldn’t read any lines from this track. Try another track or load a subtitle file.</string>
     <string name="player_chapter_number">Chapter %1$d</string>
     <string name="settings_hdr_color">HDR &amp; color</string>
     <string name="settings_hdr_color_note">Real HDR needs a screen that supports HDR10. On other screens, Lucky converts HDR to SDR so it still looks right.</string>
@@ -1524,5 +1538,6 @@
         <item>glass, liquid, frosted, glossy, blur, transparent, translucent, transparency, refraction</item>
         <item>intro, intros, opening, credits, ending, outro, episode, episodes, series</item>
         <item>torrent, torrents, magnet, bittorrent, p2p, peer, seed, upload, vpn, mobile data, cellular</item>
+        <item>script, transcript, dialogue</item>
     </string-array>
 </resources>

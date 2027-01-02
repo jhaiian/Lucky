@@ -803,6 +803,20 @@
     <string name="tracks_external">Из файла</string>
     <string name="player_subtitle_load_failed">Не удалось прочитать этот файл субтитров</string>
     <string name="player_chapters">Главы</string>
+    <string name="player_script">Реплики</string>
+    <string name="player_script_summary">Все реплики списком, с поиском и переходом к нужной сцене</string>
+    <string name="player_script_search">Поиск по репликам</string>
+    <string name="player_script_reading">Читаем субтитры…</string>
+    <string name="player_script_current">К текущей реплике</string>
+    <string name="player_script_previous">Предыдущая реплика</string>
+    <string name="player_script_repeat">Повторять реплику</string>
+    <string name="player_script_next">Следующая реплика</string>
+    <string name="player_script_screenshot">Скриншот с этой репликой</string>
+    <string name="player_script_choose">Выбрать субтитры</string>
+    <string name="player_script_none">Включите субтитры, и здесь появятся все реплики.</string>
+    <string name="player_script_pictures">Эти субтитры хранятся в виде картинок, поэтому текста в них нет. Выберите другую дорожку или загрузите файл субтитров.</string>
+    <string name="player_script_online">Lucky не может показать список реплик из субтитров, встроенных в трансляцию или торрент: для этого пришлось бы сначала скачать всё видео. Загрузите файл субтитров.</string>
+    <string name="player_script_unreadable">Не удалось прочитать ни одной реплики. Выберите другую дорожку или загрузите файл субтитров.</string>
     <string name="player_chapter_number">Глава %1$d</string>
     <string name="settings_hdr_color">HDR и цвет</string>
     <string name="settings_hdr_color_note">Для настоящего HDR нужен экран с поддержкой HDR10. На других экранах Lucky преобразует HDR в SDR, чтобы картинка всё равно выглядела правильно.</string>
@@ -1509,5 +1523,6 @@
         <item>стекло, стеклянный, жидкое, матовое, размытие, блюр, прозрачность, прозрачный, полупрозрачный</item>
         <item>заставка, заставки, интро, опенинг, титры, эндинг, концовка, серия, серии, сериал, эпизод</item>
         <item>торрент, торренты, torrent, magnet, магнет, bittorrent, p2p, раздача, сиды, vpn, впн, мобильный интернет, трафик</item>
+        <item>реплики, диалоги, сценарий, расшифровка, script</item>
     </string-array>
 </resources>

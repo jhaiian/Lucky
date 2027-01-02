@@ -771,6 +771,20 @@
     <string name="tracks_external">來自檔案</string>
     <string name="player_subtitle_load_failed">無法讀取該字幕檔案</string>
     <string name="player_chapters">章節</string>
+    <string name="player_script">台詞</string>
+    <string name="player_script_summary">查看所有台詞，可以搜尋並跳到對應畫面</string>
+    <string name="player_script_search">搜尋台詞</string>
+    <string name="player_script_reading">正在讀取字幕…</string>
+    <string name="player_script_current">回到目前台詞</string>
+    <string name="player_script_previous">上一句</string>
+    <string name="player_script_repeat">重複這一句</string>
+    <string name="player_script_next">下一句</string>
+    <string name="player_script_screenshot">截圖並附上這句台詞</string>
+    <string name="player_script_choose">選擇字幕</string>
+    <string name="player_script_none">開啟一個字幕後，所有台詞都會顯示在這裡。</string>
+    <string name="player_script_pictures">此字幕以圖片形式儲存，沒有可顯示的文字。請換一個字幕，或載入字幕檔案。</string>
+    <string name="player_script_online">串流或種子影片的內嵌字幕需要先下載整部影片才能列出。請改為載入字幕檔案。</string>
+    <string name="player_script_unreadable">無法從此字幕讀取台詞。請換一個字幕，或載入字幕檔案。</string>
     <string name="player_chapter_number">第 %1$d 章</string>
     <string name="settings_hdr_color">HDR 與色彩</string>
     <string name="settings_hdr_color_note">真正的 HDR 需要支援 HDR10 的螢幕。在其他螢幕上，Lucky 會將 HDR 轉換為 SDR，確保畫面顯示正常。</string>
@@ -1447,5 +1461,6 @@
         <item>玻璃, 液態, 磨砂, 毛玻璃, 模糊, 半透明, 透明</item>
         <item>片頭, 片頭曲, 片尾, 片尾曲, 開場, 劇集, 連續劇, 影集</item>
         <item>bt, 種子, 磁力, 磁力連結, torrent, magnet, p2p, 做種, 上傳, vpn, 行動數據, 流量</item>
+        <item>台詞, 對白, 腳本, script</item>
     </string-array>
 </resources>

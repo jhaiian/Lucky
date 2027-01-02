@@ -166,6 +166,8 @@ enum class QuickTab(@StringRes val labelRes: Int, val icon: ImageVector) {
     QUALITY(R.string.player_tab_quality, Icons.Rounded.AutoAwesome)
 }
 
+private const val TYPING_HEIGHT = 0.85f
+
 internal object SidePanelPin {
     var pinned by mutableStateOf(false)
 }
@@ -224,6 +226,27 @@ internal fun PlayerSidePanel(
     scrollState: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit
 ) {
+    SidePanelFrame(title = title, onDismiss = onDismiss, header = header) { bottomInset ->
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(scrollState)
+                .then(bottomInset)
+                .padding(top = 4.dp, bottom = 12.dp),
+            content = content
+        )
+    }
+}
+
+@Composable
+internal fun SidePanelFrame(
+    title: String,
+    onDismiss: () -> Unit,
+    header: (@Composable ColumnScope.() -> Unit)? = null,
+    actions: (@Composable () -> Unit)? = null,
+    typing: Boolean = false,
+    body: @Composable ColumnScope.(bottomInset: Modifier) -> Unit
+) {
     val colors = LocalLuckyColors.current
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -259,7 +282,7 @@ internal fun PlayerSidePanel(
         alignment = if (wide) Alignment.CenterEnd else Alignment.BottomCenter,
         onDismissRequest = close,
         properties = PopupProperties(
-            focusable = !pinned,
+            focusable = !pinned || typing,
             dismissOnBackPress = true,
             dismissOnClickOutside = !pinned,
             clippingEnabled = false
@@ -274,7 +297,7 @@ internal fun PlayerSidePanel(
         } else {
             Modifier
                 .width(screenWidth)
-                .height(screenHeight * heightFraction)
+                .height(screenHeight * if (typing) TYPING_HEIGHT else heightFraction)
         }
         AnimatedVisibility(
             visibleState = visible,
@@ -323,6 +346,7 @@ internal fun PlayerSidePanel(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
+                        actions?.invoke()
                         IconButton(onClick = { SidePanelPin.pinned = !pinned }) {
                             Icon(
                                 if (pinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
@@ -337,14 +361,7 @@ internal fun PlayerSidePanel(
                     GlassContents(GlassSurface.DIALOGS) {
                         header?.invoke(this)
                         HorizontalDivider(color = colors.divider, modifier = Modifier.padding(top = 8.dp))
-                        Column(
-                            Modifier
-                                .weight(1f)
-                                .verticalScroll(scrollState)
-                                .then(if (wide) Modifier else Modifier.navigationBarsPadding())
-                                .padding(top = 4.dp, bottom = 12.dp),
-                            content = content
-                        )
+                        body(if (wide) Modifier else Modifier.navigationBarsPadding())
                     }
                 }
                 if (wide) {

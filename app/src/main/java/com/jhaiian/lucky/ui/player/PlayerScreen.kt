@@ -152,6 +152,7 @@ import com.jhaiian.lucky.ui.home.formatDuration
 import com.jhaiian.lucky.ui.home.languageDisplayName
 import com.jhaiian.lucky.ui.theme.LocalLuckyColors
 import com.jhaiian.lucky.ui.torrent.TorrentLoadingStatus
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -181,6 +182,8 @@ private const val STRIP_START_DELAY_MS = 3_000L
 private const val STRIP_MIN_CORES = 6
 private const val SWIPE_SEEK_RANGE_MS = 100_000f
 private const val LOOP_MIN_MS = 500L
+private const val SCRIPT_EARLY_MS = 100L
+private const val SCRIPT_SEEK_WAIT_MS = 2_000L
 private const val SCREENSHOT_NOTICE_MS = 6_000L
 
 private class SurfaceSlot {
@@ -237,6 +240,7 @@ private class PlayerSessionState(
     val viewMemory = ViewMemory()
     val externalSubtitles = mutableMapOf<Int, SavedExternal>()
     val subtitleSync = SubtitleSync(context.applicationContext, uriKey, historyEnabled)
+    val script = SubtitleScript(context.applicationContext, uri, isStream)
     val cues = mutableStateListOf<SubtitleCue>()
     private val resumeFrom = startPositionMs?.takeIf { it > 0L }
         ?: if (LuckyPrefs.resumePlayback(context)) WatchHistory.get(context, uriKey)?.takeIf { it.resumable }?.positionMs else null
@@ -265,6 +269,7 @@ private class PlayerSessionState(
     var showSpeed by mutableStateOf(false)
     var showEqualizer by mutableStateOf(false)
     var showChapters by mutableStateOf(false)
+    var showScript by mutableStateOf(false)
     var scrubFraction by mutableStateOf<Float?>(null)
     var preview by mutableStateOf<SeekPreview?>(null)
     var previewBitmap by mutableStateOf<Bitmap?>(null)
@@ -962,7 +967,7 @@ private fun PlayerSessionState.PlayerSession(
         }
     }
 
-    val sheetOpen = (showQuick || showSpeed || showSubtitles || showAudio || showEqualizer) && !SidePanelPin.pinned
+    val sheetOpen = (showQuick || showSpeed || showSubtitles || showAudio || showEqualizer || showScript) && !SidePanelPin.pinned
     LaunchedEffect(controlsVisible, playing, interaction, scrubFraction, sheetOpen, config.controlsTimeoutSeconds) {
         if (controlsVisible && playing && scrubFraction == null && !sheetOpen && config.controlsTimeoutSeconds > 0) {
             delay(config.controlsTimeoutSeconds * 1000L)
@@ -1386,6 +1391,7 @@ private fun PlayerSessionState.PlayerSession(
                 showAudio = false
                 showEqualizer = false
                 showChapters = false
+                showScript = false
                 SidePanelPin.pinned = false
                 minimize()
             }
@@ -1466,7 +1472,7 @@ private fun PlayerSessionState.PlayerSession(
             screenshotNotice = null
         }
     }
-    fun takeScreenshot() {
+    fun takeScreenshot(caption: (suspend (Bitmap) -> Bitmap)? = null) {
         val active = currentPlayer ?: return
         if (screenshotBusy || !latestStatus.hasVideo) return
         if (!ScreenshotStore.hasPermission(context)) {
@@ -1475,7 +1481,7 @@ private fun PlayerSessionState.PlayerSession(
             if (host == null) {
                 denied()
             } else {
-                host.requestLegacyStoragePermission { granted -> if (granted) takeScreenshot() else denied() }
+                host.requestLegacyStoragePermission { granted -> if (granted) takeScreenshot(caption) else denied() }
             }
             return
         }
@@ -1483,7 +1489,7 @@ private fun PlayerSessionState.PlayerSession(
         view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
         scope.launch {
             try {
-                val bitmap = active.screenshot()
+                val bitmap = active.screenshot()?.let { caption?.invoke(it) ?: it }
                 val uri = bitmap?.let { withContext(Dispatchers.IO) { ScreenshotStore.save(context, it) } }
                 if (bitmap != null && uri != null) {
                     screenshotNotice = ScreenshotNotice(uri, withContext(Dispatchers.Default) { screenshotPreview(bitmap) })
@@ -1786,7 +1792,7 @@ private fun PlayerSessionState.PlayerSession(
         }
     }
 
-    val latestKeysBlocked by rememberUpdatedState(showQuick || showSpeed || showSubtitles || showAudio || showEqualizer || showChapters)
+    val latestKeysBlocked by rememberUpdatedState(showQuick || showSpeed || showSubtitles || showAudio || showEqualizer || showChapters || showScript)
     DisposableEffect(keyActivity, minimized, inPip) {
         val keyHandler: (KeyEvent) -> Boolean = keyHandler@{ event ->
             val controls = volumeConfig.controls
@@ -2175,6 +2181,10 @@ private fun PlayerSessionState.PlayerSession(
                                     takeScreenshot()
                                     bump()
                                 },
+                                onScript = {
+                                    showScript = true
+                                    bump()
+                                },
                                 modifier = rowModifier,
                                 alignment = rowAlignment
                             )
@@ -2447,7 +2457,7 @@ private fun PlayerSessionState.PlayerSession(
         onLoopStart = startLoop,
         onLoopEnd = endLoop,
         onLoopClear = clearLoop,
-        onScreenshot = { takeScreenshot() }
+        onScreenshot = { takeScreenshot(it) }
     )
 }
 
@@ -2552,6 +2562,70 @@ private fun PlayerSessionState.subtitleSyncControls(): SubtitleSyncControls? {
     )
 }
 
+private fun PlayerSessionState.playLine(row: ScriptRow, repeat: Boolean) {
+    val active = player ?: return
+    val startMs = subtitleSync.videoTime(row.startMs, ui.subtitleDelayMs).coerceIn(0L, status.durationMs ?: Long.MAX_VALUE)
+    if (repeat) {
+        val endMs = subtitleSync.videoTime(row.endMs, ui.subtitleDelayMs).coerceAtLeast(startMs + LOOP_MIN_MS)
+        active.setLoopRange(startMs, endMs)
+        ui.loopStartMs = startMs
+        ui.loopEndMs = endMs
+        script.loop = LineLoop(row, startMs, endMs)
+    }
+    script.target = row
+    active.seekTo(startMs)
+}
+
+@Composable
+private fun PlayerSessionState.ScriptSheet(look: SubtitleLook, readScope: CoroutineScope, onScreenshot: ((suspend (Bitmap) -> Bitmap)?) -> Unit) {
+    val active = player ?: return
+    val context = LocalContext.current
+    val track = status.subtitleTracks.firstOrNull { it.index == status.selectedSubtitle }
+    LaunchedEffect(active, track?.index) { script.load(readScope, active, track, status.positionMs) }
+    val subtitleMs = subtitleSync.subtitleTime(status.positionMs, ui.subtitleDelayMs)
+    val heard = script.rowAt(subtitleMs + SCRIPT_EARLY_MS)
+    val target = script.target
+    LaunchedEffect(target, heard) {
+        if (target == null) return@LaunchedEffect
+        if (target != heard) delay(SCRIPT_SEEK_WAIT_MS)
+        script.target = null
+    }
+    val loop = script.loop?.takeIf { it.startMs == ui.loopStartMs && it.endMs == ui.loopEndMs }
+    val looped = loop?.row?.takeIf { subtitleMs in it.startMs - LOOP_MIN_MS..it.endMs + LOOP_MIN_MS }
+    val repeating = loop != null
+    ScriptPanel(
+        script = script,
+        current = target ?: looped ?: heard,
+        repeating = repeating,
+        videoTime = { subtitleSync.videoTime(it, ui.subtitleDelayMs).coerceAtLeast(0L) },
+        onLine = { playLine(it, repeating) },
+        onRepeat = {
+            if (repeating) {
+                ui.loopStartMs = null
+                ui.loopEndMs = null
+            } else {
+                playLine(it, repeat = true)
+            }
+        },
+        onScreenshot = if (status.hasVideo) {
+            { row ->
+                showScript = false
+                onScreenshot { picture ->
+                    val shownMs = if (subtitleMs in row.startMs..row.endMs) subtitleMs else (row.startMs + row.endMs) / 2
+                    active.withSubtitleLine(context, picture, row.text, shownMs, status.assActive, look, ui.subtitleScale)
+                }
+            }
+        } else {
+            null
+        },
+        onChooseSubtitles = {
+            showScript = false
+            showSubtitles = true
+        },
+        onDismiss = { showScript = false }
+    )
+}
+
 @Composable
 private fun PlayerSessionState.SessionSheets(
     config: PlayerConfig,
@@ -2566,8 +2640,9 @@ private fun PlayerSessionState.SessionSheets(
     onLoopStart: () -> Unit,
     onLoopEnd: () -> Unit,
     onLoopClear: () -> Unit,
-    onScreenshot: () -> Unit
+    onScreenshot: ((suspend (Bitmap) -> Bitmap)?) -> Unit
 ) {
+    val scriptScope = rememberCoroutineScope()
     val quickScrollState = rememberScrollState()
     var quickTab by rememberSaveable { mutableStateOf(QuickTab.PLAYBACK) }
     val syncControls = subtitleSyncControls()
@@ -2580,6 +2655,10 @@ private fun PlayerSessionState.SessionSheets(
                 onSubtitleSelected(index)
             },
             onAddFile = if (status.hasVideo) onAddSubtitle else null,
+            onScript = {
+                showSubtitles = false
+                showScript = true
+            },
             controls = SubtitleControls(
                 delayMs = subtitleSync.timing?.offsetMs ?: ui.subtitleDelayMs,
                 scale = ui.subtitleScale,
@@ -2598,6 +2677,7 @@ private fun PlayerSessionState.SessionSheets(
             onDismiss = { showSubtitles = false }
         )
     }
+    if (showScript && !inPip) ScriptSheet(config.subtitles, scriptScope, onScreenshot)
     if (showAudio && player != null && !inPip) {
         AudioSheet(
             tracks = status.audioTracks,
@@ -2699,7 +2779,7 @@ private fun PlayerSessionState.SessionSheets(
                 onLoopClear = onLoopClear,
                 onScreenshot = {
                     showQuick = false
-                    onScreenshot()
+                    onScreenshot(null)
                 },
                 onAudioOnly = { ui.audioOnly = !ui.audioOnly }
             ),

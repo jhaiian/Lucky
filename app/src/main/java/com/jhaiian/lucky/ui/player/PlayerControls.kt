@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Audiotrack
 import androidx.compose.material.icons.rounded.AutoAwesomeMotion
@@ -454,6 +455,7 @@ internal fun PlayerQuickButtons(
     onMotion: () -> Unit,
     onLoop: () -> Unit,
     onScreenshot: () -> Unit,
+    onScript: () -> Unit,
     modifier: Modifier = Modifier,
     alignment: Alignment = Alignment.CenterEnd
 ) {
@@ -497,6 +499,7 @@ internal fun PlayerQuickButtons(
                             onClick = onLoop
                         )
                         QuickButton.SCREENSHOT -> PlayerButton(Icons.Rounded.PhotoCamera, description, onClick = onScreenshot)
+                        QuickButton.SCRIPT -> PlayerButton(Icons.AutoMirrored.Rounded.ListAlt, description, onClick = onScript)
                         QuickButton.LOCK -> Unit
                     }
                 }

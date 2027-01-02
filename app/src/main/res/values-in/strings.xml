@@ -770,6 +770,20 @@
     <string name="tracks_external">Dari file</string>
     <string name="player_subtitle_load_failed">File subtitel itu tidak dapat dibaca</string>
     <string name="player_chapters">Bab</string>
+    <string name="player_script">Dialog</string>
+    <string name="player_script_summary">Baca semua dialog, cari kata, lalu lompat ke adegannya</string>
+    <string name="player_script_search">Cari dialog</string>
+    <string name="player_script_reading">Membaca subtitel…</string>
+    <string name="player_script_current">Ke dialog saat ini</string>
+    <string name="player_script_previous">Dialog sebelumnya</string>
+    <string name="player_script_repeat">Ulangi dialog</string>
+    <string name="player_script_next">Dialog berikutnya</string>
+    <string name="player_script_screenshot">Tangkapan layar dengan dialog ini</string>
+    <string name="player_script_choose">Pilih subtitel</string>
+    <string name="player_script_none">Aktifkan salah satu subtitel untuk melihat semua dialognya di sini.</string>
+    <string name="player_script_pictures">Subtitel ini tersimpan sebagai gambar, jadi tidak ada teks yang bisa ditampilkan. Coba trek lain atau muat file subtitel.</string>
+    <string name="player_script_online">Lucky tidak bisa menampilkan daftar subtitel bawaan streaming atau torrent karena seluruh videonya harus diunduh dulu. Muat file subtitel sebagai gantinya.</string>
+    <string name="player_script_unreadable">Tidak ada dialog yang bisa dibaca dari trek ini. Coba trek lain atau muat file subtitel.</string>
     <string name="player_chapter_number">Bab %1$d</string>
     <string name="settings_hdr_color">HDR &amp; warna</string>
     <string name="settings_hdr_color_note">HDR asli memerlukan layar yang mendukung HDR10. Di layar lain, Lucky mengubah HDR ke SDR agar tampilannya tetap bagus.</string>
@@ -1446,5 +1460,6 @@
         <item>kaca, cair, buram, mengilap, blur, transparan, transparansi, tembus, bening</item>
         <item>intro, pembuka, opening, kredit, penutup, ending, outro, episode, serial, seri</item>
         <item>torrent, magnet, bittorrent, p2p, seed, unggah, upload, vpn, data seluler, kuota</item>
+        <item>dialog, naskah, transkrip, script</item>
     </string-array>
 </resources>

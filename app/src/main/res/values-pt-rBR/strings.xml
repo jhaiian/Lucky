@@ -792,6 +792,20 @@
     <string name="tracks_external">Do arquivo</string>
     <string name="player_subtitle_load_failed">Não foi possível ler esse arquivo de legenda</string>
     <string name="player_chapters">Capítulos</string>
+    <string name="player_script">Diálogos</string>
+    <string name="player_script_summary">Leia todas as falas, pesquise e vá direto para a cena</string>
+    <string name="player_script_search">Buscar nas falas</string>
+    <string name="player_script_reading">Lendo a legenda…</string>
+    <string name="player_script_current">Ir para a fala atual</string>
+    <string name="player_script_previous">Fala anterior</string>
+    <string name="player_script_repeat">Repetir fala</string>
+    <string name="player_script_next">Próxima fala</string>
+    <string name="player_script_screenshot">Capturar tela com esta fala</string>
+    <string name="player_script_choose">Escolher legenda</string>
+    <string name="player_script_none">Ative uma legenda para ver todas as falas aqui.</string>
+    <string name="player_script_pictures">Esta legenda é formada por imagens, então não há texto para listar. Tente outra faixa ou carregue um arquivo de legenda.</string>
+    <string name="player_script_online">O Lucky não consegue listar a legenda embutida em uma transmissão ou torrent, porque teria que baixar o vídeo inteiro antes. Carregue um arquivo de legenda.</string>
+    <string name="player_script_unreadable">Não foi possível ler nenhuma fala desta faixa. Tente outra ou carregue um arquivo de legenda.</string>
     <string name="player_chapter_number">Capítulo %1$d</string>
     <string name="settings_hdr_color">HDR e cores</string>
     <string name="settings_hdr_color_note">O HDR de verdade precisa de uma tela compatível com HDR10. Em outras telas, o Lucky converte o HDR para SDR para que a imagem continue boa.</string>
@@ -1488,5 +1502,6 @@
         <item>vidro, líquido, fosco, desfoque, transparente, transparência, translúcido</item>
         <item>abertura, aberturas, intro, introdução, créditos, encerramento, episódio, episódios, série, séries</item>
         <item>torrent, torrents, magnet, bittorrent, p2p, seed, enviar, upload, vpn, dados móveis, dados, internet móvel</item>
+        <item>diálogos, falas, roteiro, transcrição, script</item>
     </string-array>
 </resources>

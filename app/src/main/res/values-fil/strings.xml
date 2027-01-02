@@ -781,6 +781,20 @@
     <string name="tracks_external">Mula sa file</string>
     <string name="player_subtitle_load_failed">Hindi mabasa ang subtitle file na iyon</string>
     <string name="player_chapters">Mga kabanata</string>
+    <string name="player_script">Script</string>
+    <string name="player_script_summary">Basahin at hanapin ang bawat linya, saka pumunta sa kahit anong eksena</string>
+    <string name="player_script_search">Maghanap ng linya</string>
+    <string name="player_script_reading">Binabasa ang subtitle…</string>
+    <string name="player_script_current">Pumunta sa kasalukuyang linya</string>
+    <string name="player_script_previous">Nakaraang linya</string>
+    <string name="player_script_repeat">Ulitin ang linya</string>
+    <string name="player_script_next">Susunod na linya</string>
+    <string name="player_script_screenshot">Screenshot na may linyang ito</string>
+    <string name="player_script_choose">Pumili ng subtitle</string>
+    <string name="player_script_none">Mag-on ng subtitle para makita rito ang lahat ng linya nito.</string>
+    <string name="player_script_pictures">Naka-save bilang larawan ang subtitle na ito kaya walang text na maipapakita. Subukan ang ibang track o mag-load ng subtitle file.</string>
+    <string name="player_script_online">Hindi mailista ng Lucky ang subtitle na kasama sa stream o torrent dahil kailangan munang i-download ang buong video. Mag-load na lang ng subtitle file.</string>
+    <string name="player_script_unreadable">Walang nabasang linya sa track na ito. Subukan ang ibang track o mag-load ng subtitle file.</string>
     <string name="player_chapter_number">Kabanata %1$d</string>
     <string name="settings_hdr_color">HDR at kulay</string>
     <string name="settings_hdr_color_note">Kailangan ng screen na sumusuporta sa HDR10 para sa totoong HDR. Sa ibang screen, kino-convert ng Lucky ang HDR sa SDR para maganda pa rin ang itsura.</string>
@@ -1467,5 +1481,6 @@
         <item>salamin, glass, liquid, frosted, makintab, malabo, blur, transparent, aninag</item>
         <item>intro, opening, credits, ending, outro, episode, palabas, serye</item>
         <item>torrent, torrents, magnet, bittorrent, p2p, seed, upload, vpn, mobile data, data, load</item>
+        <item>script, transcript, dayalogo</item>
     </string-array>
 </resources>

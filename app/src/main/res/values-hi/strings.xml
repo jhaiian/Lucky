@@ -781,6 +781,20 @@
     <string name="tracks_external">फ़ाइल से</string>
     <string name="player_subtitle_load_failed">यह सबटाइटल फ़ाइल पढ़ी नहीं जा सकी</string>
     <string name="player_chapters">चैप्टर</string>
+    <string name="player_script">डायलॉग</string>
+    <string name="player_script_summary">हर लाइन पढ़ें, खोजें और सीधे उस सीन पर जाएं</string>
+    <string name="player_script_search">डायलॉग खोजें</string>
+    <string name="player_script_reading">सबटाइटल पढ़े जा रहे हैं…</string>
+    <string name="player_script_current">मौजूदा लाइन पर जाएं</string>
+    <string name="player_script_previous">पिछली लाइन</string>
+    <string name="player_script_repeat">लाइन दोहराएं</string>
+    <string name="player_script_next">अगली लाइन</string>
+    <string name="player_script_screenshot">इस लाइन के साथ स्क्रीनशॉट</string>
+    <string name="player_script_choose">सबटाइटल चुनें</string>
+    <string name="player_script_none">कोई सबटाइटल चालू करें, उसकी सारी लाइनें यहां दिखेंगी।</string>
+    <string name="player_script_pictures">ये सबटाइटल तस्वीरों के रूप में हैं, इसलिए दिखाने के लिए कोई टेक्स्ट नहीं है। कोई दूसरा ट्रैक आज़माएं या सबटाइटल फ़ाइल लोड करें।</string>
+    <string name="player_script_online">स्ट्रीम या टोरेंट के अंदर मौजूद सबटाइटल की लाइनें नहीं दिखाई जा सकतीं, क्योंकि इसके लिए पहले पूरा वीडियो डाउनलोड करना पड़ेगा। इसकी जगह सबटाइटल फ़ाइल लोड करें।</string>
+    <string name="player_script_unreadable">इस ट्रैक से कोई लाइन नहीं पढ़ी जा सकी। कोई दूसरा ट्रैक आज़माएं या सबटाइटल फ़ाइल लोड करें।</string>
     <string name="player_chapter_number">चैप्टर %1$d</string>
     <string name="settings_hdr_color">HDR और रंग</string>
     <string name="settings_hdr_color_note">असली HDR के लिए ऐसी स्क्रीन चाहिए जो HDR10 सपोर्ट करे। दूसरी स्क्रीन पर Lucky HDR को SDR में बदल देता है, ताकि वीडियो फिर भी सही दिखे।</string>
@@ -1467,5 +1481,6 @@
         <item>कांच, काँच, शीशा, ग्लास, लिक्विड, धुंधला, ब्लर, पारदर्शी, ग्लॉसी</item>
         <item>इंट्रो, ओपनिंग, क्रेडिट, एंडिंग, आउट्रो, एपिसोड, सीरीज़, सीरियल</item>
         <item>टोरेंट, torrent, magnet, मैग्नेट, bittorrent, p2p, सीड, अपलोड, vpn, वीपीएन, मोबाइल डेटा, डेटा</item>
+        <item>डायलॉग, संवाद, ट्रांसक्रिप्ट, script</item>
     </string-array>
 </resources>
