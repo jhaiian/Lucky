@@ -37,6 +37,7 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
@@ -79,12 +80,17 @@ fun BoxScope.VolumeOverlay(indicator: VolumeIndicator?) {
     )
 }
 
+internal fun Modifier.brightnessDim(level: () -> Float): Modifier = drawBehind {
+    val value = level()
+    if (value < 0f && !value.followsSystemBrightness) drawRect(Color.Black, alpha = -value)
+}
+
 @Composable
 fun BoxScope.BrightnessOverlay(level: Float?) {
     val colors = LocalLuckyColors.current
     val holder = remember { LastValue<Float>() }
     if (level != null) holder.last = level
-    val shown = (holder.last ?: 0f).coerceIn(0f, 1f)
+    val shown = (holder.last ?: 0f).coerceIn(BRIGHTNESS_DIM_LIMIT, 1f)
     val icon = when {
         shown < 0.34f -> Icons.Rounded.BrightnessLow
         shown < 0.67f -> Icons.Rounded.BrightnessMedium
@@ -94,8 +100,8 @@ fun BoxScope.BrightnessOverlay(level: Float?) {
         visible = level != null,
         onLeft = true,
         percent = (shown * 100).roundToInt(),
-        levelFill = shown,
-        extraFill = 0f,
+        levelFill = shown.coerceAtLeast(0f),
+        extraFill = (-shown).coerceAtLeast(0f),
         badge = null,
         icon = icon,
         accent = colors.primary

@@ -201,6 +201,7 @@ internal fun AboutSettings(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
         }
     }
+    backup.dialog()
 }
 
 @Composable
